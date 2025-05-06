@@ -1,0 +1,66 @@
+import { Image, StyleSheet, Text, useColorScheme, View } from 'react-native';
+
+export const OtpVerified = () => {
+    const theme = useColorScheme();
+    const isDark = theme === 'dark' ? true : false;
+    return (
+        <View style={[styles.main, isDark ? styles.mainDark : styles.mainLight]}>
+            <Image style={styles.image} source={require('../../../assets/gif/verified.gif')} />
+            <View>
+                <Text style={[styles.headerText, isDark ? styles.headerTextDark : styles.headerTextLight]}>Verified</Text>
+                <View style={styles.paraTextWrapper}>
+                    <Text style={[styles.paraText, isDark ? styles.paraTextDark : styles.paraTextLight]}>Congratulations! you have successfully unlocked a world of new opportunities and answers</Text>
+                </View>
+            </View>
+        </View>
+    );
+};
+const styles = StyleSheet.create({
+    main: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 16,
+    },
+    mainDark: {
+        backgroundColor: '#181826',
+    },
+    mainLight: {
+        backgroundColor: '#fff',
+    },
+    image: {
+        height: 146,
+        width: 146,
+    },
+    headerText: {
+        fontSize: 24,
+        textAlign: 'center',
+        fontFamily: 'Lexend-Bold',
+        fontWeight: '600',
+        lineHeight: 29.43,
+    },
+    headerTextLight: {
+        color: 'rgba(37, 37, 56, 1)',
+    },
+    headerTextDark: {
+        color: '#fff',
+    },
+    paraTextWrapper: {
+        paddingTop: 12,
+        paddingBottom: 16,
+        maxWidth: '60%',
+        margin: 'auto',
+    },
+    paraText: {
+        fontSize: 14,
+        textAlign: 'center',
+        fontFamily: 'Montserrat',
+        lineHeight: 20,
+    },
+    paraTextLight: {
+        color: 'rgba(89, 89, 99, 1)',
+    },
+    paraTextDark: {
+        color: 'rgba(242, 242, 242, 1)',
+    },
+});
