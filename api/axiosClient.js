@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { Config } from '../config/Config';
 const axiosClient = axios.create({
-    baseURL: 'http://3.110.50.120:5000/api',
+    baseURL: Config.API_BASE_URL,
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',

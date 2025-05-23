@@ -13,20 +13,23 @@ import {
 import { formStyles } from '../Login';
 import Toast from 'react-native-toast-message';
 import axios from 'axios';
+import { useDispatch, useSelector } from 'react-redux';
+import { authSelector } from '../../../redux/selector/authSelector';
+import { authActions } from '../../../redux/slice/auth/authSlice';
+import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 
-const API = {
-    verify: 'http://3.110.50.120:5000/api/user/verify-otp',
-    resend: 'http://3.110.50.120:5000/api/user/resend-login-otp',
-};
 
 const OtpVerification = ({ navigation, route }) => {
-    const { email } = route.params || {};
+    const { email, redirect, redirectState } = route.params || {};
     const theme = useColorScheme();
     const isDark = theme === 'dark' ? true : false;
     const [otp, setOtp] = useState(['', '', '', '']);
     const inputRefs = useRef([]);
     const [timeLeft, setTimeLeft] = useState(120);
     const [isResend, setIsResend] = useState(false);
+    const dispatch = useDispatch()
+    const authData = useSelector(authSelector)
+    const [loadingType, setLoadingType] = useState()
     useEffect(() => {
         if (timeLeft > 0) {
             const timer = setTimeout(() => {
@@ -70,34 +73,20 @@ const OtpVerification = ({ navigation, route }) => {
         }
     };
     const onVerify = async (data) => {
+        setLoadingType("verify")
         let obj = {
             email: data?.email,
             otp: data?.otp,
         };
         try {
-            axios.post(API.verify, obj).then(r => r.data).then(res => {
-                if (res && res?.status) {
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'success',
-                        text1: 'OTP Verified',
-                        onHide: () => {
-                            navigation.navigate('otpVerified');
-                        },
-                    });
-                } else {
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'error',
-                        text1: res?.message,
-                    });
-                }
-            });
+            dispatch(authActions?.verify_otp(obj))
         }
         catch (error) {
+            setLoadingType()
             Toast.show({
                 position: 'bottom',
                 type: 'error',
+                visibilityTime: 2000,
                 text1: 'Network error occurred',
             });
         }
@@ -106,45 +95,85 @@ const OtpVerification = ({ navigation, route }) => {
         }
     };
     const onResend = async () => {
+        setLoadingType("resend")
         let obj = {
             email: email,
         };
         try {
-            axios.post(API.resend, obj).then(r => r.data).then(res => {
-                if (res && res?.status) {
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'success',
-                        text1: res?.message,
-                    });
-                } else {
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'error',
-                        text1: res?.message,
-                    });
-                }
-            });
-            setIsResend(false);
-            setTimeLeft(120);
+            dispatch(authActions?.resend_login_otp(obj))
         }
         catch (error) {
+            setLoadingType()
             Toast.show({
                 position: 'bottom',
                 type: 'error',
                 text1: 'Network error occurred',
+                visibilityTime: 2000,
             });
         }
-        finally {
-
-        }
+        // finally {
+        //     setLoadingType()
+        // }
     };
     const onBack = () => {
         navigation.goBack();
     };
 
+
+
+    useEffect(() => {
+        if (authData && authData?.data?.isMatchLoginOtp && authData?.data?.message) {
+            if (authData?.data?.status) {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'success',
+                    text1: authData?.data?.message,
+                    visibilityTime: 2000,
+                    onHide: () => {
+                        navigation.navigate(redirect ? redirect : 'otpVerified', redirectState ? redirectState : {});
+                        dispatch(authActions?.reset())
+                    },
+                });
+            }
+            else {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'error',
+                    text1: authData?.data?.message,
+                    visibilityTime: 2000,
+                });
+            }
+            dispatch(authActions?.reset())
+        }
+        else if (authData && authData?.data?.isResendLoginOtp && authData?.data?.message) {
+            if (authData?.data?.status) {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'success',
+                    text1: authData?.data?.message,
+                    visibilityTime: 2000,
+                });
+
+            }
+            else {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'error',
+                    text1: authData?.data?.message,
+                    visibilityTime: 2000,
+                });
+
+            }
+            setIsResend(false);
+            setTimeLeft(120);
+            dispatch(authActions?.reset())
+
+        }
+
+    }, [authData])
+
     return (
-        <View style={[styles.main, isDark ? styles.mainDark : styles.mainLight]}>
+        <MainWrapper isDark={isDark}>
             <View>
                 <StatusBar backgroundColor={isDark ? '#181826' : '#fff'} />
                 <View style={styles.backButtonWrapper}>
@@ -196,16 +225,16 @@ const OtpVerification = ({ navigation, route }) => {
                         <Text style={styles.otpTimeoutTextColored}>{formattedTime}</Text>
                     </View>
                     {isResend ? <TouchableOpacity onPress={onResend} style={styles.resendOtpWrap}>
-                        <Text style={styles.resendOtpText}>Resend OTP</Text>
+                        <Text style={styles.resendOtpText}>{authData?.isFetching && loadingType === "resend" ? "Resending..." : "Resend OTP"}</Text>
                     </TouchableOpacity> : null}
                 </View>
             </View>
             <View style={[formStyles.submitWrap]}>
                 <TouchableOpacity onPress={handleSubmit} style={[formStyles.submitButton, isDark ? formStyles.submitButtonDark : formStyles.submitButtonLight]}>
-                    <Text style={formStyles.submitButtonText}>Verify</Text>
+                    <Text style={formStyles.submitButtonText}>{authData?.isFetching && loadingType === "verify" ? "Verifying..." : "Verify"}</Text>
                 </TouchableOpacity>
             </View>
-        </View>
+        </MainWrapper>
     );
 };
 

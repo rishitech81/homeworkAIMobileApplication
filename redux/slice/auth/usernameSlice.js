@@ -5,11 +5,11 @@ const initialState = {
     data: {},
 };
 
-export const authSlice = createSlice({
-    name: 'auth',
+const UsernameSlice = createSlice({
+    name: 'auth_username',
     initialState: initialState,
     reducers: {
-        login: (state) => {
+        verify: (state) => {
             state.isFetching = true;
         },
         success: (state, action) => {
@@ -25,5 +25,5 @@ export const authSlice = createSlice({
         },
     },
 });
-export const authActions = authSlice.actions;
-export const authReducers = authSlice.reducer;
+export const usernameActions = UsernameSlice.actions;
+export const usernameReducers = UsernameSlice.reducer;

@@ -1,0 +1,27 @@
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+export const MainWrapper = ({ children, isDark = false, style }) => {
+    return (
+        <SafeAreaView style={styles.container}>
+            <View style={[styles.main, isDark ? styles.mainDark : styles.mainLight, { ...style }]}>{children}</View>
+        </SafeAreaView>
+    );
+};
+const styles = StyleSheet.create({
+    container:{
+        flex:1,
+    },
+    main: {
+        paddingVertical: 12,
+        paddingHorizontal: 24,
+        flex: 1,
+        justifyContent: 'space-between',
+    },
+    mainDark: {
+        backgroundColor: '#181826',
+    },
+    mainLight: {
+        backgroundColor: '#fff',
+    },
+});

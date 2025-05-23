@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "983502701857",
+    "project_id": "ai-homework-671ab",
+    "storage_bucket": "ai-homework-671ab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:983502701857:android:272d3abf64852b967b2a60",
+        "android_client_info": {
+          "package_name": "com.aihomeworktest.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "983502701857-91oaogrhmc9s6l1rv7vj9a6gie7l8dji.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aihomeworktest.app",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "983502701857-l77lvv1sfiv2f1f7m8fp1op77778umem.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9jz8NrNx0jYhs6ZvzWlYenAUXqGxOjgc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "983502701857-l77lvv1sfiv2f1f7m8fp1op77778umem.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,627 @@
+import { Button, Dimensions, Image, KeyboardAvoidingView, Platform, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { Fragment, useEffect, useState, useRef } from 'react';
+import IonIcon from 'react-native-vector-icons/FontAwesome';
+import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
+import { useDispatch, useSelector } from 'react-redux';
+import { aiAskSelector } from '../../redux/selector/aiAskSelector';
+import { aiAskActions } from '../../redux/slice/ai/ask/aiAskSlice';
+import Toast from 'react-native-toast-message';
+import LottieView from 'lottie-react-native';
+const { width, height } = Dimensions.get('window');
+
+export const Chat = ({ navigation, setIsLoggedIn, route }) => {
+    const { initialMessage, initialImage } = route?.params;
+    const [isSelected, setIsSelected] = useState(2);
+    const theme = useColorScheme();
+    const isDark = theme === 'dark' ? true : false;
+    const [isFocus, setIsFocus] = useState(false);
+    const [messages, setMessages] = useState([]);
+    const [inputMsg, setInputMsg] = useState('');
+    const dispatch = useDispatch();
+    const aiAskData = useSelector(aiAskSelector);
+    const [isLoading, setIsLoading] = useState(false);
+    const flatListRef = useRef(null);
+
+    useEffect(() => {
+        if (initialMessage || initialImage) {
+            setMessages([]);
+            onAsk(initialMessage, initialImage);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dispatch, initialMessage, initialImage]);
+
+    useEffect(() => {
+        if (messages.length > 0) {
+            setTimeout(() => {
+                flatListRef.current?.scrollToEnd({ animated: true });
+            }, 100);
+        }
+        console.log(messages);
+    }, [messages]);
+
+    const onAsk = (msg, img) => {
+        if (inputMsg?.length > 0 || msg?.length > 0 || img) {
+            console.log("input messsage:",inputMsg,msg)
+            dispatch(aiAskActions?.reset());
+            setIsLoading(true);
+            setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '' }]);
+            let attachedFileObj = null;
+
+            if (img instanceof File) {
+                console.log("call1")
+                attachedFileObj = {
+                    name: img.name,
+                    type: img.type,
+                    uri: URL.createObjectURL(img), // generates a temporary URI for local use
+                };
+                
+            } else if (typeof img === 'string' && img !== '') {
+                console.log("call2")
+                const fileName = img.split('/').pop(); // or use URL parsing for more robustness
+                const extension = fileName.split('.').pop();
+                let mimeType = '';
+
+                // Basic extension-to-MIME type map (can be extended)
+                const mimeTypes = {
+                    jpg: 'image/jpeg',
+                    jpeg: 'image/jpeg',
+                    png: 'image/png',
+                    gif: 'image/gif',
+                    pdf: 'application/pdf',
+                    txt: 'text/plain',
+                    doc: 'application/msword',
+                    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                };
+
+                mimeType = mimeTypes[extension.toLowerCase()] || 'application/octet-stream';
+
+                attachedFileObj = {
+                    name: fileName,
+                    type: mimeType,
+                    uri: img,
+                };
+            }
+
+            const formData = new FormData();
+            formData.append('question', inputMsg ? inputMsg?.trim() : msg?.trim());
+            formData.append('attachedFile', attachedFileObj);
+            dispatch(aiAskActions.ask(formData));
+            setInputMsg('');
+            console.log("call3")
+        }
+    };
+
+    useEffect(() => {
+        console.log("aiAsk Data:",aiAskData)
+        if (isLoading && aiAskData && aiAskData?.data?.status && aiAskData?.data?.message) {
+            let answerObj = {
+                'type': 'ai',
+                'icon': true,
+                'message': aiAskData?.data?.message?.answer?.trim(),
+                'id': aiAskData?.data?.message?.id,
+            };
+            setMessages(prev => [...prev, { ...answerObj }]);
+            setIsLoading(false);
+        }
+    }, [aiAskData, isLoading]);
+
+    const renderMessage = ({ item, index }) => {
+        return (
+            <Fragment key={index}>
+                {
+                    item?.type === 'user' ?
+                        <View style={styles.userContainer}>
+                            {
+                                item?.message &&
+                                <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
+                                    {item?.message && <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>{item?.message}</Text>}
+                                </View>
+                            }
+                            {
+                                item?.img &&
+                                <View style={styles.userMessageImage}>
+                                    {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                </View>
+                            }
+                        </View> :
+                        <Fragment>
+                            {
+                                item?.icon &&
+                                <View style={styles?.aiIcoContainer}>
+                                    <Image source={require('../../assets/icons/assistant.png')} />
+                                    <Text style={[styles?.aiIcoText, isDark && styles.aiIcoTextDark]}>Assistant</Text>
+                                </View>
+                            }
+                            <View style={styles.aiContainer}>
+                                {
+                                    item?.message &&
+                                    <View style={[styles.aiMessage, isDark && styles.aiMessageDark]}>
+                                        {item?.message && <Text style={[styles?.messageText, isDark && styles.aiMessageTextDark]}>{item?.message}</Text>}
+                                        {
+                                            index === messages?.length - 1 &&
+                                            <View style={styles?.feedbackContainer}>
+                                                <TouchableOpacity>
+                                                    <Image source={require('../../assets/icons/like.png')} style={styles?.feebbackIcon} />
+                                                </TouchableOpacity>
+                                                <View style={styles?.feedbackSeparator} />
+                                                <TouchableOpacity>
+                                                    <Image source={require('../../assets/icons/dislike.png')} style={styles?.feebbackIcon} />
+                                                </TouchableOpacity>
+                                                <View style={styles?.feedbackSeparator} />
+                                                <TouchableOpacity>
+                                                    <Image source={require('../../assets/icons/new-file.png')} style={styles?.feebbackIcon} />
+                                                </TouchableOpacity>
+                                            </View>
+                                        }
+                                    </View>
+                                }
+                                {
+                                    item?.img &&
+                                    <View style={styles.userMessageImage}>
+                                        {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                    </View>
+                                }
+                            </View>
+                        </Fragment>
+                }
+                {
+                    (isLoading && index === messages?.length - 1) ?
+                        <Fragment>
+                            <View style={styles?.aiIcoContainer}>
+                                <Image source={require('../../assets/icons/assistant.png')} />
+                                <Text style={[styles?.aiIcoText, isDark && styles.aiIcoTextDark]}>Assistant</Text>
+                            </View>
+                            <View style={styles.aiContainer}>
+                                <View style={[styles.aiMessage, isDark && styles.aiMessageDark, { backgroundColor: 'transparent' }]}>
+                                    <LottieView
+                                        source={isDark ? require('../../assets/lottie/chat_loading.json') : require('../../assets/lottie/chat_loading_light.json')}
+                                        autoPlay
+                                        loop
+                                        duration={1000}
+                                        style={{
+                                            width: 10,
+                                            height: 10,
+                                            marginLeft: 16,
+                                            transform: [{ scale: 8 }],
+                                        }}
+                                    />
+                                </View>
+                            </View>
+                        </Fragment>
+                        : null
+                }
+            </Fragment>
+        );
+    };
+
+    return (
+        <MainWrapper isDark={isDark} style={styles.main}>
+            <View style={styles.headerContainer}>
+                <View style={[styles.langAndCoinContainer]}>
+                    <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
+                        <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
+                        <Image source={require('../../assets/icons/bottom_arrow.png')} />
+                    </TouchableOpacity>
+                    <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
+                        <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
+                        <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+            <View style={styles.flexFullAndBetween}>
+                <View style={styles.flexFullAndBetween}>
+                    <FlatList
+                        ref={flatListRef}
+                        data={messages}
+                        renderItem={renderMessage}
+                        keyExtractor={(item, index) => index.toString()}
+                        contentContainerStyle={styles.messageContainer}
+                        onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                        onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                        ListFooterComponent={<View style={{ height: 24 }} />} // Add extra space at the bottom
+                    />
+                    <View>
+                        {!isFocus ?
+                            <View style={styles?.aiToolsContainer}>
+                                <TouchableOpacity onPress={() => { onAsk('Explain it'); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
+                                    <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Explain it</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity onPress={() => { onAsk('Solve it'); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
+                                    <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Solve it</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    onPress={() => {
+                                        navigation.navigate('scanTask');
+                                    }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
+                                    <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Re-Scan it</Text>
+                                </TouchableOpacity>
+                            </View> : null}
+                        <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
+                            <View style={[styles.inputContainer]}>
+                                <TextInput
+                                    style={[styles?.inputBox, isDark && styles?.inputBoxDark]}
+                                    placeholder="Ask me anything....."
+                                    placeholderTextColor={'#595963'}
+                                    onFocus={() => { setIsFocus(true); }}
+                                    onBlur={() => { setIsFocus(false); }}
+                                    returnKeyType="send"
+                                    value={inputMsg}
+                                    onChangeText={(v) => { setInputMsg(v); }}
+                                    onSubmitEditing={onAsk}
+                                />
+                                <View style={styles?.inputButtonContainer}>
+                                    <TouchableOpacity>
+                                        <Image
+                                            source={require('../../assets/icons/galary.png')}
+                                            style={styles.inputButtonIcon}
+                                            resizeMode="contain"
+                                        />
+                                    </TouchableOpacity>
+                                    <TouchableOpacity>
+                                        <Image
+                                            source={require('../../assets/icons/calculator.png')}
+                                            style={styles.inputButtonIcon}
+                                            resizeMode="contain"
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        </View>
+                    </View>
+                </View>
+            </View>
+            <View style={[styles?.bottomBarContainer, isDark && styles.bottomBarContainerDark]}>
+                {
+                    DATA?.map((elem, index) => {
+                        return (
+                            <TouchableOpacity
+                                key={index}
+                                style={{
+                                    width: width / DATA?.length,
+                                    height: 80,
+                                    justifyContent: 'center',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                }}
+                            >
+                                <View style={{ width: 25, height: 25 }}>
+                                    <Image
+                                        source={elem?.img}
+                                        style={{
+                                            width: '100%',
+                                            height: '100%',
+                                            resizeMode: 'contain',
+                                            transform: [{ scale: isSelected === index ? 1.2 : 1 }],
+                                        }}
+                                    />
+                                </View>
+                                <Text style={{ fontFamily: 'Lexend', fontSize: 12, color: '#595963' }}>
+                                    {elem?.text}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })
+                }
+            </View>
+        </MainWrapper>
+    );
+};
+
+const DATA = [
+    {
+        'img': require('../../assets/icons/library.png'),
+        'text': 'Library',
+    },
+    {
+        'img': require('../../assets/icons/tools.png'),
+        'text': 'Tools',
+    },
+    {
+        'img': require('../../assets/icons/scan_icon.png'),
+        'text': 'Scan & Solve',
+    },
+    {
+        'img': require('../../assets/icons/tutor.png'),
+        'text': 'Tutors',
+    },
+    {
+        'img': require('../../assets/icons/profile.png'),
+        'text': 'Profile',
+    },
+];
+
+const styles = StyleSheet.create({
+    main: {
+        justifyContent: 'flex-start',
+        paddingHorizontal: 0,
+        paddingVertical: 0,
+    },
+    headerContainer: {
+        flexDirection: 'row',
+        justifyContent: 'flex-end',
+        alignItems: 'center',
+        padding: 16,
+    },
+    flexFullAndBetween: {
+        flex: 1,
+        justifyContent: 'space-between',
+    },
+    logOutButton: {
+        borderWidth: 1, borderColor: 'rgba(165, 165, 165, 0.25)', height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 6, backgroundColor: '#FF7F23', paddingHorizontal: 12, justifyContent: 'center',
+    },
+    logOutButtonDark: {
+        backgroundColor: '#2F2F3F',
+    },
+    logOutIcon: {
+        transform: [{ rotate: '180deg' }],
+    },
+    langAndCoinContainer: {
+        flexDirection: 'row', justifyContent: 'flex-end', gap: 16,
+    },
+    langButton: {
+        borderWidth: 1, borderColor: 'rgba(165, 165, 165, 0.25)', height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 17.48, width: 45, justifyContent: 'center',
+    },
+    langText: {
+        color: '#252538', fontFamily: 'Lexend', fontSize: 12,
+    },
+    langTextDark: {
+        color: '#F2F2F2',
+    },
+    coinButton: {
+        borderWidth: 1, borderColor: 'rgba(165, 165, 165, 0.25)', height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 17.48, width: 68, justifyContent: 'center',
+    },
+    container: {
+        marginTop: 16,
+    },
+    welcomeText: {
+        fontFamily: 'Lexend-Medium', fontSize: 15, color: '#292929', textAlign: 'center',
+    },
+    helpTextContainer: {
+        marginTop: 6, maxWidth: '75%', margin: 'auto',
+    },
+    helpText: {
+        fontFamily: 'Lexend-SemiBold', fontSize: 24, color: '#252538', textAlign: 'center',
+    },
+    scanMain: {
+        justifyContent: 'center', alignItems: 'center', marginTop: 24,
+    },
+    scanContainer: {
+        backgroundColor: '#FF7F23', height: 93, width: 93, borderRadius: '100%', justifyContent: 'center', alignItems: 'center',
+    },
+    scanImg: {
+        height: 50, width: 50,
+    },
+    scanHereText: {
+        fontFamily: 'Lexend-Medium', fontSize: 15, color: '#252538', textAlign: 'center', marginVertical: 16,
+    },
+    textWhite: {
+        color: '#FFFFFF',
+    },
+    orText: {
+        fontFamily: 'Montserrat-Regular', fontSize: 14, color: '#595963', textAlign: 'center', marginTop: 8, marginBottom: 16,
+    },
+    subjectContainer: {
+        flexDirection: 'row', justifyContent: 'center', gap: 10, flexWrap: 'wrap',
+        marginBottom: 16,
+    },
+    subjectChip: {
+        shadowColor: '#000',
+        shadowOffset: { width: 3, height: 3 },
+        shadowOpacity: 0.5,
+        shadowRadius: 8,
+        elevation: 2,
+        backgroundColor: 'rgba(255,255,255,0.9)',
+        paddingVertical: 8,
+        paddingHorizontal: 17,
+        borderRadius: 17.48,
+        borderWidth: 1,
+        borderColor: 'rgba(165, 165, 165, 0.25)',
+    },
+    subjectChipDark: {
+        backgroundColor: 'rgba(245, 245, 245, 0.1)',
+        borderWidth: 1,
+        borderColor: 'rgba(165, 165, 165, 0.25)',
+    },
+    subjectChipText: {
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+        color: 'rgba(41, 41, 41, 1)',
+    },
+    subjectChipTextDark: {
+        color: '#F2F2F2',
+    },
+    inputMain: {
+        paddingVertical: 24,
+        paddingHorizontal: 16,
+    },
+    inputMainDark: {
+        backgroundColor: '#2F2F3F',
+    },
+    inputContainer: {
+        borderWidth: 1,
+        borderColor: 'rgba(165, 165, 165, 0.25)',
+        flexDirection: 'row',
+        borderRadius: 8,
+        overflow: 'hidden',
+    },
+    mb24: {
+        marginBottom: 24,
+    },
+    mb0: {
+        marginBottom: 0,
+    },
+    inputBox: {
+        paddingHorizontal: 16,
+        width: '80%',
+        height: 46,
+        color: '#000',
+    },
+    inputBoxDark: {
+        color: '#f2f2f2',
+    },
+    inputButtonContainer: {
+        flexDirection: 'row',
+        gap: 8,
+        width: '20%',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    inputButtonIcon: {
+        width: 24, height: 22,
+    },
+    bottomBarContainer: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.29,
+        shadowRadius: 4.65,
+        elevation: 12,
+        backgroundColor: 'white',
+        flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center',
+    },
+    bottomBarContainerDark: {
+        backgroundColor: '#2F2F3F',
+    },
+    userContainer: {
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'flex-end',
+        alignItems:'flex-end',
+        gap:12,
+        marginBottom: 12,
+    },
+    aiIcoContainer: {
+        display: 'flex',
+        flexDirection: 'row',
+        gap: 12,
+        alignItems: 'center',
+        marginBottom: 8,
+    },
+    aiIcoText: {
+        fontFamily: 'Lexend-Light',
+        fontWeight: '300',
+        fontSize: 12,
+        color: '#252538',
+    },
+    aiIcoTextDark: {
+        color: '#fff',
+    },
+    userMessage: {
+        backgroundColor: '#F2F2F2',
+        borderTopLeftRadius: 17.48,
+        borderBottomLeftRadius: 17.48,
+        borderBottomRightRadius: 17.48,
+        maxWidth: '70%',
+        padding: 12,
+    },
+    userMessageDark: {
+        backgroundColor: '#595963',
+    },
+    messageTextDark: {
+        color: '#FFFFFF',
+    },
+    messageText: {
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+        lineHeight: 18,
+        fontWeight: '300',
+        color: '#292929',
+    },
+    userMessageImage: {
+        width: '70%',
+        borderRadius: 8,
+        height: 127,
+        backgroundColor: 'white',
+        overflow: 'hidden',
+        marginBottom: 12,
+    },
+    userMessageImageBox: {
+        borderRadius: 8,
+        height: 127,
+        width: '100%',
+        resizeMode: 'cover',
+    },
+    aiMessage: {
+        backgroundColor: '#FFF6E7',
+        borderTopRightRadius: 17.48,
+        borderBottomLeftRadius: 17.48,
+        borderBottomRightRadius: 17.48,
+        maxWidth: '70%',
+        padding: 12,
+        position: 'relative',
+        marginBottom: 12,
+    },
+    aiMessageDark: {
+        backgroundColor: '#FFE1B8',
+    },
+    aiMessageTextDark: {
+        color: '#252538',
+    },
+    aiContainer: {
+        display: 'flex',
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+    },
+    messageContainer: {
+        display: 'flex',
+        flexDirection: 'column',
+        padding: 16,
+        paddingBottom: 36, // Add extra padding at the bottom
+    },
+    feedbackContainer: {
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#FFF6E7',
+        position: 'absolute',
+        bottom: -32,
+        right: 12,
+        display: 'flex',
+        flexDirection: 'row',
+        borderRadius: 120,
+        gap: 8,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        alignItems: 'center',
+    },
+    feedbackSeparator: {
+        height: 15,
+        width: 1,
+        backgroundColor: '#C4C4C4',
+    },
+    feebbackIcon: {
+        height: 15,
+        width: 15,
+    },
+    aiToolsContainer: {
+        paddingHorizontal: 16,
+        flexDirection: 'row',
+        gap: 12,
+    },
+    aiToolsBox: {
+        backgroundColor: '#FFF6E7',
+        borderWidth: 1,
+        borderColor: '#FF7F23',
+        paddingHorizontal: 17,
+        borderRadius: 120,
+        paddingVertical: 8,
+        marginVertical: 12,
+    },
+    aiToolsBoxDark: {
+        backgroundColor: 'rgba(47, 47, 63, 1)',
+        borderColor: 'rgba(165, 165, 165, 0.25)',
+        shadowColor: 'rgba(255,255,255,0.1)',
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 1,
+        shadowRadius: 10,
+        elevation: 5,
+    },
+    aiToolsText: {
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+        color: '#292929',
+    },
+    aiToolsTextDark: {
+        color: '#F2F2F2',
+    },
+});

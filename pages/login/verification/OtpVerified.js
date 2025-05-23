@@ -1,10 +1,11 @@
 import { Image, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 
 export const OtpVerified = () => {
     const theme = useColorScheme();
     const isDark = theme === 'dark' ? true : false;
     return (
-        <View style={[styles.main, isDark ? styles.mainDark : styles.mainLight]}>
+        <MainWrapper isDark={isDark}>
             <Image style={styles.image} source={require('../../../assets/gif/verified.gif')} />
             <View>
                 <Text style={[styles.headerText, isDark ? styles.headerTextDark : styles.headerTextLight]}>Verified</Text>
@@ -12,7 +13,7 @@ export const OtpVerified = () => {
                     <Text style={[styles.paraText, isDark ? styles.paraTextDark : styles.paraTextLight]}>Congratulations! you have successfully unlocked a world of new opportunities and answers</Text>
                 </View>
             </View>
-        </View>
+        </MainWrapper>
     );
 };
 const styles = StyleSheet.create({

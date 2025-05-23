@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Image,
+  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -9,9 +10,11 @@ import {
 } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { Animations } from '../../components/animations/Animations';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const Intro = ({ navigation }) => {
   const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark' ? true : false;
   useEffect(() => {
     setLightMode(colorScheme === 'dark' ? true : false);
   }, [colorScheme]);
@@ -31,33 +34,35 @@ export const Intro = ({ navigation }) => {
     navigation.navigate('login');
   };
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.image}>
         <View style={styles.mobileTemplate}>
-          <View style={styles.mobileInnerTemplate} />
+          <View style={styles.mobileInnerTemplate}>
+            <View style={styles.mobileInnerImageWrapper}>
+              <Image
+                style={styles.mobileInnerImage}
+                resizeMode="cover"
+                source={isDark ? contentList[contentIndex]?.img?.dark : contentList[contentIndex]?.img?.light}
+              />
+            </View>
+          </View>
         </View>
-        <View style={styles.themeToggleContainer}>
-          <TouchableOpacity
-            onPress={() => {
-              setLightMode(false);
-            }}
+        <Pressable onPress={() => { setLightMode(!isLightMode); }} style={styles.themeToggleContainer}>
+          <View
             style={[styles.toggleButton, isLightMode ? styles.toggleButtonInactive : styles.toggleButtonActive]}
           >
             {
               isLightMode ? <Image source={require('../../assets/icons/inactive_sun.png')} /> : <Image source={require('../../assets/icons/active_sun.png')} />
             }
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              setLightMode(true);
-            }}
+          </View>
+          <View
             style={[styles.toggleButton, isLightMode ? styles.toggleButtonInactive : styles.toggleButtonActive]}
           >
             {
               !isLightMode ? <Image source={require('../../assets/icons/inactive_moon.png')} /> : <Image source={require('../../assets/icons/active_moon.png')} />
             }
-          </TouchableOpacity>
-        </View>
+          </View>
+        </Pressable>
       </View>
       <View style={styles.content}>
         <Animations.fade
@@ -130,11 +135,15 @@ export const Intro = ({ navigation }) => {
           </View>
         </Animations.fade>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 const contentList = [
   {
+    img: {
+      light: require('../../assets/images/intro_first.png'),
+      dark: require('../../assets/images/intro_first_dark.png'),
+    },
     header: 'Chat, Snap & Learn with AI Homework Assistant',
     list: [
       'Lorem ipsum dolor sit amet, consectetur',
@@ -143,6 +152,10 @@ const contentList = [
     ],
   },
   {
+    img: {
+      light: require('../../assets/images/intro_second.png'),
+      dark: require('../../assets/images/intro_second_dark.png'),
+    },
     header: 'Unleash Your Potential With Use of Our Powerful Tools',
     list: [
       'Lorem ipsum dolor sit amet, consectetur',
@@ -151,6 +164,10 @@ const contentList = [
     ],
   },
   {
+    img: {
+      light: require('../../assets/images/intro_third.png'),
+      dark: require('../../assets/images/intro_third_dark.png'),
+    },
     header: 'Unlock New Features With Our Premium Version',
     list: [
       'Lorem ipsum dolor sit amet, consectetur',
@@ -197,11 +214,26 @@ const styles = StyleSheet.create({
   mobileInnerTemplate: {
     height: '100%',
     width: '100%',
+    borderRadius: 36,
+    backgroundColor: 'white',
+    position: 'relative',
+  },
+  mobileInnerImageWrapper: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    overflow:'hidden',
     borderWidth: 8,
     borderBottomWidth: 0,
     borderColor: '#060405',
-    borderRadius: 36,
-    backgroundColor: 'white',
+    borderRadius:36,
+    // backgroundColor:'red',
+  },
+  mobileInnerImage: {
+    height: '100%',
+    width: '100%',
   },
   themeToggleContainer: {
     backgroundColor: '#FFF6E7',

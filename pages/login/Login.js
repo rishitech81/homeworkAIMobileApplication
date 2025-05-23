@@ -1,41 +1,89 @@
-import { Fragment, useRef, useState } from 'react';
-import { Animated, Image, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+/* eslint-disable no-useless-escape */
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Animated, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { Animations } from '../../components/animations/Animations';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import axios from 'axios';
 import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SocialAuthButtons } from '../../components/socialAuth/SocialAuthButtons';
+import { Button } from '../../components/button/Button';
+import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+import { useDispatch, useSelector } from 'react-redux';
+import { authActions } from '../../redux/slice/auth/authSlice';
+import { authSelector } from '../../redux/selector/authSelector';
+import { usernameActions } from '../../redux/slice/auth/usernameSlice';
+import { usernameSelector } from '../../redux/selector/auth/username/usernameSelector';
+import { Config } from '../../config/Config';
+import { CustomInput } from '../../components/input/Input';
 
 const loginSchema = yup.object().shape({
-    email: yup.string().required('Please enter your email address').email('Please enter a valid email address'),
-    password: yup.string().required('Please enter your password').min(6, 'Password must be at least 6 characters'),
+    email: yup.string()
+        .required('Please enter your email address')
+        .email('Please enter a valid email address')
+        .matches(
+            /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/,
+            'Please enter a valid email address'
+        ),
+
+    password: yup.string()
+        .required('Please enter your password')
+        .min(6, 'Password must be at least 6 characters')
+        .max(20, 'Password cannot exceed 20 characters')
+        .matches(/[A-Z]/, 'Password must contain at least one uppercase letter')
+        .matches(/[a-z]/, 'Password must contain at least one lowercase letter')
+        .matches(/[0-9]/, 'Password must contain at least one number')
+        .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Password must contain at least one special character'),
 });
 
 const signupSchema = yup.object().shape({
-    username: yup.string().required('Please enter your username').min(3, 'Username must be at least 3 characters'),
-    email: yup.string().required('Please enter your email address').email('Please enter a valid email address'),
-    password: yup.string().required('Please enter your password').min(6, 'Password must be at least 6 characters'),
+    username: yup.string()
+        .required('Please enter your username')
+        .min(3, 'Username must be at least 3 characters')
+        .max(254, 'Username cannot exceed 254 characters')
+        .matches(/^(?!.*\.\.)[a-z0-9_\.]+$/, 'Username can only contain lowercase letters, numbers, underscores, and dots.')
+        .matches(/^[a-z0-9_\.]+$/, 'Username can only contain lowercase letters, numbers, underscores, and dots'),
+
+    email: yup.string()
+        .required('Please enter your email address')
+        .email('Please enter a valid email address')
+        .matches(
+            /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/,
+            'Please enter a valid email address'
+        ),
+
+    password: yup.string()
+        .required('Please enter your password')
+        .min(6, 'Password must be at least 6 characters')
+        .max(20, 'Password cannot exceed 20 characters')
+        .matches(/[A-Z]/, 'Password must contain at least one uppercase letter')
+        .matches(/[a-z]/, 'Password must contain at least one lowercase letter')
+        .matches(/[0-9]/, 'Password must contain at least one number')
+        .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Password must contain at least one special character'),
 });
 
-const API = {
-    login: 'http://3.110.50.120:5000/api/user/user-login',
-    signup: 'http://3.110.50.120:5000/api/user/registration',
-};
+
+
 
 export const Login = ({ navigation }) => {
     const theme = useColorScheme();
     const isDark = theme === 'dark' ? true : false;
     const [sectionToggle, setSectionToggle] = useState(0);
-    const [passwordToggle, setPasswordToggle] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
+    const [, setIsSubmitting] = useState(false);
+    const authData = useSelector(authSelector);
+    const usernameData = useSelector(usernameSelector);
+    const [isUsernameAvailable, setIsUsernameAvailable] = useState();
+    const dispatch = useDispatch();
     const {
         control,
         handleSubmit,
         formState: { errors },
         reset,
+        getValues,
+        watch,
+        trigger,
     } = useForm({
         resolver: yupResolver(sectionToggle === 0 ? loginSchema : signupSchema),
         defaultValues: {
@@ -78,45 +126,30 @@ export const Login = ({ navigation }) => {
                 position: 'bottom',
                 type: 'error',
                 text1: 'Network error occurred',
+                visibilityTime: 2000,
             });
         } finally {
         }
     };
     const onLogin = async (data) => {
         let obj = {
-          email: data?.email,
-          password: data?.password,
+            email: data?.email,
+            password: data?.password,
         };
         try {
-          setIsSubmitting(true);
-          const response = await axios.post(API.login, obj);
-          if (response.data?.status) {
-            await AsyncStorage.setItem('refreshToken', response.data.data.refreshToken);
-            Toast.show({
-              position: 'bottom',
-              type: 'success',
-              text1: response.data?.message,
-              onHide: () => {
-                navigation.navigate('root');
-              },
-            });
-          } else {
-            Toast.show({
-              position: 'bottom',
-              type: 'error',
-              text1: response.data?.message || 'Login failed',
-            });
-          }
+            setIsSubmitting(true);
+            dispatch(authActions.login(obj));
         } catch (error) {
-          Toast.show({
-            position: 'bottom',
-            type: 'error',
-            text1: error.response?.data?.message || 'Network error occurred',
-          });
+            Toast.show({
+                position: 'bottom',
+                type: 'error',
+                text1: error.response?.data?.message || 'Network error occurred',
+                visibilityTime: 2000,
+            });
         } finally {
-          setIsSubmitting(false);
+            setIsSubmitting(false);
         }
-      };
+    };
 
     const onSignUp = async (data) => {
         let obj = {
@@ -125,32 +158,15 @@ export const Login = ({ navigation }) => {
             password: data?.password,
         };
         try {
-            setIsSubmitting(true);
-            axios.post(API.signup, obj).then(r => r.data).then(res => {
-                if (res && res?.status) {
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'success',
-                        text1: res?.message,
-                        onHide: () => {
-                            navigation.navigate('otpVerification', { email: data.email });
-                        },
-                    });
-                } else {
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'error',
-                        text1: res?.message,
-                    });
-                }
-                setIsSubmitting(false);
-            });
+            dispatch(authActions.signup(obj));
+
         }
         catch (error) {
             Toast.show({
                 position: 'bottom',
                 type: 'error',
                 text1: 'Network error occurred',
+                visibilityTime: 2000,
             });
             setIsSubmitting(false);
         }
@@ -159,233 +175,355 @@ export const Login = ({ navigation }) => {
         }
     };
 
+    async function onGoogleSignIn() {
+        try {
+            GoogleSignin.configure({
+                webClientId: Config.GOOGLE_WEB_CLIENT_ID,
+            });
+            await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+            const result = await GoogleSignin.signIn();
+            const { accessToken } = await GoogleSignin.getTokens();
+            if (result && result?.data?.user && accessToken) {
+                let obj = {
+                    'provider': 'google',
+                    'userName': result?.data?.user?.name,
+                    'email': result?.data?.user?.email,
+                    'token': result?.data?.idToken,
+                };
+                try {
+                    setIsSubmitting(true);
+                    dispatch(authActions?.login(obj));
+                } catch (error) {
+                    Toast.show({
+                        position: 'bottom',
+                        type: 'error',
+                        text1: error?.message,
+                        visibilityTime: 2000,
+                    });
+                    dispatch(authActions?.reset());
+                } finally {
+                    setIsSubmitting(false);
+                }
+            }
+        }
+        catch (error) {
+            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+                Toast.show({
+                    type: 'error',
+                    text1: 'sign in cancelled',
+                });
+            } else if (error.code === statusCodes.IN_PROGRESS) {
+                Toast.show({
+                    type: 'error',
+                    text1: 'sign in in progress',
+                });
+            } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+                Toast.show({
+                    type: 'error',
+                    text1: 'sign in play services not available',
+                });
+            } else if (error?.message === 'Network Error') {
+                Toast.show({
+                    type: 'error',
+                    text1: 'sign in network error',
+                });
+            }
+        } finally {
+        }
+    }
+    useEffect(() => { dispatch(authActions?.reset()); }, [dispatch]);
+    useEffect(() => {
+        const fetchData = async () => {
+            if (authData && authData?.data?.data && authData?.data?.isLogin && authData?.data?.message) {
+                if (authData?.data?.status) {
+                    try {
+                        await AsyncStorage.setItem('refreshToken', authData?.data?.data?.refreshToken);
+                        console.log(authData?.data?.data?.refreshToken);
+                    } catch (err) {
+                        console.log(err?.message);
+                    }
+                    Toast.show({
+                        position: 'bottom',
+                        type: 'success',
+                        text1: authData?.data?.message,
+                        visibilityTime: 2000,
+                        onHide: () => {
+                            navigation.navigate('root');
+                            dispatch(authActions?.reset());
+                        },
+                    });
+                }
+                else {
+                    await AsyncStorage.removeItem('refreshToken');
+                    Toast.show({
+                        position: 'bottom',
+                        type: 'error',
+                        text1: authData?.data?.message,
+                        visibilityTime: 2000,
+                    });
+
+                }
+                dispatch(authActions?.reset());
+            }
+            else if (authData && authData?.data?.isSignUp && authData?.data?.message) {
+                if (authData?.data?.status) {
+                    navigation.navigate('otpVerification', { email: getValues('email') });
+                    dispatch(authActions?.reset());
+                }
+                else {
+                    Toast.show({
+                        position: 'bottom',
+                        type: 'error',
+                        text1: authData?.data?.message,
+                        visibilityTime: 2000,
+                    });
+                }
+                dispatch(authActions?.reset());
+
+            }
+        };
+        fetchData();
+
+    }, [authData, dispatch, getValues, navigation]);
+    const watchUsername = watch('username');
+    useEffect(() => {
+        const validateAndCheck = async () => {
+            const isValid = await trigger('username');
+            if (isValid && watchUsername.length > 0) {
+                let obj = { 'userName': watchUsername };
+                console.log(obj);
+                dispatch(usernameActions.verify(obj));
+            } else {
+                setIsUsernameAvailable(null);
+            }
+        };
+        let timeout = setTimeout(() => {
+            validateAndCheck();
+        }, 500);
+        return () => clearTimeout(timeout);
+    }, [dispatch, trigger, watchUsername]);
+    useEffect(() => {
+        if (usernameData?.data?.status === false) {
+            setIsUsernameAvailable(true);
+        } else if (usernameData?.data?.status === true) {
+            setIsUsernameAvailable(false);
+        } else {
+            setIsUsernameAvailable();
+        }
+    }, [usernameData]);
+
     return (
-        <View style={[styles.main, isDark ? styles.mainDark : styles.mainLight]}>
-            <View>
-                <StatusBar backgroundColor={isDark ? '#181826' : '#fff'} />
-                <View style={styles.backButtonWrapper}>
-                    <TouchableOpacity onPress={onBack} style={[styles.backButton, isDark ? styles.backButtonDark : styles.backButtonLight]}>
-                        {
-                            isDark ?
-                                <Image source={require('../../assets/icons/back_arrow_dark.png')} /> :
-                                <Image source={require('../../assets/icons/back_arrow.png')} />
-                        }
-                    </TouchableOpacity>
-                </View>
-                <Text style={[styles.headerText, isDark ? styles.headerTextDark : styles.headerTextLight]}>Login or Sign up Today</Text>
-                <View style={styles.paraTextWrapper}>
-                    <Text style={[styles.paraText, isDark ? styles.paraTextDark : styles.paraTextLight]}>Discover new opportunities and</Text>
-                    <Text style={[styles.paraText, isDark ? styles.paraTextDark : styles.paraTextLight]}>ways to help you in your studies</Text>
-                </View>
-                <View style={styles.toggleMain}>
-                    <View style={[styles.toggleWrapper, isDark ? styles.toggleWrapperDark : styles.toggleWrapperLight]}>
-                        <TouchableOpacity onPress={() => handleSectionToggle(0)} style={styles.toggleButton}>
-                            {
-                                sectionToggle === 0 ?
-                                    <Text style={[styles.toggleButtonLoginActive, isDark ? styles.toggleButtonLoginActiveDark : styles.toggleButtonLoginActiveLight]}>Login</Text> :
-                                    <Text style={[styles.toggleButtonLoginInactive, isDark ? styles.toggleButtonLoginInactiveDark : styles.toggleButtonLoginInactiveLight]}>Login</Text>
-                            }
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => handleSectionToggle(1)} style={styles.toggleButton}>
-                            {
-                                sectionToggle === 1 ?
-                                    <Text style={[styles.toggleButtonSignUpActive, isDark ? styles.toggleButtonSignUpActiveDark : styles.toggleButtonSignUpActiveLight]}>SignUp</Text> :
-                                    <Text style={[styles.toggleButtonSignUpInactive, isDark ? styles.toggleButtonSignUpInactiveDark : styles.toggleButtonSignUpInactiveLight]}>SignUp</Text>
-                            }
-                        </TouchableOpacity>
-                        <Animated.View style={[styles.toggleButtonAbsoluteView, { transform: [{ translateX: moveAnimation }] }]}>
-                            <View style={[styles.toggleButtonAbsoluteBox, isDark ? styles.toggleButtonAbsoluteBoxDark : styles.toggleButtonAbsoluteBoxLight]} />
-                        </Animated.View>
-                    </View>
-                </View>
-                <View style={formStyles.form}>
-                    <Animations.fade duration={500} key={sectionToggle} style={formStyles.formAnimation}>
-                        {sectionToggle === 0 ?
-                            <Fragment>
-                                <Controller
-                                    control={control}
-                                    name="email"
-                                    render={({ field: { onChange, onBlur, value } }) => (
-                                        <View>
-                                            <TextInput
-                                                style={[
-                                                    formStyles.input,
-                                                    isDark ? formStyles.inputDark : formStyles.inputLight,
-                                                    errors.email && formStyles.inputError,
-                                                ]}
-                                                placeholder="Enter your email"
-                                                placeholderTextColor={isDark ? '#F2F2F2' : '#595963'}
-                                                textContentType="emailAddress"
-                                                keyboardType="email-address"
-                                                autoCapitalize="none"
-                                                value={value}
-                                                onBlur={onBlur}
-                                                onChangeText={onChange}
-                                            />
-                                            {errors.email && (
-                                                <Text style={formStyles.errorText}>{errors.email.message}</Text>
-                                            )}
-                                        </View>
-                                    )}
-                                />
-                                <Controller
-                                    control={control}
-                                    name="password"
-                                    render={({ field: { onChange, onBlur, value } }) => (
-                                        <View style={formStyles.paswordBox}>
-                                            <TextInput
-                                                style={[
-                                                    formStyles.input,
-                                                    isDark ? formStyles.inputDark : formStyles.inputLight,
-                                                    errors.password && formStyles.inputError,
-                                                ]}
-                                                placeholder="Enter your password"
-                                                placeholderTextColor={isDark ? '#F2F2F2' : '#595963'}
-                                                secureTextEntry={!passwordToggle}
-                                                textContentType="password"
-                                                value={value}
-                                                onBlur={onBlur}
-                                                onChangeText={onChange}
-                                            />
-                                            <View style={formStyles.passwordIconView}>
-                                                <TouchableOpacity onPress={() => { setPasswordToggle(!passwordToggle); }}>
-                                                    {
-                                                        isDark ?
-                                                            <Image source={require('../../assets/icons/fluent_eye.png')} /> :
-                                                            <Image source={require('../../assets/icons/fluent_eye.png')} />
-                                                    }
-                                                </TouchableOpacity>
-                                            </View>
-                                            {errors.password && (
-                                                <Text style={formStyles.errorText}>{errors.password.message}</Text>
-                                            )}
-                                        </View>
-                                    )}
-                                />
-                            </Fragment> :
-                            <Fragment>
-                                <Controller
-                                    control={control}
-                                    name="username"
-                                    render={({ field: { onChange, onBlur, value } }) => (
-                                        <View>
-                                            <TextInput
-                                                style={[
-                                                    formStyles.input,
-                                                    isDark ? formStyles.inputDark : formStyles.inputLight,
-                                                    errors.username && formStyles.inputError,
-                                                ]}
-                                                placeholder="Enter your username"
-                                                placeholderTextColor={isDark ? '#F2F2F2' : '#595963'}
-                                                autoCapitalize="none"
-                                                value={value}
-                                                onBlur={onBlur}
-                                                onChangeText={onChange}
-                                            />
-                                            {errors.username && (
-                                                <Text style={formStyles.errorText}>{errors.username.message}</Text>
-                                            )}
-                                        </View>
-                                    )}
-                                />
-                                <Controller
-                                    control={control}
-                                    name="email"
-                                    render={({ field: { onChange, onBlur, value } }) => (
-                                        <View>
-                                            <TextInput
-                                                style={[
-                                                    formStyles.input,
-                                                    isDark ? formStyles.inputDark : formStyles.inputLight,
-                                                    errors.email && formStyles.inputError,
-                                                ]}
-                                                placeholder="Enter email"
-                                                placeholderTextColor={isDark ? '#F2F2F2' : '#595963'}
-                                                textContentType="emailAddress"
-                                                keyboardType="email-address"
-                                                autoCapitalize="none"
-                                                value={value}
-                                                onBlur={onBlur}
-                                                onChangeText={onChange}
-                                            />
-                                            {errors.email && (
-                                                <Text style={formStyles.errorText}>{errors.email.message}</Text>
-                                            )}
-                                        </View>
-                                    )}
-                                />
-                                <Controller
-                                    control={control}
-                                    name="password"
-                                    render={({ field: { onChange, onBlur, value } }) => (
-                                        <View style={formStyles.paswordBox}>
-                                            <TextInput
-                                                style={[
-                                                    formStyles.input,
-                                                    isDark ? formStyles.inputDark : formStyles.inputLight,
-                                                    errors.password && formStyles.inputError,
-                                                ]}
-                                                placeholder="Enter your password"
-                                                placeholderTextColor={isDark ? '#F2F2F2' : '#595963'}
-                                                secureTextEntry={!passwordToggle}
-                                                textContentType="password"
-                                                value={value}
-                                                onBlur={onBlur}
-                                                onChangeText={onChange}
-                                            />
-                                            <View style={formStyles.passwordIconView}>
-                                                <TouchableOpacity onPress={() => { setPasswordToggle(!passwordToggle); }}>
-                                                    {
-                                                        isDark ?
-                                                            <Image source={require('../../assets/icons/fluent_eye.png')} /> :
-                                                            <Image source={require('../../assets/icons/fluent_eye.png')} />
-                                                    }
-                                                </TouchableOpacity>
-                                            </View>
-                                            {errors.password && (
-                                                <Text style={formStyles.errorText}>{errors.password.message}</Text>
-                                            )}
-                                        </View>
-                                    )}
-                                />
-                            </Fragment>}
-                    </Animations.fade>
-                    {sectionToggle === 0 ?
-                        <TouchableOpacity>
-                            <Text style={[formStyles.forgotPassword, isDark ? formStyles.forgotPasswordDark : formStyles.forgotPasswordLight]}>Forgot password?</Text>
-                        </TouchableOpacity> : null}
-                    <View style={formStyles.submitWrap}>
+        <MainWrapper isDark={isDark}>
+            <ScrollView
+                contentContainerStyle={styles?.scrollViewContainer}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+            >
+                <View style={styles?.scrollViewMainContainer}>
+                    <StatusBar backgroundColor={isDark ? '#181826' : '#fff'} />
+
+                    {/* Back Button */}
+                    <View style={styles.backButtonWrapper}>
                         <TouchableOpacity
-                            onPress={handleSubmit(onSubmit)}
-                            style={[
-                                formStyles.submitButton,
-                                isDark ? formStyles.submitButtonDark : formStyles.submitButtonLight,
-                                isSubmitting && formStyles.submitButtonDisabled,
-                            ]}
-                            disabled={isSubmitting}
+                            onPress={onBack}
+                            style={[styles.backButton, isDark ? styles.backButtonDark : styles.backButtonLight]}
                         >
-                            <Text style={formStyles.submitButtonText}>
-                                {isSubmitting ? 'Processing...' : sectionToggle === 0 ? 'Login' : 'Sign up'}
-                            </Text>
+                            <Image
+                                source={
+                                    isDark
+                                        ? require('../../assets/icons/back_arrow_dark.png')
+                                        : require('../../assets/icons/back_arrow.png')
+                                }
+                            />
                         </TouchableOpacity>
                     </View>
-                    <Text style={[formStyles.socialAuthText, isDark ? formStyles.socialAuthTextDark : formStyles.socialAuthTextLight]}>Or continue with</Text>
-                    <View style={formStyles.socialAuthButtonWrap}>
-                        <TouchableOpacity
-                            style={[formStyles.socialAuthButton]}>
-                            <Image source={require('../../assets/logo/google.png')} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={formStyles.socialAuthButton}>
-                            <Image source={require('../../assets/logo/apple.png')} />
-                        </TouchableOpacity>
+
+                    {/* Header */}
+                    <Text style={[styles.headerText, isDark ? styles.headerTextDark : styles.headerTextLight]}>
+                        Login or Sign up Today
+                    </Text>
+
+                    {/* Paragraph */}
+                    <View style={styles.paraTextWrapper}>
+                        <Text style={[styles.paraText, isDark ? styles.paraTextDark : styles.paraTextLight]}>
+                            Discover new opportunities and
+                        </Text>
+                        <Text style={[styles.paraText, isDark ? styles.paraTextDark : styles.paraTextLight]}>
+                            ways to help you in your studies
+                        </Text>
                     </View>
+
+                    {/* Toggle Buttons */}
+                    <View style={styles.toggleMain}>
+                        <View style={[styles.toggleWrapper, isDark ? styles.toggleWrapperDark : styles.toggleWrapperLight]}>
+                            <TouchableOpacity onPress={() => handleSectionToggle(0)} style={styles.toggleButton}>
+                                <Text
+                                    style={
+                                        sectionToggle === 0
+                                            ? [styles.toggleButtonLoginActive, isDark ? styles.toggleButtonLoginActiveDark : styles.toggleButtonLoginActiveLight]
+                                            : [styles.toggleButtonLoginInactive, isDark ? styles.toggleButtonLoginInactiveDark : styles.toggleButtonLoginInactiveLight]
+                                    }
+                                >
+                                    Login
+                                </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity onPress={() => handleSectionToggle(1)} style={styles.toggleButton}>
+                                <Text
+                                    style={
+                                        sectionToggle === 1
+                                            ? [styles.toggleButtonSignUpActive, isDark ? styles.toggleButtonSignUpActiveDark : styles.toggleButtonSignUpActiveLight]
+                                            : [styles.toggleButtonSignUpInactive, isDark ? styles.toggleButtonSignUpInactiveDark : styles.toggleButtonSignUpInactiveLight]
+                                    }
+                                >
+                                    Sign up
+                                </Text>
+                            </TouchableOpacity>
+
+                            {/* Toggle Animation */}
+                            <Animated.View
+                                style={[styles.toggleButtonAbsoluteView, { transform: [{ translateX: moveAnimation }] }]}
+                            >
+                                <View
+                                    style={[
+                                        styles.toggleButtonAbsoluteBox,
+                                        isDark ? styles.toggleButtonAbsoluteBoxDark : styles.toggleButtonAbsoluteBoxLight,
+                                    ]}
+                                />
+                            </Animated.View>
+                        </View>
+                    </View>
+
+                    {/* Form Fields */}
+                    <View style={formStyles.form}>
+                        <Animations.fade duration={500} key={sectionToggle} style={formStyles.formAnimation}>
+                            {sectionToggle === 0 ? (
+                                // Login Form
+                                <>
+                                    <Controller
+                                        control={control}
+                                        name="email"
+                                        render={({ field: { onChange, onBlur, value } }) => (
+                                            <CustomInput
+                                                placeholder="Enter email"
+                                                value={value}
+                                                onBlur={onBlur}
+                                                onChangeText={onChange}
+                                                error={errors?.email?.message || ''}
+                                            />
+                                        )}
+                                    />
+                                    <Controller
+                                        control={control}
+                                        name="password"
+                                        render={({ field: { onChange, onBlur, value } }) => (
+                                            <CustomInput
+                                                placeholder="Enter your password"
+                                                value={value}
+                                                onBlur={onBlur}
+                                                onChangeText={onChange}
+                                                secureTextEntry
+                                                error={errors?.password?.message || ''}
+                                                showPasswordStrength
+                                            />
+                                        )}
+                                    />
+                                </>
+                            ) : (
+                                // Signup Form
+                                <>
+                                    <Controller
+                                        control={control}
+                                        name="username"
+                                        render={({ field: { onChange, onBlur, value } }) => (
+                                            <CustomInput
+                                                placeholder="Username"
+                                                value={value}
+                                                onBlur={onBlur}
+                                                onChangeText={onChange}
+                                                success={
+                                                    isUsernameAvailable === true ? '✅ Username is available' : ''
+                                                }
+                                                error={
+                                                    errors?.username?.message ||
+                                                    (isUsernameAvailable === false ? '❌ Username is already taken' : '')
+                                                }
+                                            />
+                                        )}
+                                    />
+                                    <Controller
+                                        control={control}
+                                        name="email"
+                                        render={({ field: { onChange, onBlur, value } }) => (
+                                            <CustomInput
+                                                placeholder="Enter your email"
+                                                value={value}
+                                                onBlur={onBlur}
+                                                onChangeText={onChange}
+                                                error={errors?.email?.message || ''}
+                                            />
+                                        )}
+                                    />
+                                    <Controller
+                                        control={control}
+                                        name="password"
+                                        render={({ field: { onChange, onBlur, value } }) => (
+                                            <CustomInput
+                                                placeholder="Password"
+                                                value={value}
+                                                onBlur={onBlur}
+                                                onChangeText={onChange}
+                                                secureTextEntry
+                                                error={errors?.password?.message || ''}
+                                                showPasswordStrength
+                                            />
+                                        )}
+                                    />
+                                </>
+                            )}
+                        </Animations.fade>
+
+                        {sectionToggle === 0 && (
+                            <TouchableOpacity onPress={() => navigation.navigate('forgotPassword')}>
+                                <Text style={[formStyles.forgotPassword, isDark ? formStyles.forgotPasswordDark : formStyles.forgotPasswordLight]}>
+                                    Forgot password?
+                                </Text>
+                            </TouchableOpacity>
+                        )}
+
+                        <View style={formStyles.submitWrap}>
+                            <Button
+                                title={authData?.isFetching ? 'Processing...' : sectionToggle === 0 ? 'Login' : 'Sign Up'}
+                                onPress={handleSubmit(onSubmit)}
+                                loading={authData?.isFetching}
+                                disabled={authData?.isFetching}
+                                variant="primary"
+                                darkMode={isDark}
+                            />
+                        </View>
+
+                        <Text style={[formStyles.socialAuthText, isDark ? formStyles.socialAuthTextDark : formStyles.socialAuthTextLight]}>
+                            Or continue with
+                        </Text>
+                        <SocialAuthButtons onGoogleSignIn={onGoogleSignIn} />
+                    </View>
+
+                    {/* Terms & Conditions (Only Signup) */}
+                    {sectionToggle === 1 && (
+                        <Text
+                            style={[
+                                formStyles.termAndCondText,
+                                isDark ? formStyles.termAndCondTextDark : formStyles.termAndCondTextLight,
+                            ]}
+                        >
+                            By signing up you agree to{' '}
+                            <Text style={formStyles.termAndCond400}>AI Homework</Text> Assistant{' '}
+                            <Text style={formStyles.termAndCondCapitalizeAndUnderline}>terms & conditions</Text> and Our{' '}
+                            <Text style={formStyles.termAndCondCapitalizeAndUnderline}>Privacy Policy</Text>
+                        </Text>
+                    )}
                 </View>
-            </View>
-            {sectionToggle === 1 ?
-                <Text style={[formStyles.termAndCondText, isDark ? formStyles.termAndCondTextDark : formStyles.termAndCondTextLight]}>By signing up you agree to <Text style={formStyles.termAndCond400}>AI Homework</Text> Assistant <Text style={formStyles.termAndCondCapitalizeAndUnderline}>terms & conditions</Text> and Our <Text style={formStyles.termAndCondCapitalizeAndUnderline}>Privacy Policy</Text></Text>
-                : null}
-        </View>
+            </ScrollView>
+        </MainWrapper>
     );
 };
 
@@ -530,6 +668,13 @@ export const formStyles = StyleSheet.create({
     },
 });
 const styles = StyleSheet.create({
+    scrollViewContainer: {
+        paddingBottom: 40,
+        flexGrow: 1,
+    },
+    scrollViewMainContainer: {
+        flex: 1,
+    },
     main: {
         paddingVertical: 12,
         paddingHorizontal: 24,
