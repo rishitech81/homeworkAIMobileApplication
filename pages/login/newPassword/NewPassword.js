@@ -17,12 +17,22 @@ const passwordSchema = yup.object().shape({
     newPassword: yup
         .string()
         .required('Please enter your new password')
-        .min(6, 'Password must be at least 6 characters'),
+        .min(6, 'Password must be at least 6 characters')
+        .max(20, 'Password cannot exceed 20 characters')
+        .matches(/[A-Z]/, 'Password must contain at least one uppercase letter')
+        .matches(/[a-z]/, 'Password must contain at least one lowercase letter')
+        .matches(/[0-9]/, 'Password must contain at least one number')
+        .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Password must contain at least one special character'),
     confirmPassword: yup
         .string()
         .required('Please confirm your password')
         .oneOf([yup.ref('newPassword'), null], 'Passwords must match')
-        .min(6, 'Password must be at least 6 characters'),
+        .min(6, 'Password must be at least 6 characters')
+        .max(20, 'Password cannot exceed 20 characters')
+        .matches(/[A-Z]/, 'Password must contain at least one uppercase letter')
+        .matches(/[a-z]/, 'Password must contain at least one lowercase letter')
+        .matches(/[0-9]/, 'Password must contain at least one number')
+        .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Password must contain at least one special character'),
 });
 
 
@@ -72,6 +82,7 @@ export const NewPassword = ({ navigation, route }) => {
     };
 
     useEffect(() => {
+        console.log(authData);
         if (authData && authData?.data?.isChangePassword && authData?.data?.message) {
             if (authData?.data?.status) {
                 Toast.show({
