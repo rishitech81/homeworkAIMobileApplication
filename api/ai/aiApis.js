@@ -2,9 +2,9 @@ import axiosClient from '../axiosClient';
 import { URLS } from '../urls';
 
 export const aiApis = {
-    ask: async (params) => {
+    ask: (params) => {
         try {
-            return await axiosClient.post(URLS?.ai?.AI_ASK, params, {
+            return axiosClient.post(URLS?.ai?.AI_ASK, params, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                 },

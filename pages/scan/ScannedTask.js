@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 export const ScannedTask = ({ navigation, route }) => {
     const { image, text } = route.params;
     const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+    console.log(route?.params)
     useEffect(() => {
         if (image?.uri) {
             Image.getSize(image.uri,

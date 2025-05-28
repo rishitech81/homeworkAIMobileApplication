@@ -38,27 +38,25 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                 flatListRef.current?.scrollToEnd({ animated: true });
             }, 100);
         }
-        console.log(messages);
     }, [messages]);
 
     const onAsk = (msg, img) => {
         if (inputMsg?.length > 0 || msg?.length > 0 || img) {
-            console.log("input messsage:",inputMsg,msg)
             dispatch(aiAskActions?.reset());
             setIsLoading(true);
             setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '' }]);
             let attachedFileObj = null;
 
             if (img instanceof File) {
-                console.log("call1")
+                console.log('call1');
                 attachedFileObj = {
                     name: img.name,
                     type: img.type,
                     uri: URL.createObjectURL(img), // generates a temporary URI for local use
                 };
-                
+
             } else if (typeof img === 'string' && img !== '') {
-                console.log("call2")
+                console.log('call2');
                 const fileName = img.split('/').pop(); // or use URL parsing for more robustness
                 const extension = fileName.split('.').pop();
                 let mimeType = '';
@@ -72,7 +70,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                     pdf: 'application/pdf',
                     txt: 'text/plain',
                     doc: 'application/msword',
-                    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 };
 
                 mimeType = mimeTypes[extension.toLowerCase()] || 'application/octet-stream';
@@ -89,12 +87,12 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
             formData.append('attachedFile', attachedFileObj);
             dispatch(aiAskActions.ask(formData));
             setInputMsg('');
-            console.log("call3")
+            console.log('call3');
         }
     };
 
     useEffect(() => {
-        console.log("aiAsk Data:",aiAskData)
+        console.log(aiAskData);
         if (isLoading && aiAskData && aiAskData?.data?.status && aiAskData?.data?.message) {
             let answerObj = {
                 'type': 'ai',
@@ -244,11 +242,11 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                     style={[styles?.inputBox, isDark && styles?.inputBoxDark]}
                                     placeholder="Ask me anything....."
                                     placeholderTextColor={'#595963'}
-                                    onFocus={() => { setIsFocus(true); }}
-                                    onBlur={() => { setIsFocus(false); }}
+                                    onFocus={() => setIsFocus(true)}
+                                    onBlur={() => setIsFocus(false)}
                                     returnKeyType="send"
                                     value={inputMsg}
-                                    onChangeText={(v) => { setInputMsg(v); }}
+                                    onChangeText={(v) => setInputMsg(v)}
                                     onSubmitEditing={onAsk}
                                 />
                                 <View style={styles?.inputButtonContainer}>
@@ -259,13 +257,24 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                             resizeMode="contain"
                                         />
                                     </TouchableOpacity>
-                                    <TouchableOpacity>
-                                        <Image
-                                            source={require('../../assets/icons/calculator.png')}
-                                            style={styles.inputButtonIcon}
-                                            resizeMode="contain"
-                                        />
-                                    </TouchableOpacity>
+
+                                    {isFocus && inputMsg?.length > 0 ? (
+                                        <TouchableOpacity onPress={onAsk}>
+                                            <Image
+                                                source={require('../../assets/icons/send.png')}
+                                                style={[styles.inputButtonIcon, styles.inputButtonIconSend]}
+                                                resizeMode="contain"
+                                            />
+                                        </TouchableOpacity>
+                                    ) : (
+                                        <TouchableOpacity>
+                                            <Image
+                                                source={require('../../assets/icons/calculator.png')}
+                                                style={styles.inputButtonIcon}
+                                                resizeMode="contain"
+                                            />
+                                        </TouchableOpacity>
+                                    )}
                                 </View>
                             </View>
                         </View>
@@ -353,6 +362,9 @@ const styles = StyleSheet.create({
     },
     logOutButtonDark: {
         backgroundColor: '#2F2F3F',
+    },
+    inputButtonIconSend: {
+        tintColor: '#FF7F23',
     },
     logOutIcon: {
         transform: [{ rotate: '180deg' }],
@@ -487,8 +499,8 @@ const styles = StyleSheet.create({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'flex-end',
-        alignItems:'flex-end',
-        gap:12,
+        alignItems: 'flex-end',
+        gap: 12,
         marginBottom: 12,
     },
     aiIcoContainer: {

@@ -1,4 +1,4 @@
-import { Dimensions, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Dimensions, Image, Keyboard, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, useColorScheme, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { useEffect, useState } from 'react';
@@ -7,16 +7,17 @@ import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
 import { useSelector } from 'react-redux';
 import { authSelector } from '../../redux/selector/authSelector';
-import { useNavigation } from '@react-navigation/native';
+
 const { width } = Dimensions.get('window');
 
 export const Home = ({ navigation, setIsLoggedIn }) => {
   const [isSelected, setIsSelected] = useState(2);
   const theme = useColorScheme();
-  const isDark = theme === 'dark' ? true : false;
+  const isDark = theme === 'dark';
   const [isFocus, setIsFocus] = useState(false);
   const authData = useSelector(authSelector);
   const [value, setValue] = useState('');
+
   const handleLogout = async () => {
     try {
       await AsyncStorage.removeItem('refreshToken');
@@ -24,186 +25,194 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
       GoogleSignin?.signOut();
       navigation?.navigate('intro');
     } catch (error) {
-      console.log('Logout failed:');
+      console.log('Logout failed:', error);
     }
   };
+
   useEffect(() => {
     if (authData?.data?.data?.accessToken) {
       axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
     }
   }, [authData]);
+
   useEffect(() => {
     setValue('');
   }, []);
-  const handleNavigation = (screen) => {
-    navigation?.navigate(screen)
-  }
 
+  const handleNavigation = (screen, subject) => {
+    navigation?.navigate(screen, { initialSelectedSubject: subject ?? '' });
+  };
 
   return (
     <MainWrapper isDark={isDark} style={styles.main}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flexFullAndBetween}
-      >
-        <View style={styles.headerContainer}>
-          <TouchableOpacity onPress={handleLogout} style={[styles.logOutButton, isDark && styles.logOutButtonDark]}>
-            <IonIcon name="sign-out" color={'#fff'} size={18} style={styles.logOutIcon} />
-          </TouchableOpacity>
-          <View style={[styles.langAndCoinContainer]}>
-            <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
-              <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
-              <Image source={require('../../assets/icons/bottom_arrow.png')} />
+      <View style={styles?.flexFullAndBetween}>
+        <ScrollView contentContainerStyle={styles?.scrollViewContainer} keyboardShouldPersistTaps="handled">
+          <View style={styles.headerContainer}>
+            <TouchableOpacity onPress={handleLogout} style={[styles.logOutButton, isDark && styles.logOutButtonDark]}>
+              <IonIcon name="sign-out" color={'#fff'} size={18} style={styles.logOutIcon} />
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
-              <Image style={{height:15,width:15}} source={require('../../assets/icons/coin.png')} />
-              <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-        <View style={styles.flexFullAndBetween}>
-          <View style={styles.flexFullAndBetween}>
-            <View style={styles.container}>
-              <Text style={[styles.welcomeText, isDark && styles.langTextDark]}>Welcome</Text>
-              <View style={styles.helpTextContainer}>
-                <Text style={[styles.helpText, isDark && styles.langTextDark]}>How may I Help You today?</Text>
-              </View>
-              <View style={styles.scanMain}>
-                <TouchableOpacity onPress={() => {
-                  navigation.navigate('scanTask');
-                }} style={styles.scanContainer}>
-                  <Image source={require('../../assets/icons/scan.png')} style={styles.scanImg} resizeMode="contain" />
-                </TouchableOpacity>
-              </View>
-              <Text style={[styles.scanHereText, isDark && styles.textWhite]}>Scan Here</Text>
-              <View>
-                <Text style={[styles.orText, isDark && styles.textWhite]}>Or</Text>
-                <View style={styles.subjectContainer}>
-                  {['Chemistry', 'Physics', 'Accounting']?.map((elem, index) => {
-                    return (
-                      <TouchableOpacity
-                        key={index}
-                        style={[styles.subjectChip, isDark && styles.subjectChipDark]}>
-                        <Text style={[styles.subjectChipText, isDark && styles.subjectChipTextDark]}>{elem}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-                <View style={styles.subjectContainer}>
-                  {['Chemistry', 'Physics', 'Accounting']?.map((elem, index) => {
-                    return (
-                      <TouchableOpacity
-                        key={index}
-                        style={[styles.subjectChip, isDark && styles.subjectChipDark]}>
-                        <Text style={[styles.subjectChipText, isDark && styles.subjectChipTextDark]}>{elem}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            </View>
-            <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
-              <View style={[styles.inputContainer, isFocus && styles.mb24]}>
-                <TextInput
-                  style={[styles?.inputBox, isDark && styles?.inputBoxDark]}
-                  placeholder="Ask me anything....."
-                  placeholderTextColor={'#595963'}
-                  onFocus={() => { setIsFocus(true); }}
-                  onBlur={() => { setIsFocus(false); }}
-                  returnKeyType="send"
-                  value={value}
-                  onChangeText={(v) => { setValue(v); }}
-                  onSubmitEditing={() => {
-                    navigation?.navigate('chats', { 'initialMessage': value });
-                  }}
-                />
-                <View style={styles?.inputButtonContainer}>
-                  <TouchableOpacity>
-                    <Image
-                      source={require('../../assets/icons/galary.png')}
-                      style={styles.inputButtonIcon}
-                      resizeMode="contain"
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity>
-                    <Image
-                      source={require('../../assets/icons/calculator.png')}
-                      style={styles.inputButtonIcon}
-                      resizeMode="contain"
-                    />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-      <View style={[styles?.bottomBarContainer, isDark && styles.bottomBarContainerDark]}>
-        {
-          DATA?.map((elem, index) => {
-            return (
-              <TouchableOpacity
-                key={index}
-                style={{
-                  width: width / DATA?.length,
-                  height: 80,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-                onPress={() => {handleNavigation(elem?.screen)}}
-              >
-                <View style={{ width: 25, height: 25 }}>
-                  <Image
-                    source={elem?.img}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      resizeMode: 'contain',
-                      transform: [{ scale: isSelected === index ? 1.2 : 1 }]
-                    }}
-                  />
-                </View>
-                <Text style={{ fontFamily: 'Lexend', fontSize: 12, color: '#595963' }}>
-                  {elem?.text}
-                </Text>
+            <View style={styles.langAndCoinContainer}>
+              <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
+                <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
+                <Image source={require('../../assets/icons/bottom_arrow.png')} />
               </TouchableOpacity>
-            );
-          })
-        }
+              <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
+                <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
+                <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          <View style={styles.container}>
+            <Text style={[styles.welcomeText, isDark && styles.langTextDark]}>Welcome</Text>
+            <View style={styles.helpTextContainer}>
+              <Text style={[styles.helpText, isDark && styles.langTextDark]}>How may I Help You today?</Text>
+            </View>
+            <View style={styles.scanMain}>
+              <TouchableOpacity onPress={() => navigation.navigate('scanTask')} style={styles.scanContainer}>
+                <Image source={require('../../assets/icons/scan.png')} style={styles.scanImg} resizeMode="contain" />
+              </TouchableOpacity>
+            </View>
+            <Text style={[styles.scanHereText, isDark && styles.textWhite]}>Scan Here</Text>
+
+            <Text style={[styles.orText, isDark && styles.textWhite]}>Or</Text>
+            <View style={styles.subjectContainer}>
+              {['Chemistry', 'Physics', 'Accounting', 'Programming'].map((elem, index) => (
+                <TouchableOpacity
+                  key={index}
+                  onPress={() => handleNavigation('scanTask', elem)}
+                  style={[styles.subjectChip, isDark && styles.subjectChipDark]}
+                >
+                  <Text style={[styles.subjectChipText, isDark && styles.subjectChipTextDark]}>{elem}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </ScrollView>
+        <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
+          <View style={[styles.inputContainer]}>
+            <TextInput
+              style={[styles.inputBox, isDark && styles.inputBoxDark]}
+              placeholder="Ask me anything....."
+              placeholderTextColor={'#595963'}
+              onFocus={() => setIsFocus(true)}
+              onBlur={() => setIsFocus(false)}
+              returnKeyType="send"
+              value={value}
+              onChangeText={(v) => setValue(v)}
+              onSubmitEditing={() => {
+                if (value.trim()) {
+                  navigation?.navigate('chats', { initialMessage: value });
+                  setValue('');
+                }
+              }}
+            />
+            <View style={styles.inputButtonContainer}>
+              <TouchableOpacity>
+                <Image
+                  source={require('../../assets/icons/galary.png')}
+                  style={styles.inputButtonIcon}
+                  resizeMode="contain"
+                />
+              </TouchableOpacity>
+
+              {isFocus && value?.length > 0 ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    if (value.trim()) {
+                      navigation?.navigate('chats', { initialMessage: value });
+                      setValue('');
+                    }
+                  }}
+                >
+                  <Image
+                    source={require('../../assets/icons/send.png')}
+                    style={[styles.inputButtonIcon, styles.inputButtonIconSend]}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity>
+                  <Image
+                    source={require('../../assets/icons/calculator.png')}
+                    style={styles.inputButtonIcon}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+        </View>
+      </View>
+
+      <View style={[styles.bottomBarContainer, isDark && styles.bottomBarContainerDark]}>
+        {DATA.map((elem, index) => (
+          <TouchableOpacity
+            key={index}
+            style={{
+              width: width / DATA.length,
+              height: 80,
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 8,
+            }}
+            onPress={() => handleNavigation(elem?.screen)}
+          >
+            <View style={{ width: 25, height: 25 }}>
+              <Image
+                source={elem?.img}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  resizeMode: 'contain',
+                  transform: [{ scale: isSelected === index ? 1.2 : 1 }],
+                }}
+              />
+            </View>
+            <Text style={{ fontFamily: 'Lexend', fontSize: 12, color: '#595963' }}>{elem?.text}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </MainWrapper>
   );
 };
 
+
 const DATA = [
   {
     'img': require('../../assets/icons/library.png'),
     'text': 'Library',
-    'screen': 'root'
+    'screen': 'root',
   },
   {
     'img': require('../../assets/icons/tools.png'),
     'text': 'Tools',
-    'screen': 'tools'
+    'screen': 'tools',
   },
   {
     'img': require('../../assets/icons/scan_icon.png'),
     'text': 'Scan & Solve',
-    'screen': 'root'
+    'screen': 'root',
   },
   {
     'img': require('../../assets/icons/tutor.png'),
     'text': 'Tutors',
-    'screen': 'root'
+    'screen': 'root',
   },
   {
     'img': require('../../assets/icons/profile.png'),
     'text': 'Profile',
-    'screen': 'profile'
+    'screen': 'profile',
   },
 ];
 const styles = StyleSheet.create({
+  scrollViewContainer: {
+    flexGrow: 1,
+  },
+  flexFullAndBetween: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
   main: {
     justifyContent: 'flex-start',
     paddingHorizontal: 0,
@@ -341,6 +350,9 @@ const styles = StyleSheet.create({
   },
   inputButtonIcon: {
     width: 24, height: 22,
+  },
+  inputButtonIconSend: {
+    tintColor: '#FF7F23',
   },
   bottomBarContainer: {
     shadowColor: '#000',

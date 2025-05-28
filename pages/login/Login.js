@@ -234,7 +234,7 @@ export const Login = ({ navigation }) => {
     useEffect(() => { dispatch(authActions?.reset()); }, [dispatch]);
     useEffect(() => {
         const fetchData = async () => {
-            if (authData && authData?.data?.data && authData?.data?.isLogin && authData?.data?.message) {
+            if (authData && authData?.data && authData?.data?.isLogin && authData?.data?.message) {
                 if (authData?.data?.status) {
                     try {
                         await AsyncStorage.setItem('refreshToken', authData?.data?.data?.refreshToken);
@@ -281,6 +281,7 @@ export const Login = ({ navigation }) => {
                 dispatch(authActions?.reset());
 
             }
+            // console.log(authData);
         };
         fetchData();
 
@@ -423,7 +424,7 @@ export const Login = ({ navigation }) => {
                                                 onChangeText={onChange}
                                                 secureTextEntry
                                                 error={errors?.password?.message || ''}
-                                                showPasswordStrength
+                                                // showPasswordStrength
                                             />
                                         )}
                                     />
