@@ -10,7 +10,7 @@ import { authSelector } from '../../redux/selector/authSelector';
 const { width } = Dimensions.get('window');
 
 export const Profile = ({ navigation, setIsLoggedIn }) => {
-    const [isSelected, setIsSelected] = useState(4);
+    const [isSelected, setIsSelected] = useState('');
     const theme = useColorScheme();
     const isDark = theme === 'dark' ? true : false;
     const [isFocus, setIsFocus] = useState(false);
@@ -261,7 +261,7 @@ const DATA = [
         screen: undefined
     },
     {
-        img: require('../../assets/icons/profile-active.png'),
+        img: require('../../assets/icons/profile.png'),
         text: 'Profile',
         screen: 'profile'
     },

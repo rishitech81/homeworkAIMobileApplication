@@ -1,6 +1,7 @@
 import { Image, StyleSheet, Text, TouchableOpacity, View, Dimensions } from 'react-native';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useEffect, useState } from 'react';
+import { BackButton } from '../../components/button/BackButton';
 
 export const ScannedTask = ({ navigation, route }) => {
     const { image, text } = route.params;
@@ -21,7 +22,10 @@ export const ScannedTask = ({ navigation, route }) => {
     return (
         <MainWrapper style={styles.mainPaddingRemove}>
             <View style={styles.positionAbsoluteTop}>
-                <Text style={styles.headerText}>Scan The Task</Text>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                    <BackButton />
+                    <Text style={styles.headerText}>Scan The Task</Text>
+                </View>
                 <TouchableOpacity style={styles.coinButton}>
                     <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
                     <Text style={styles.langText}>100</Text>
@@ -30,7 +34,7 @@ export const ScannedTask = ({ navigation, route }) => {
             <View style={styles.container}>
                 <Image
                     style={[styles.containerImage, {
-                        maxHeight:'100%',
+                        maxHeight: '100%',
                         height: imageSize.height,
                         width: '100%',
                     }]}

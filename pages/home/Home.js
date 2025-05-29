@@ -1,4 +1,4 @@
-import { Dimensions, Image, Keyboard, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, useColorScheme, View } from 'react-native';
+import { Dimensions, Image, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, useColorScheme, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { useEffect, useState } from 'react';
@@ -7,12 +7,13 @@ import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
 import { useDispatch, useSelector } from 'react-redux';
 import { authSelector } from '../../redux/selector/authSelector';
-import {authActions} from '../../redux/slice/auth/authSlice';
+import { authActions } from '../../redux/slice/auth/authSlice';
+import ImageCropPicker from 'react-native-image-crop-picker';
 
 const { width } = Dimensions.get('window');
 
 export const Home = ({ navigation, setIsLoggedIn }) => {
-  const [isSelected, setIsSelected] = useState(2);
+  const [isSelected, setIsSelected] = useState('');
   const theme = useColorScheme();
   const isDark = theme === 'dark';
   const [isFocus, setIsFocus] = useState(false);
@@ -48,6 +49,21 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
       axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
     }
     navigation?.navigate(screen, { initialSelectedSubject: subject ?? '' });
+  };
+  const openGallery = () => {
+    ImageCropPicker.openPicker({
+      mediaType: 'photo',
+      cropping: false,
+    })
+      .then(image => {
+        const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
+        navigation?.navigate('chats', { 'initialMessage': 'Solve this problem for me', 'initialImage': imagePath });
+      })
+      .catch(error => {
+        if (error.code !== 'E_PICKER_CANCELLED') {
+          console.error('Gallery access error:', error);
+        }
+      });
   };
 
   return (
@@ -118,7 +134,7 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
               }}
             />
             <View style={styles.inputButtonContainer}>
-              <TouchableOpacity>
+              <TouchableOpacity onPress={openGallery}>
                 <Image
                   source={require('../../assets/icons/galary.png')}
                   style={styles.inputButtonIcon}
@@ -204,7 +220,7 @@ const DATA = [
     'screen': 'tools',
   },
   {
-    'img': require('../../assets/icons/scan_icon.png'),
+    'img': require('../../assets/icons/scan_icon_inactive.png'),
     'text': 'Scan & Solve',
     'screen': 'root',
   },

@@ -10,11 +10,17 @@ import { aiAskActions } from '../../redux/slice/ai/ask/aiAskSlice';
 import Toast from 'react-native-toast-message';
 import LottieView from 'lottie-react-native';
 import { authSelector } from '../../redux/selector/authSelector';
+import ImageCropPicker from 'react-native-image-crop-picker';
+import { BackButton } from '../../components/button/BackButton';
+import ImageView from 'react-native-image-viewing';
 const { width, height } = Dimensions.get('window');
 
 export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     const { initialMessage, initialImage } = route?.params;
-    const [isSelected, setIsSelected] = useState(2);
+    const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
+    const [selectedImageUri, setSelectedImageUri] = useState(null);
+    const [isSelected, setIsSelected] = useState('');
+    const [initialDisabled, setInitialDisabled] = useState(true);
     const theme = useColorScheme();
     const isDark = theme === 'dark' ? true : false;
     const [isFocus, setIsFocus] = useState(false);
@@ -25,9 +31,9 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     const [isLoading, setIsLoading] = useState(false);
     const flatListRef = useRef(null);
     const authData = useSelector(authSelector);
-    useEffect(()=>{
+    useEffect(() => {
         console.log(authData);
-    },[authData]);
+    }, [authData]);
 
     useEffect(() => {
         if (initialMessage || initialImage) {
@@ -42,6 +48,9 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
             setTimeout(() => {
                 flatListRef.current?.scrollToEnd({ animated: true });
             }, 100);
+            if (messages?.find(e => e?.type === 'ai')) {
+                setInitialDisabled(false);
+            }
         }
     }, [messages]);
 
@@ -94,6 +103,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
             setInputMsg('');
             console.log('call3');
         }
+        // setIsFocus(false);
     };
 
     useEffect(() => {
@@ -125,7 +135,12 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                             {
                                 item?.img &&
                                 <View style={styles.userMessageImage}>
-                                    {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                    <TouchableOpacity onPress={() => {
+                                        setSelectedImageUri(item?.img);
+                                        setIsImageViewerVisible(true);
+                                    }}>
+                                        {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                    </TouchableOpacity>
                                 </View>
                             }
                         </View> :
@@ -198,10 +213,34 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
             </Fragment>
         );
     };
+    const getLastAIMessage = () => {
+        for (let i = messages.length - 1; i >= 0; i--) {
+            if (messages[i]?.type === 'ai' && messages[i]?.message) {
+                return messages[i]?.message;
+            }
+        }
+        return '';
+    };
 
+    const openGallery = () => {
+        ImageCropPicker.openPicker({
+            mediaType: 'photo',
+            cropping: false,
+        })
+            .then(image => {
+                const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
+                onAsk('Solve this problem for me', imagePath);
+            })
+            .catch(error => {
+                if (error.code !== 'E_PICKER_CANCELLED') {
+                    console.error('Gallery access error:', error);
+                }
+            });
+    };
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
             <View style={styles.headerContainer}>
+                <BackButton />
                 <View style={[styles.langAndCoinContainer]}>
                     <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
                         <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
@@ -226,21 +265,20 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                         ListFooterComponent={<View style={{ height: 24 }} />} // Add extra space at the bottom
                     />
                     <View>
-                        {!isFocus ?
-                            <View style={styles?.aiToolsContainer}>
-                                <TouchableOpacity onPress={() => { onAsk('Explain it'); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
-                                    <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Explain it</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity onPress={() => { onAsk('Solve it'); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
-                                    <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Solve it</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    onPress={() => {
-                                        navigation.navigate('scanTask');
-                                    }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
-                                    <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Re-Scan it</Text>
-                                </TouchableOpacity>
-                            </View> : null}
+                        <View style={styles?.aiToolsContainer}>
+                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk(`${getLastAIMessage()}\n\nExplain it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                                <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Explain it</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk(`${getLastAIMessage()}\n\nSolve it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                                <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Solve it</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    navigation.navigate('scanTask');
+                                }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
+                                <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Re-Scan it</Text>
+                            </TouchableOpacity>
+                        </View>
                         <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
                             <View style={[styles.inputContainer]}>
                                 <TextInput
@@ -255,7 +293,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                     onSubmitEditing={onAsk}
                                 />
                                 <View style={styles?.inputButtonContainer}>
-                                    <TouchableOpacity>
+                                    <TouchableOpacity onPress={openGallery}>
                                         <Image
                                             source={require('../../assets/icons/galary.png')}
                                             style={styles.inputButtonIcon}
@@ -319,6 +357,12 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                     })
                 }
             </View>
+            <ImageView
+                images={[{ uri: selectedImageUri }]}
+                imageIndex={0}
+                visible={isImageViewerVisible}
+                onRequestClose={() => setIsImageViewerVisible(false)}
+            />
         </MainWrapper>
     );
 };
@@ -333,7 +377,7 @@ const DATA = [
         'text': 'Tools',
     },
     {
-        'img': require('../../assets/icons/scan_icon.png'),
+        'img': require('../../assets/icons/scan_icon_inactive.png'),
         'text': 'Scan & Solve',
     },
     {
@@ -354,7 +398,7 @@ const styles = StyleSheet.create({
     },
     headerContainer: {
         flexDirection: 'row',
-        justifyContent: 'flex-end',
+        justifyContent: 'space-between',
         alignItems: 'center',
         padding: 16,
     },
@@ -623,6 +667,14 @@ const styles = StyleSheet.create({
         borderRadius: 120,
         paddingVertical: 8,
         marginVertical: 12,
+    },
+    aiToolsBoxDisabled: {
+        backgroundColor: '#f2f2f2',
+        borderColor: '#ccc',
+    },
+    aiToolsBoxDisabledDark: {
+        backgroundColor: '#333',
+        borderColor: '#222',
     },
     aiToolsBoxDark: {
         backgroundColor: 'rgba(47, 47, 63, 1)',

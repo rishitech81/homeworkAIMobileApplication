@@ -10,6 +10,7 @@ import ImageEditor from '@react-native-community/image-editor';
 import OverlayMask from '../../components/scanner/OverlayMask';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import Toast from 'react-native-toast-message';
+import { BackButton } from '../../components/button/BackButton';
 
 export default function ScanTaskScreen({ navigation, route }) {
     const previousData = route?.params;
@@ -51,7 +52,7 @@ export default function ScanTaskScreen({ navigation, route }) {
             const croppedImage = await cropWithImageEditor(photo.path);
 
             if (croppedImage) {
-                navigation.navigate('scannedTask', { image: croppedImage, text: selectedSubject ? `Scan this ${selectedSubject?.toLowerCase()} problem for me` : '' });
+                navigation.navigate('scannedTask', { image: croppedImage, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '' });
             }
         } catch (error) {
             console.error('Error taking photo:', error);
@@ -142,7 +143,7 @@ export default function ScanTaskScreen({ navigation, route }) {
             })
                 .then(image => {
                     const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-                    navigation.navigate('scannedTask', { image: { uri: imagePath }, text: selectedSubject ? `Scan this ${selectedSubject?.toLowerCase()} problem for me` : '' });
+                    navigation.navigate('scannedTask', { image: { uri: imagePath }, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '' });
                 })
                 .catch(error => {
                     if (error.code !== 'E_PICKER_CANCELLED') {
@@ -212,7 +213,10 @@ export default function ScanTaskScreen({ navigation, route }) {
 
             {/* Header */}
             <View style={styles.positionAbsoluteTop}>
-                <Text style={styles.headerText}>Scan The Task</Text>
+                <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+                    <BackButton />
+                    <Text style={styles.headerText}>Scan The Task</Text>
+                </View>
                 <TouchableOpacity style={styles.coinButton}>
                     <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
                     <Text style={styles.langText}>100</Text>

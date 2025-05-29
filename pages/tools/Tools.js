@@ -10,7 +10,7 @@ import { authSelector } from '../../redux/selector/authSelector';
 const { width } = Dimensions.get('window');
 
 export const Tools = ({ navigation, setIsLoggedIn }) => {
-    const [isSelected, setIsSelected] = useState(1);
+    const [isSelected, setIsSelected] = useState('');
     const theme = useColorScheme();
     const isDark = theme === 'dark';
     const authData = useSelector(authSelector);
@@ -301,7 +301,7 @@ const chipList = [
 
 const DATA = [
     { img: require('../../assets/icons/library.png'), text: 'Library', screen: undefined },
-    { img: require('../../assets/icons/tools_active.png'), text: 'Tools', screen: undefined },
+    { img: require('../../assets/icons/tools.png'), text: 'Tools', screen: undefined },
     { img: require('../../assets/icons/scan_icon_inactive.png'), text: 'Scan & Solve', screen: 'root' },
     { img: require('../../assets/icons/tutor.png'), text: 'Tutors', screen: undefined },
     { img: require('../../assets/icons/profile.png'), text: 'Profile', screen: 'profile' },
