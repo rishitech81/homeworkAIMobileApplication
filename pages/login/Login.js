@@ -233,57 +233,53 @@ export const Login = ({ navigation }) => {
     }
     useEffect(() => { dispatch(authActions?.reset()); }, [dispatch]);
     useEffect(() => {
-        const fetchData = async () => {
-            if (authData && authData?.data && authData?.data?.isLogin && authData?.data?.message) {
-                if (authData?.data?.status) {
-                    try {
-                        await AsyncStorage.setItem('refreshToken', authData?.data?.data?.refreshToken);
-                        console.log(authData?.data?.data?.refreshToken);
-                    } catch (err) {
-                        console.log(err?.message);
-                    }
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'success',
-                        text1: authData?.data?.message,
-                        visibilityTime: 2000,
-                        onHide: () => {
-                            navigation.navigate('root');
-                            dispatch(authActions?.reset());
-                        },
-                    });
+        if (authData && authData?.data && authData?.data?.isLogin && authData?.data?.message) {
+            if (authData?.data?.status) {
+                try {
+                    AsyncStorage.setItem('refreshToken', authData?.data?.data?.refreshToken);
+                    console.log(authData?.data?.data?.refreshToken);
+                } catch (err) {
+                    console.log(err?.message);
                 }
-                else {
-                    await AsyncStorage.removeItem('refreshToken');
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'error',
-                        text1: authData?.data?.message,
-                        visibilityTime: 2000,
-                    });
-
-                }
-                dispatch(authActions?.reset());
+                Toast.show({
+                    position: 'bottom',
+                    type: 'success',
+                    text1: authData?.data?.message,
+                    visibilityTime: 2000,
+                    onHide: () => {
+                        navigation.navigate('root');
+                        //dispatch(authActions?.reset());
+                    },
+                });
             }
-            else if (authData && authData?.data?.isSignUp && authData?.data?.message) {
-                if (authData?.data?.status) {
-                    navigation.navigate('otpVerification', { email: getValues('email') });
-                    dispatch(authActions?.reset());
-                }
-                else {
-                    Toast.show({
-                        position: 'bottom',
-                        type: 'error',
-                        text1: authData?.data?.message,
-                        visibilityTime: 2000,
-                    });
-                }
-                dispatch(authActions?.reset());
+            else {
+                AsyncStorage.removeItem('refreshToken');
+                Toast.show({
+                    position: 'bottom',
+                    type: 'error',
+                    text1: authData?.data?.message,
+                    visibilityTime: 2000,
+                });
 
             }
-            // console.log(authData);
-        };
-        fetchData();
+            //dispatch(authActions?.reset());
+        }
+        else if (authData && authData?.data?.isSignUp && authData?.data?.message) {
+            if (authData?.data?.status) {
+                navigation.navigate('otpVerification', { email: getValues('email') });
+                dispatch(authActions?.reset());
+            }
+            else {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'error',
+                    text1: authData?.data?.message,
+                    visibilityTime: 2000,
+                });
+            }
+            dispatch(authActions?.reset());
+
+        }
 
     }, [authData, dispatch, getValues, navigation]);
     const watchUsername = watch('username');
@@ -424,7 +420,7 @@ export const Login = ({ navigation }) => {
                                                 onChangeText={onChange}
                                                 secureTextEntry
                                                 error={errors?.password?.message || ''}
-                                                // showPasswordStrength
+                                            // showPasswordStrength
                                             />
                                         )}
                                     />

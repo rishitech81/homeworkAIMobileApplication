@@ -43,6 +43,11 @@ export const NewPassword = ({ navigation, route }) => {
     name: 'newPassword',
   });
 
+  const confirmPasswordValue = useWatch({
+    control,
+    name: 'confirmPassword',
+  });
+
   // Dynamic schema using useMemo
   const passwordSchema = useMemo(() => yup.object().shape({
     newPassword: yup
@@ -60,10 +65,13 @@ export const NewPassword = ({ navigation, route }) => {
       .oneOf([newPasswordValue], 'Passwords must match'),
   }), [newPasswordValue]);
 
+
   // Reset resolver whenever schema changes
   useEffect(() => {
-    trigger('confirmPassword');
-  }, [newPasswordValue, trigger]);
+    if (confirmPasswordValue?.length > 0) {
+      trigger('confirmPassword');
+    }
+  }, [confirmPasswordValue?.length, newPasswordValue, trigger]);
 
   const onSubmit = async (data) => {
     const payload = {

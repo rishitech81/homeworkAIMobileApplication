@@ -9,6 +9,7 @@ import { aiAskSelector } from '../../redux/selector/aiAskSelector';
 import { aiAskActions } from '../../redux/slice/ai/ask/aiAskSlice';
 import Toast from 'react-native-toast-message';
 import LottieView from 'lottie-react-native';
+import { authSelector } from '../../redux/selector/authSelector';
 const { width, height } = Dimensions.get('window');
 
 export const Chat = ({ navigation, setIsLoggedIn, route }) => {
@@ -23,6 +24,10 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     const aiAskData = useSelector(aiAskSelector);
     const [isLoading, setIsLoading] = useState(false);
     const flatListRef = useRef(null);
+    const authData = useSelector(authSelector);
+    useEffect(()=>{
+        console.log(authData);
+    },[authData]);
 
     useEffect(() => {
         if (initialMessage || initialImage) {

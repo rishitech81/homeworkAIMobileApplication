@@ -37,6 +37,7 @@ export default function AppContainer() {
           return;
         }
         dispatch(authActions?.refresh_login({ token: refreshToken }));
+        console.log('refresh called');
       } catch (error) {
         setIsLoggedIn(false);
         await AsyncStorage.removeItem('refreshToken');

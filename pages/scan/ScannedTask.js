@@ -1,4 +1,4 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View, Dimensions } from 'react-native';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useEffect, useState } from 'react';
 
@@ -30,6 +30,7 @@ export const ScannedTask = ({ navigation, route }) => {
             <View style={styles.container}>
                 <Image
                     style={[styles.containerImage, {
+                        maxHeight:'100%',
                         height: imageSize.height,
                         width: '100%',
                     }]}

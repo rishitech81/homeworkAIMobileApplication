@@ -68,13 +68,38 @@ export default function ScanTaskScreen({ navigation, route }) {
             const screenWidth = Dimensions.get('window').width;
             const screenHeight = Dimensions.get('window').height;
 
-            const cropWidth = frameLayout.width * (imageSize.width / screenWidth);
-            const cropHeight = frameLayout.height * (imageSize.height / screenHeight);
-            const cropX = frameLayout.x * (imageSize.width / screenWidth);
-            const cropY = frameLayout.y * (imageSize.height / screenHeight);
+            const isLandscapeImage = imageSize.width > imageSize.height;
+            const isLandscapeScreen = screenWidth > screenHeight;
+
+            // Scale factors for width and height between image and screen
+            let scaleX, scaleY, cropX, cropY, cropWidth, cropHeight;
+
+            if (isLandscapeImage === isLandscapeScreen) {
+                // Same orientation (portrait/landscape)
+                scaleX = imageSize.width / screenWidth;
+                scaleY = imageSize.height / screenHeight;
+
+                cropX = frameLayout.x * scaleX;
+                cropY = frameLayout.y * scaleY;
+                cropWidth = frameLayout.width * scaleX;
+                cropHeight = frameLayout.height * scaleY;
+
+            } else {
+                // Different orientation, image rotated 90 or 270 degrees
+                // We need to swap and transform coordinates properly
+
+                scaleX = imageSize.width / screenHeight;
+                scaleY = imageSize.height / screenWidth;
+
+                // Because image rotated, x on screen maps to y on image, and vice versa
+                cropX = frameLayout.y * scaleX;
+                cropY = (screenWidth - frameLayout.x - frameLayout.width) * scaleY;
+                cropWidth = frameLayout.height * scaleX;
+                cropHeight = frameLayout.width * scaleY;
+            }
 
             const cropData = {
-                offset: { x: frameLayout.x+36, y: frameLayout.y },
+                offset: { x: cropX, y: cropY },
                 size: { width: cropWidth, height: cropHeight },
                 displaySize: { width: frameLayout.width, height: frameLayout.height },
                 resizeMode: 'contain',

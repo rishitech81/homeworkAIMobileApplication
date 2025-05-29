@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import IonIcon from 'react-native-vector-icons/FontAwesome';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { authSelector } from '../../redux/selector/authSelector';
+import {authActions} from '../../redux/slice/auth/authSlice';
 
 const { width } = Dimensions.get('window');
 
@@ -17,9 +18,11 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
   const [isFocus, setIsFocus] = useState(false);
   const authData = useSelector(authSelector);
   const [value, setValue] = useState('');
+  const dispatch = useDispatch();
 
   const handleLogout = async () => {
     try {
+      dispatch(authActions.reset());
       await AsyncStorage.removeItem('refreshToken');
       setIsLoggedIn(false);
       GoogleSignin?.signOut();
@@ -32,6 +35,7 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
   useEffect(() => {
     if (authData?.data?.data?.accessToken) {
       axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
+      console.log('token added....');
     }
   }, [authData]);
 
@@ -40,6 +44,9 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
   }, []);
 
   const handleNavigation = (screen, subject) => {
+    if (authData?.data?.data?.accessToken) {
+      axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
+    }
     navigation?.navigate(screen, { initialSelectedSubject: subject ?? '' });
   };
 
@@ -101,6 +108,10 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
               onChangeText={(v) => setValue(v)}
               onSubmitEditing={() => {
                 if (value.trim()) {
+                  if (authData?.data?.data?.accessToken) {
+                    axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
+                  }
+                  console.log(authData?.data);
                   navigation?.navigate('chats', { initialMessage: value });
                   setValue('');
                 }
@@ -119,6 +130,9 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
                 <TouchableOpacity
                   onPress={() => {
                     if (value.trim()) {
+                      if (authData?.data?.data?.accessToken) {
+                        axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
+                      }
                       navigation?.navigate('chats', { initialMessage: value });
                       setValue('');
                     }
