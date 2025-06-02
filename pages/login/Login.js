@@ -260,7 +260,7 @@ export const Login = ({ navigation }) => {
                     text1: authData?.data?.message,
                     visibilityTime: 2000,
                 });
-                dispatch(authActions?.reset())
+                dispatch(authActions?.reset());
 
             }
             //dispatch(authActions?.reset());

@@ -1,7 +1,7 @@
-import { Button, Dimensions, Image, KeyboardAvoidingView, Platform, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Button, Dimensions, Image, KeyboardAvoidingView, Platform, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View, BackHandler } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { Fragment, useEffect, useState, useRef } from 'react';
+import { Fragment, useEffect, useState, useRef, useCallback } from 'react';
 import IonIcon from 'react-native-vector-icons/FontAwesome';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useDispatch, useSelector } from 'react-redux';
@@ -13,6 +13,7 @@ import { authSelector } from '../../redux/selector/authSelector';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { BackButton } from '../../components/button/BackButton';
 import ImageView from 'react-native-image-viewing';
+import { useFocusEffect } from '@react-navigation/native';
 const { width, height } = Dimensions.get('window');
 
 export const Chat = ({ navigation, setIsLoggedIn, route }) => {
@@ -31,9 +32,19 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     const [isLoading, setIsLoading] = useState(false);
     const flatListRef = useRef(null);
     const authData = useSelector(authSelector);
-    useEffect(() => {
-        console.log(authData);
-    }, [authData]);
+    useFocusEffect(
+        useCallback(() => {
+            const onBackPress = () => {
+                navigation.reset({
+                    index: 0,
+                    routes: [{ name: 'root' }],
+                });
+                return true;
+            };
+            const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+            return () => subscription.remove();
+        }, [navigation])
+    );
 
     useEffect(() => {
         if (initialMessage || initialImage) {
@@ -240,7 +251,14 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
             <View style={styles.headerContainer}>
-                <BackButton />
+                <BackButton
+                    onPress={() => {
+                        navigation.reset({
+                            index: 0,
+                            routes: [{ name: 'root' }],
+                        });
+                    }}
+                />
                 <View style={[styles.langAndCoinContainer]}>
                     <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
                         <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>

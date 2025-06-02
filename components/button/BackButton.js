@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import { Image, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
 
-export const BackButton = () => {
+export const BackButton = ({ onPress }) => {
     const theme = useColorScheme();
     const isDark = theme === 'dark';
     const navigation = useNavigation();
@@ -11,7 +11,13 @@ export const BackButton = () => {
     };
 
     return (
-        <TouchableOpacity onPress={onBack} style={[styles.backButton, isDark ? styles.backButtonDark : styles.backButtonLight]}>
+        <TouchableOpacity onPress={() => {
+            if (onPress && typeof onPress === 'function') {
+                onPress();
+            } else {
+                onBack();
+            }
+        }} style={[styles.backButton, isDark ? styles.backButtonDark : styles.backButtonLight]}>
             <Image
                 source={
                     isDark
