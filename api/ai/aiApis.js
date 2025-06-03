@@ -13,7 +13,7 @@ export const aiApis = {
                 },
             });
         } catch (err) {
-
+            console.log(err);
         }
     },
     continue(params) {

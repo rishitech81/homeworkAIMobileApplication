@@ -14,10 +14,11 @@ import ImageCropPicker from 'react-native-image-crop-picker';
 import { BackButton } from '../../components/button/BackButton';
 import ImageView from 'react-native-image-viewing';
 import { useFocusEffect } from '@react-navigation/native';
+import Markdown from 'react-native-markdown-display';
 const { width, height } = Dimensions.get('window');
 
 export const Chat = ({ navigation, setIsLoggedIn, route }) => {
-    const { initialMessage, initialImage } = route?.params;
+    const { initialMessage, initialImage, type, contentType } = route?.params;
     const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
     const [selectedImageUri, setSelectedImageUri] = useState(null);
     const [isSelected, setIsSelected] = useState('');
@@ -69,7 +70,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
         if (inputMsg?.length > 0 || msg?.length > 0 || img) {
             dispatch(aiAskActions?.reset());
             setIsLoading(true);
-            setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '' }]);
+            setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '', 'contentType': contentType }]);
             let attachedFileObj = null;
 
             if (img instanceof File) {
@@ -110,6 +111,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
             const formData = new FormData();
             formData.append('question', inputMsg ? inputMsg?.trim() : msg?.trim());
             formData.append('attachedFile', attachedFileObj);
+            formData.append('type', type);
             dispatch(aiAskActions.ask(formData));
             setInputMsg('');
             console.log('call3');
@@ -143,16 +145,23 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                     {item?.message && <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>{item?.message}</Text>}
                                 </View>
                             }
-                            {
-                                item?.img &&
-                                <View style={styles.userMessageImage}>
-                                    <TouchableOpacity onPress={() => {
-                                        setSelectedImageUri(item?.img);
-                                        setIsImageViewerVisible(true);
-                                    }}>
-                                        {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
-                                    </TouchableOpacity>
-                                </View>
+                            {item?.img ?
+                                (item?.img && item?.contentType === 'image') ?
+                                    <View style={styles.userMessageImage}>
+                                        <TouchableOpacity onPress={() => {
+                                            setSelectedImageUri(item?.img);
+                                            setIsImageViewerVisible(true);
+                                        }}>
+                                            {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                        </TouchableOpacity>
+                                    </View> :
+                                    <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
+                                        {item?.img && (
+                                            <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>
+                                                File: {item?.img?.split('/').pop()}
+                                            </Text>
+                                        )}
+                                    </View> : null
                             }
                         </View> :
                         <Fragment>
@@ -167,7 +176,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                 {
                                     item?.message &&
                                     <View style={[styles.aiMessage, isDark && styles.aiMessageDark]}>
-                                        {item?.message && <Text style={[styles?.messageText, isDark && styles.aiMessageTextDark]}>{item?.message}</Text>}
+                                        {item?.message && <Markdown style={[styles?.messageText, isDark && styles.aiMessageTextDark]}>{item?.message}</Markdown>}
                                         {
                                             index === messages?.length - 1 &&
                                             <View style={styles?.feedbackContainer}>

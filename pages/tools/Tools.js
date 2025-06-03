@@ -6,6 +6,10 @@ import { useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
 import { authSelector } from '../../redux/selector/authSelector';
+import ImageCropPicker from 'react-native-image-crop-picker';
+import { keepLocalCopy, pick } from '@react-native-documents/picker';
+import RNFS from 'react-native-fs';
+import { stat } from 'react-native-blob-util';
 
 const { width } = Dimensions.get('window');
 
@@ -14,6 +18,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     const theme = useColorScheme();
     const isDark = theme === 'dark';
     const authData = useSelector(authSelector);
+    const [imageUri, setImageUri] = useState('');
 
     const handleLogout = async () => {
         try {
@@ -33,8 +38,70 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     }, [authData]);
 
     const handleNavigation = (screen) => {
-        navigation?.navigate(screen)
-    }
+        navigation?.navigate(screen);
+    };
+    const mimeTypeMap = {
+        image: ['image/*'],
+        audio: ['audio/*'],
+        video: ['video/*'],
+        pdf: ['application/pdf'],
+        doc: [
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ],
+        ppt: [
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        ],
+        excel: [
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ],
+    };
+
+    const openGallery = async (docType = '', text = '') => {
+        try {
+            const mimeTypes = mimeTypeMap[docType] ?? ['*/*'];
+
+            const result = await pick({
+                allowMultiSelection: false,
+                type: mimeTypes,
+            });
+
+            if (result && result.length > 0) {
+                let file = result[0];
+                const fileName = file.name ?? `file_${Date.now()}`;
+                const localPath = `${RNFS.CachesDirectoryPath}/${fileName}`;
+                const pathWithoutPrefix = localPath.replace('file://', '');
+
+                await RNFS.copyFile(file.uri, pathWithoutPrefix);
+
+                const exists = await RNFS.exists(pathWithoutPrefix);
+                if (!exists) {
+                    console.error('Copied file not found at:', pathWithoutPrefix);
+                    return;
+                }
+
+                const finalUri = `file://${pathWithoutPrefix}`;
+                // console.log({
+                //     initialImage: finalUri,
+                //     initialMessage: text,
+                //     type: 'import',
+                //     contentType: docType !== 'image' ? 'file' : 'image',
+                // });
+                navigation?.navigate('chats', {
+                    initialImage: finalUri,
+                    initialMessage: text,
+                   // type: 'import',
+                    contentType: docType !== 'image' ? 'file' : 'image',
+                });
+            }
+        } catch (err) {
+            if (err.code !== 'DOCUMENT_PICKER_CANCELED') {
+                //console.error('Picker Error:', err);
+            }
+        }
+    };
 
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
@@ -54,7 +121,13 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     style={styles.flexFull}
                 >
                     <View style={styles.topCardContainer}>
-                        <View style={styles.topLeftCard}>
+                        <TouchableOpacity
+                            onPress={() => {
+                                navigation?.navigate('chats', {
+                                    initialMessage: 'Hello!',
+                                });
+                            }}
+                            style={styles.topLeftCard}>
                             <Image
                                 source={require('../../assets/banners/tools_mask.png')}
                                 style={styles.cardMask}
@@ -63,9 +136,11 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 <Text style={styles.cardTitle}>Hello!</Text>
                                 <Text style={styles.cardSubtitle}>Start a chat</Text>
                             </View>
-                        </View>
+                        </TouchableOpacity>
                         <View style={styles.topRightCardContainer}>
-                            <View style={[styles.toolCard, isDark && styles.toolCardDark]}>
+                            <TouchableOpacity onPress={() => {
+                                openGallery('image', 'Image to Text');
+                            }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
                                 <View style={styles.toolCardContent}>
                                     <View style={[styles.toolIconContainer, styles.orangeIcon]}>
                                         <Image
@@ -79,8 +154,10 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     source={require('../../assets/icons/colored_chevron_right.png')}
                                     style={styles.chevronIcon}
                                 />
-                            </View>
-                            <View style={[styles.toolCard, isDark && styles.toolCardDark]}>
+                            </TouchableOpacity>
+                            <TouchableOpacity onPress={() => {
+                                openGallery('audio', 'Audio to Text');
+                            }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
                                 <View style={styles.toolCardContent}>
                                     <View style={[styles.toolIconContainer, styles.yellowIcon]}>
                                         <Image
@@ -94,7 +171,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     source={require('../../assets/icons/colored_chevron_right.png')}
                                     style={styles.chevronIcon}
                                 />
-                            </View>
+                            </TouchableOpacity>
                         </View>
                     </View>
 
@@ -145,7 +222,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Grader</Text>
                         </View>
-                        <View style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <TouchableOpacity onPress={() => {
+                            openGallery('', 'Scan this Document');
+                        }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                             <View style={styles.gridItemHeader}>
                                 <View style={[styles.gridIconContainer, styles.yellowIcon]}>
                                     <Image
@@ -158,7 +237,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 </View>
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Import</Text>
-                        </View>
+                        </TouchableOpacity>
                     </View>
 
                     <View style={styles.gridRow}>
@@ -176,7 +255,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Checker</Text>
                         </View>
-                        <View style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <TouchableOpacity onPress={() => {
+                            openGallery('ppt', 'Scan this PPT');
+                        }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                             <View style={styles.gridItemHeader}>
                                 <View style={[styles.gridIconContainer, styles.blueIcon]}>
                                     <Image
@@ -189,7 +270,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 </View>
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>PPT Scanner</Text>
-                        </View>
+                        </TouchableOpacity>
                     </View>
 
                     <View style={styles.showMoreContainer}>
@@ -267,21 +348,21 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     <TouchableOpacity
                         key={index}
                         style={styles.bottomBarItem}
-                        onPress={() => { handleNavigation(elem?.screen) }}
+                        onPress={() => { handleNavigation(elem?.screen); }}
                     >
                         <View style={styles.bottomBarIconContainer}>
                             <Image
                                 source={elem?.img}
                                 style={[
                                     styles.bottomBarIcon,
-                                    { transform: [{ scale: isSelected === index ? 1.2 : 1 }] }
+                                    { transform: [{ scale: isSelected === index ? 1.2 : 1 }] },
                                 ]}
                             />
                         </View>
                         <Text style={[
                             styles.bottomBarText,
                             isSelected === index && styles.bottomBarTextActive,
-                            isDark && isSelected === index && styles.bottomBarTextActiveDark
+                            isDark && isSelected === index && styles.bottomBarTextActiveDark,
                         ]}>
                             {elem?.text}
                         </Text>
@@ -296,7 +377,7 @@ const chipList = [
     { text: 'Ask', subscription: undefined },
     { text: 'Explain', subscription: 'PRO' },
     { text: 'Rewrite', subscription: undefined },
-    { text: 'Guides', subscription: 'PRO' }
+    { text: 'Guides', subscription: 'PRO' },
 ];
 
 const DATA = [
@@ -314,7 +395,7 @@ const styles = StyleSheet.create({
         paddingVertical: 0,
     },
     flexFull: {
-        flex: 1
+        flex: 1,
     },
     scrollView: {
         flex: 1,
@@ -329,17 +410,17 @@ const styles = StyleSheet.create({
         padding: 16,
     },
     headerTitleContainer: {
-        width: "100%",
-        alignItems: "start",
-        justifyContent: 'flex-start'
+        width: '100%',
+        alignItems: 'start',
+        justifyContent: 'flex-start',
     },
     headerTitle: {
         fontSize: 20,
         fontWeight: '500',
-        color: '#252538'
+        color: '#252538',
     },
     headerTitleDark: {
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
 
     // Top Cards
@@ -351,11 +432,11 @@ const styles = StyleSheet.create({
         paddingTop: 0,
     },
     topLeftCard: {
-        backgroundColor: "#FF7F23",
+        backgroundColor: '#FF7F23',
         flex: 2,
         borderRadius: 16,
         aspectRatio: 4.8 / 3,
-        position: "relative"
+        position: 'relative',
     },
     cardMask: {
         width: '100%',
@@ -369,23 +450,23 @@ const styles = StyleSheet.create({
         left: 0,
         width: '100%',
         marginLeft: 12,
-        marginTop: 6
+        marginTop: 6,
     },
     cardTitle: {
         fontSize: 24,
         fontWeight: '600',
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
     cardSubtitle: {
         fontSize: 14,
         fontWeight: '500',
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
     topRightCardContainer: {
         flex: 2,
         aspectRatio: 4.9 / 3,
         gap: 10,
-        justifyContent: 'space-between'
+        justifyContent: 'space-between',
     },
     toolCard: {
         width: '100%',
@@ -396,47 +477,47 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         padding: 8,
         justifyContent: 'space-between',
-        alignItems: 'center'
+        alignItems: 'center',
     },
     toolCardDark: {
-        backgroundColor: 'rgba(47, 47, 63, 1)'
+        backgroundColor: 'rgba(47, 47, 63, 1)',
     },
     toolCardContent: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10
+        gap: 10,
     },
     toolIconContainer: {
-        height: "100%",
+        height: '100%',
         aspectRatio: 1 / 1,
         justifyContent: 'center',
         alignItems: 'center',
-        borderRadius: 100
+        borderRadius: 100,
     },
     orangeIcon: {
-        backgroundColor: '#FF9446'
+        backgroundColor: '#FF9446',
     },
     yellowIcon: {
-        backgroundColor: '#FCC939'
+        backgroundColor: '#FCC939',
     },
     blueIcon: {
-        backgroundColor: '#4793FF'
+        backgroundColor: '#4793FF',
     },
     toolIcon: {
         height: 18,
-        width: 18
+        width: 18,
     },
     toolText: {
         color: '#252538',
         fontSize: 14,
-        fontWeight: '500'
+        fontWeight: '500',
     },
     toolTextDark: {
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
     chevronIcon: {
         height: 16,
-        width: 16
+        width: 16,
     },
 
     // Grid Items
@@ -446,7 +527,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         justifyContent: 'space-between',
         width: '100%',
-        marginTop: 10
+        marginTop: 10,
     },
     gridItem: {
         width: '49%',
@@ -455,38 +536,38 @@ const styles = StyleSheet.create({
         borderRadius: 18,
         padding: 12,
         borderWidth: 1,
-        borderColor: 'rgba(165, 165, 165, 0.25)'
+        borderColor: 'rgba(165, 165, 165, 0.25)',
     },
     gridItemDark: {
-        backgroundColor: '#2F2F3F'
+        backgroundColor: '#2F2F3F',
     },
     gridItemHeader: {
-        height: "55%",
+        height: '55%',
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'start'
+        alignItems: 'start',
     },
     gridIconContainer: {
-        height: "100%",
+        height: '100%',
         padding: 8,
         aspectRatio: 1 / 1,
         justifyContent: 'center',
         alignItems: 'center',
-        borderRadius: 100
+        borderRadius: 100,
     },
     gridIcon: {
         height: '100%',
         width: '100%',
-        resizeMode: 'contain'
+        resizeMode: 'contain',
     },
     gridItemText: {
         width: '100%',
         fontSize: 14,
         fontWeight: '400',
-        color: '#252538'
+        color: '#252538',
     },
     gridItemTextDark: {
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
     proBadge: {
         paddingHorizontal: 10,
@@ -495,126 +576,126 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(255, 127, 35, 0.25)',
         borderRadius: 100,
         justifyContent: 'center',
-        alignItems: 'center'
+        alignItems: 'center',
     },
     proBadgeText: {
         fontSize: 8,
         fontWeight: '500',
-        color: '#FF7F23'
+        color: '#FF7F23',
     },
 
     // Show More Section
     showMoreContainer: {
         width: '100%',
         padding: 16,
-        justifyContent: "center",
+        justifyContent: 'center',
         alignItems: 'center',
-        gap: 12
+        gap: 12,
     },
     showMoreButton: {
         flexDirection: 'row',
-        alignItems: "center",
+        alignItems: 'center',
         gap: 12,
         borderWidth: 1.7,
         borderColor: '#FF9446',
         borderRadius: 50,
         paddingHorizontal: 12,
-        paddingVertical: 6
+        paddingVertical: 6,
     },
     showMoreText: {
         fontSize: 14,
         fontWeight: '400',
-        color: '#FF9446'
+        color: '#FF9446',
     },
     showMoreIcon: {
         height: 18,
         width: 18,
-        resizeMode: 'contain'
+        resizeMode: 'contain',
     },
     categoriesTitle: {
         width: '100%',
         textAlign: 'left',
         fontSize: 15,
         fontWeight: '500',
-        color: '#252538'
+        color: '#252538',
     },
     categoriesTitleDark: {
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
 
     categoriesOuterContainer: {
-        width: '100%', 
-        paddingHorizontal: 16
+        width: '100%',
+        paddingHorizontal: 16,
     },
     categoryContainer: {
-        width: '100%', 
-        aspectRatio: 3 / 1, 
-        flexDirection: 'row', 
-        gap: 10, 
-        justifyContent: 'space-between'
+        width: '100%',
+        aspectRatio: 3 / 1,
+        flexDirection: 'row',
+        gap: 10,
+        justifyContent: 'space-between',
     },
     categoryImageContainer: {
-        height: '100%', 
-        borderRadius: 15, 
-        aspectRatio: 1 / 1
+        height: '100%',
+        borderRadius: 15,
+        aspectRatio: 1 / 1,
     },
     categoryImage: {
-        height: '100%', 
-        width: '100%', 
-        resizeMode: 'contain'
+        height: '100%',
+        width: '100%',
+        resizeMode: 'contain',
     },
     categoryTextContainer: {
-        height: '100%', 
-        aspectRatio: 7.6 / 4, 
-        borderRadius: 15, 
-        gap: 12, 
-        justifyContent: "space-between"
+        height: '100%',
+        aspectRatio: 7.6 / 4,
+        borderRadius: 15,
+        gap: 12,
+        justifyContent: 'space-between',
     },
     categoryTitle: {
-        fontSize: 16, 
-        fontWeight: '500', 
-        color: '#252538'
+        fontSize: 16,
+        fontWeight: '500',
+        color: '#252538',
     },
     categoryTitleDark: {
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
     chipListContainer: {
-        width: '100%', 
-        flexDirection: 'row', 
-        flexWrap: 'wrap', 
-        gap: 6
+        width: '100%',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
     },
     chipItem: {
-        paddingHorizontal: 16, 
-        paddingVertical: 6, 
-        borderRadius: 50, 
-        borderWidth: 1,  
+        paddingHorizontal: 16,
+        paddingVertical: 6,
+        borderRadius: 50,
+        borderWidth: 1,
         borderColor: '#C4C4C4',
-        flexDirection: 'row', 
-        alignItems: 'center', 
-        gap: 10
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
     },
     chipItemDark: {
         borderColor: 'rgba(165, 165, 165, 0.25)',
-        backgroundColor: '#2F2F3F'
+        backgroundColor: '#2F2F3F',
     },
     chipText: {
-        fontSize: 14, 
-        fontWeight: '500', 
-        lineHeight: 18, 
-        color: '#252538'
+        fontSize: 14,
+        fontWeight: '500',
+        lineHeight: 18,
+        color: '#252538',
     },
     chipTextDark: {
-        color: '#FFFFFF'
+        color: '#FFFFFF',
     },
     divider: {
-        width: '100%', 
-        backgroundColor: 'rgba(165, 165, 165, 0.25)', 
-        height: 1, 
-        marginVertical: 12
+        width: '100%',
+        backgroundColor: 'rgba(165, 165, 165, 0.25)',
+        height: 1,
+        marginVertical: 12,
     },
     dividerDark: {
-        backgroundColor: 'rgba(165, 165, 165, 0.25)'
+        backgroundColor: 'rgba(165, 165, 165, 0.25)',
     },
 
     // Bottom Navigation
@@ -641,7 +722,7 @@ const styles = StyleSheet.create({
     },
     bottomBarIconContainer: {
         width: 25,
-        height: 25
+        height: 25,
     },
     bottomBarIcon: {
         width: '100%',
@@ -650,12 +731,12 @@ const styles = StyleSheet.create({
     },
     bottomBarText: {
         fontSize: 12,
-        color: '#595963'
+        color: '#595963',
     },
     bottomBarTextActive: {
-        color: '#252538'
+        color: '#252538',
     },
     bottomBarTextActiveDark: {
-        color: '#fff'
+        color: '#fff',
     },
 });
