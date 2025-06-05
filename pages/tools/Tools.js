@@ -59,7 +59,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
         ],
     };
 
-    const openGallery = async (docType = '', text = '') => {
+    const openGallery = async (docType = '', text = '', type = '') => {
         try {
             const mimeTypes = mimeTypeMap[docType] ?? ['*/*'];
 
@@ -83,24 +83,34 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                 }
 
                 const finalUri = `file://${pathWithoutPrefix}`;
-                // console.log({
-                //     initialImage: finalUri,
-                //     initialMessage: text,
-                //     type: 'import',
-                //     contentType: docType !== 'image' ? 'file' : 'image',
-                // });
-                navigation?.navigate('chats', {
-                    initialImage: finalUri,
-                    initialMessage: text,
-                   // type: 'import',
-                    contentType: docType !== 'image' ? 'file' : 'image',
-                });
+                if (type) {
+                    navigation?.navigate('chats', {
+                        initialImage: finalUri,
+                        initialMessage: text,
+                        type: 'import',
+                        contentType: docType !== 'image' ? 'file' : 'image',
+                    });
+                } else {
+                    navigation?.navigate('chats', {
+                        initialImage: finalUri,
+                        initialMessage: text,
+                        contentType: docType !== 'image' ? 'file' : 'image',
+                    });
+                }
             }
         } catch (err) {
             if (err.code !== 'DOCUMENT_PICKER_CANCELED') {
                 //console.error('Picker Error:', err);
             }
         }
+    };
+
+    const navigationChatOnTextContent = (value, type) => {
+        navigation?.navigate('chats', {
+            initialMessage: value,
+            userType: 'ai',
+            type: type,
+        });
     };
 
     return (
@@ -177,7 +187,11 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
 
                     {/* Tool Grid */}
                     <View style={styles.gridRow}>
-                        <View style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <TouchableOpacity
+                            onPress={() => {
+                                navigationChatOnTextContent(COMMANDS.diagramgenerator, 'diagramgenerator');
+                            }}
+                            style={[styles.gridItem, isDark && styles.gridItemDark]}>
                             <View style={styles.gridItemHeader}>
                                 <View style={[styles.gridIconContainer, styles.blueIcon]}>
                                     <Image
@@ -190,8 +204,12 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 </View>
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Diagram Generator</Text>
-                        </View>
-                        <View style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={() => {
+                                navigationChatOnTextContent(COMMANDS.paraphraser, 'paraphraser');
+                            }}
+                            style={[styles.gridItem, isDark && styles.gridItemDark]}>
                             <View style={styles.gridItemHeader}>
                                 <View style={[styles.gridIconContainer, styles.orangeIcon]}>
                                     <Image
@@ -204,11 +222,14 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 </View>
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Paraphraser</Text>
-                        </View>
+                        </TouchableOpacity>
                     </View>
 
                     <View style={styles.gridRow}>
-                        <View style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <TouchableOpacity
+                            onPress={() => {
+                                navigationChatOnTextContent(COMMANDS.essaygrader, 'essaygrader');
+                            }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                             <View style={styles.gridItemHeader}>
                                 <View style={[styles.gridIconContainer, styles.blueIcon]}>
                                     <Image
@@ -221,9 +242,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 </View>
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Grader</Text>
-                        </View>
+                        </TouchableOpacity>
                         <TouchableOpacity onPress={() => {
-                            openGallery('', 'Scan this Document');
+                            openGallery('', 'Scan this Document','import');
                         }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                             <View style={styles.gridItemHeader}>
                                 <View style={[styles.gridIconContainer, styles.yellowIcon]}>
@@ -241,7 +262,10 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     </View>
 
                     <View style={styles.gridRow}>
-                        <View style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <TouchableOpacity
+                            onPress={() => {
+                                navigationChatOnTextContent(COMMANDS.essaychecker, 'essaychecker');
+                            }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                             <View style={styles.gridItemHeader}>
                                 <View style={[styles.gridIconContainer, styles.blueIcon]}>
                                     <Image
@@ -254,7 +278,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 </View>
                             </View>
                             <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Checker</Text>
-                        </View>
+                        </TouchableOpacity>
                         <TouchableOpacity onPress={() => {
                             openGallery('ppt', 'Scan this PPT');
                         }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
@@ -387,6 +411,13 @@ const DATA = [
     { img: require('../../assets/icons/tutor.png'), text: 'Tutors', screen: undefined },
     { img: require('../../assets/icons/profile.png'), text: 'Profile', screen: 'profile' },
 ];
+
+const COMMANDS = {
+    'paraphraser': 'Hi there! I’m your AI assistant for smart writing.smart rewriter. Paste any sentence or paragraph, and I’ll rephrase it to match your needs: clearer, simpler, more formal, more creative — your call!',
+    'diagramgenerator': 'Hi there! I’m your AI assistant for turning ideas into diagrams. Just describe a system, process, hierarchy, or concept — I’ll generate a clear visual for you!',
+    'essaygrader': 'Hi there! I’m your AI assistant for essay evaluation. Paste your essay, and I’ll analyze it for structure, clarity, grammar, originality, and argument strength.',
+    'essaychecker': 'Hi there! I’m your AI assistant for proofreading and reviewing essays. Paste your essay, and I’ll check it for grammar, spelling, plagiarism, clarity, and overall writing quality.',
+};
 
 const styles = StyleSheet.create({
     main: {
@@ -697,8 +728,6 @@ const styles = StyleSheet.create({
     dividerDark: {
         backgroundColor: 'rgba(165, 165, 165, 0.25)',
     },
-
-    // Bottom Navigation
     bottomBarContainer: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 3 },

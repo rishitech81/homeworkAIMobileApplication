@@ -44,7 +44,7 @@ export const ScannedTask = ({ navigation, route }) => {
             <View style={styles?.bottomContainer}>
                 <TouchableOpacity
                     onPress={() => {
-                        navigation?.navigate('chats', { 'initialMessage': text, 'initialImage': image?.uri });
+                        navigation?.navigate('chats', { 'initialMessage': text, 'initialImage': image?.uri,'contentType':'image' });
                     }}
                     style={styles?.primaryBtn}>
                     <Text style={styles?.primaryBtnText}>Continue</Text>

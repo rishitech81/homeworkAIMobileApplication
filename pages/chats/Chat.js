@@ -18,7 +18,7 @@ import Markdown from 'react-native-markdown-display';
 const { width, height } = Dimensions.get('window');
 
 export const Chat = ({ navigation, setIsLoggedIn, route }) => {
-    const { initialMessage, initialImage, type, contentType } = route?.params;
+    const { initialMessage, initialImage, type, contentType, userType } = route?.params;
     const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
     const [selectedImageUri, setSelectedImageUri] = useState(null);
     const [isSelected, setIsSelected] = useState('');
@@ -50,10 +50,19 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     useEffect(() => {
         if (initialMessage || initialImage) {
             setMessages([]);
-            onAsk(initialMessage, initialImage);
+            if (userType !== 'ai') {
+                onAsk(initialMessage, initialImage);
+            } else {
+                setMessages([{
+                    'type': 'ai',
+                    'icon': true,
+                    'message': initialMessage,
+                    'id': Math.random().toString(36).substr(2, 8),
+                }]);
+            }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [dispatch, initialMessage, initialImage]);
+    }, [dispatch, initialMessage, initialImage, userType]);
 
     useEffect(() => {
         if (messages.length > 0) {
@@ -120,7 +129,6 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     };
 
     useEffect(() => {
-        console.log(aiAskData);
         if (isLoading && aiAskData && aiAskData?.data?.status && aiAskData?.data?.message) {
             let answerObj = {
                 'type': 'ai',
@@ -157,9 +165,12 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                     </View> :
                                     <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
                                         {item?.img && (
-                                            <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>
-                                                File: {item?.img?.split('/').pop()}
-                                            </Text>
+                                            <View>
+                                                {/* <Image source={require('../../assets/icons/volume.png')} style={{width:12,height:12}} /> */}
+                                                <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>
+                                                    File: {item?.img?.split('/').pop()}
+                                                </Text>
+                                            </View>
                                         )}
                                     </View> : null
                             }
@@ -176,7 +187,13 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                 {
                                     item?.message &&
                                     <View style={[styles.aiMessage, isDark && styles.aiMessageDark]}>
-                                        {item?.message && <Markdown style={[styles?.messageText, isDark && styles.aiMessageTextDark]}>{item?.message}</Markdown>}
+                                        {item?.message && <Markdown
+                                            style={{
+                                                body: [
+                                                    styles.messageText,
+                                                    isDark && styles.aiMessageTextDark,
+                                                ],
+                                            }}>{item?.message}</Markdown>}
                                         {
                                             index === messages?.length - 1 &&
                                             <View style={styles?.feedbackContainer}>
@@ -289,7 +306,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                         contentContainerStyle={styles.messageContainer}
                         onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
                         onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
-                        ListFooterComponent={<View style={{ height: 24 }} />} // Add extra space at the bottom
+                        ListFooterComponent={<View style={{ height: 24 }} />}
                     />
                     <View>
                         <View style={styles?.aiToolsContainer}>

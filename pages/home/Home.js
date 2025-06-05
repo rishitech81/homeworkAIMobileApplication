@@ -12,7 +12,7 @@ import ImageCropPicker from 'react-native-image-crop-picker';
 
 const { width } = Dimensions.get('window');
 
-export const Home = ({ navigation, setIsLoggedIn }) => {
+export const Home = ({ navigation }) => {
   const [isSelected, setIsSelected] = useState('');
   const theme = useColorScheme();
   const isDark = theme === 'dark';
@@ -23,11 +23,9 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
 
   const handleLogout = async () => {
     try {
-      dispatch(authActions.reset());
       await AsyncStorage.removeItem('refreshToken');
-      setIsLoggedIn(false);
       GoogleSignin?.signOut();
-      navigation?.navigate('intro');
+      dispatch(authActions.reset());
     } catch (error) {
       console.log('Logout failed:', error);
     }
@@ -36,7 +34,6 @@ export const Home = ({ navigation, setIsLoggedIn }) => {
   useEffect(() => {
     if (authData?.data?.data?.accessToken) {
       axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
-      console.log('token added....');
     }
   }, [authData]);
 

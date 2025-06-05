@@ -241,16 +241,12 @@ export const Login = ({ navigation }) => {
                 } catch (err) {
                     console.log(err?.message);
                 }
-                Toast.show({
-                    position: 'bottom',
-                    type: 'success',
-                    text1: authData?.data?.message,
-                    visibilityTime: 2000,
-                    onHide: () => {
-                        navigation.navigate('root');
-                        //dispatch(authActions?.reset());
-                    },
-                });
+                // Toast.show({
+                //     position: 'bottom',
+                //     type: 'success',
+                //     text1: authData?.data?.message,
+                //     visibilityTime: 1000,
+                // });
             }
             else {
                 AsyncStorage.removeItem('refreshToken');
