@@ -9,7 +9,6 @@ import { authSelector } from '../../redux/selector/authSelector';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { keepLocalCopy, pick } from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
-import { stat } from 'react-native-blob-util';
 
 const { width } = Dimensions.get('window');
 
