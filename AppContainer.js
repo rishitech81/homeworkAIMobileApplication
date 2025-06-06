@@ -38,6 +38,7 @@ export default function AppContainer() {
     setTimeout(async () => {
       try {
         const refreshToken = await AsyncStorage.getItem('refreshToken');
+        console.log(`refreshToken :${refreshToken}`);
         if (!refreshToken) {
           setIsLoggedIn(false);
           setIsLoading(false);
@@ -53,10 +54,10 @@ export default function AppContainer() {
   };
   useEffect(() => {
     checkAuthStatus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     try {
+      console.log(authData);
       if (!authData?.isFetching) {
         if (authData?.data?.status) {
           setIsLoggedIn(true);
@@ -98,7 +99,7 @@ export default function AppContainer() {
         onStateChange={() => {
           const currentRoute = navigationRef.current?.getCurrentRoute();
           if (currentRoute) {
-            setIsSelected(currentRoute.name);
+            setIsSelected(currentRoute.name === 'chats' ? 'root' : currentRoute.name);
           }
         }}
       >
@@ -141,13 +142,13 @@ export default function AppContainer() {
     </Fragment>
   );
 }
-const PROTECTED_TAB_BAR_SCREENS = ['root', 'chats', 'tools', 'profile'];
+const PROTECTED_TAB_BAR_SCREENS = ['root', 'chats', 'tools'];
 const BOTTOM_NAV_DATA = [
   { active: require('./assets/icons/library.png'), inactive: require('./assets/icons/library_inactive.png'), text: 'Library', screen: '' },
   { active: require('./assets/icons/tools.png'), inactive: require('./assets/icons/tools_inactive.png'), text: 'Tools', screen: 'tools' },
   { active: require('./assets/icons/scan_icon.png'), inactive: require('./assets/icons/scan_icon_inactive.png'), text: 'Scan & Solve', screen: 'root' },
   { active: require('./assets/icons/tutor.png'), inactive: require('./assets/icons/tutor_inactive.png'), text: 'Tutors', screen: '' },
-  { active: require('./assets/icons/profile.png'), inactive: require('./assets/icons/profile_inactive.png'), text: 'Profile', screen: 'profile' },
+  { active: require('./assets/icons/profile.png'), inactive: require('./assets/icons/profile_inactive.png'), text: 'Profile', screen: '' },
 ];
 const BottomTabBar = ({ isSelected = 'root', handleNavigation, isDark }) => {
   useEffect(() => {

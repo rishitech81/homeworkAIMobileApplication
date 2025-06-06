@@ -33,19 +33,32 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     const [isLoading, setIsLoading] = useState(false);
     const flatListRef = useRef(null);
     const authData = useSelector(authSelector);
+
     useFocusEffect(
         useCallback(() => {
-            const onBackPress = () => {
-                navigation.reset({
-                    index: 0,
-                    routes: [{ name: 'root' }],
-                });
-                return true;
-            };
+            const onBackPress = () => handleCustomBackNavigation(navigation);
+
             const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
             return () => subscription.remove();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [navigation])
     );
+
+    const handleCustomBackNavigation = () => {
+        const routes = navigation.getState()?.routes;
+        const currentIndex = navigation.getState()?.index;
+        const previousRoute = routes?.[currentIndex - 1];
+
+        if (previousRoute?.name === 'scannedTask') {
+            navigation.reset({
+                index: 0,
+                routes: [{ name: 'root' }],
+            });
+            return true; // prevent default
+        }
+        return false; // allow default
+    };
+
 
     useEffect(() => {
         if (initialMessage || initialImage) {
@@ -75,11 +88,11 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
         }
     }, [messages]);
 
-    const onAsk = (msg, img) => {
+    const onAsk = (msg, img, imageType) => {
         if (inputMsg?.length > 0 || msg?.length > 0 || img) {
             dispatch(aiAskActions?.reset());
             setIsLoading(true);
-            setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '', 'contentType': contentType }]);
+            setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '', 'contentType': imageType ? imageType : contentType }]);
             let attachedFileObj = null;
 
             if (img instanceof File) {
@@ -129,6 +142,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
     };
 
     useEffect(() => {
+        console.log(aiAskData);
         if (isLoading && aiAskData && aiAskData?.data?.status && aiAskData?.data?.message) {
             let answerObj = {
                 'type': 'ai',
@@ -193,6 +207,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                                     styles.messageText,
                                                     isDark && styles.aiMessageTextDark,
                                                 ],
+                                                ...markdownStyles,
                                             }}>{item?.message}</Markdown>}
                                         {
                                             index === messages?.length - 1 &&
@@ -266,7 +281,7 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
         })
             .then(image => {
                 const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-                onAsk('Solve this problem for me', imagePath);
+                onAsk('Solve this problem for me', imagePath, 'image');
             })
             .catch(error => {
                 if (error.code !== 'E_PICKER_CANCELLED') {
@@ -279,10 +294,10 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
             <View style={styles.headerContainer}>
                 <BackButton
                     onPress={() => {
-                        navigation.reset({
-                            index: 0,
-                            routes: [{ name: 'root' }],
-                        });
+                        const didHandle = handleCustomBackNavigation();
+                        if (!didHandle) {
+                            navigation.goBack(); // optional fallback
+                        }
                     }}
                 />
                 <View style={[styles.langAndCoinContainer]}>
@@ -738,3 +753,104 @@ const styles = StyleSheet.create({
         color: '#F2F2F2',
     },
 });
+
+const markdownStyles = {
+  heading1: {
+    fontSize: 28,
+    fontFamily:'Lexend-Bold',
+    marginBottom: 12,
+    color: '#222',
+  },
+  heading2: {
+    fontSize: 24,
+    fontFamily:'Lexend-Bold',
+    marginBottom: 10,
+    color: '#333',
+  },
+  heading3: {
+    fontSize: 20,
+    fontFamily:'Lexend-SemiBold',
+    marginBottom: 8,
+    color: '#444',
+  },
+  text: {
+    fontSize: 14,
+    fontFamily:'Lexend-Light',
+    color: '#000',
+    lineHeight: 20,
+  },
+  strong: {
+    fontFamily:'Lexend-SemiBold',
+  },
+  em: {
+    fontStyle: 'italic',
+  },
+  blockquote: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#f0f0f0',
+    borderLeftWidth: 4,
+    borderLeftColor: '#ccc',
+    marginVertical: 8,
+  },
+  code_inline: {
+    backgroundColor: '#eee',
+    padding: 4,
+    borderRadius: 4,
+    fontFamily: 'monospace',
+  },
+  link: {
+    color: '#007AFF',
+  },
+  list_item: {
+    fontFamily:'Lexend-Light',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  hr: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#ccc',
+    marginBottom: 12,
+  },
+  heading4: {
+    fontFamily: 'Lexend-Medium',
+    fontSize: 18,
+    marginBottom: 12,
+  },
+  heading5: {
+    fontFamily: 'Lexend-Medium',
+    fontSize: 16,
+    marginBottom: 12,
+  },
+  heading6: {
+    fontFamily: 'Lexend-Medium',
+    fontSize: 14,
+    marginBottom: 12,
+  },
+  code_block: {
+    fontFamily: 'monospace',
+    backgroundColor: '#eee',
+    padding: 8,
+    borderRadius: 4,
+  },
+  fence: {
+    fontFamily: 'Lexend-Medium',
+    backgroundColor: '#eee',
+    padding: 8,
+    borderRadius: 4,
+  },
+  bullet_list: {
+    fontFamily: 'Lexend-Regular',
+  },
+  ordered_list: {
+    fontFamily: 'Lexend-Regular',
+  },
+  th: {
+    fontFamily: 'Lexend-Bold',
+    padding: 8,
+  },
+  td: {
+    fontFamily: 'Lexend-Regular',
+    padding: 8,
+  },
+};

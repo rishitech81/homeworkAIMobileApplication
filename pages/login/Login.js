@@ -237,7 +237,7 @@ export const Login = ({ navigation }) => {
             if (authData?.data?.status) {
                 try {
                     AsyncStorage.setItem('refreshToken', authData?.data?.data?.refreshToken);
-                    console.log(authData?.data?.data?.refreshToken);
+                    console.log('refresh token added...');
                 } catch (err) {
                     console.log(err?.message);
                 }

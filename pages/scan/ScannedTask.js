@@ -1,15 +1,30 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View, Dimensions } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useEffect, useState } from 'react';
 import { BackButton } from '../../components/button/BackButton';
+import ImagePicker from 'react-native-image-crop-picker';
 
 export const ScannedTask = ({ navigation, route }) => {
     const { image, text } = route.params;
     const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
-    console.log(route?.params)
+    const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+    const [scaledSize, setScaledSize] = useState({ width: 0, height: 0 });
+    const [croppedImageUri, setCroppedImageUri] = useState(image?.uri);
+
     useEffect(() => {
-        if (image?.uri) {
-            Image.getSize(image.uri,
+        if (croppedImageUri) {
+            Image.getSize(
+                croppedImageUri,
+                (width, height) => {
+                    setImageSize({ width, height });
+                },
+                (error) => {
+                    console.error('Failed to get image size:', error);
+                }
+            );
+        }else{
+            Image.getSize(
+                image,
                 (width, height) => {
                     setImageSize({ width, height });
                 },
@@ -18,7 +33,43 @@ export const ScannedTask = ({ navigation, route }) => {
                 }
             );
         }
-    }, [image?.uri]);
+    }, [croppedImageUri,image]);
+    const handleCrop = () => {
+        ImagePicker.openCropper({
+            path: croppedImageUri,
+            includeExif: true,
+            cropping: true,
+            freeStyleCropEnabled: true,
+            cropperCircleOverlay: false,
+            cropperFixedAspectRatio: false,
+            mediaType: 'photo',
+        })
+            .then((croppedImage) => {
+                setCroppedImageUri(croppedImage.path);
+                Image.getSize(
+                croppedImage.path,
+                (width, height) => {
+                    console.log(`width: ${width}`);
+                    console.log(`height: ${height}`);
+                },
+                (error) => {
+                    console.error('Failed to get image size:', error);
+                }
+            );
+            })
+            .catch((error) => {
+                console.log('Crop cancelled or failed', error);
+            });
+    };
+
+    const handleContinue = () => {
+        navigation.navigate('chats', {
+            initialMessage: text,
+            initialImage: croppedImageUri,
+            contentType: 'image',
+        });
+    };
+
     return (
         <MainWrapper style={styles.mainPaddingRemove}>
             <View style={styles.positionAbsoluteTop}>
@@ -27,30 +78,51 @@ export const ScannedTask = ({ navigation, route }) => {
                     <Text style={styles.headerText}>Scan The Task</Text>
                 </View>
                 <TouchableOpacity style={styles.coinButton}>
-                    <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
+                    <Image
+                        style={{ height: 15, width: 15 }}
+                        source={require('../../assets/icons/coin.png')}
+                    />
                     <Text style={styles.langText}>100</Text>
                 </TouchableOpacity>
             </View>
-            <View style={styles.container}>
-                <Image
-                    style={[styles.containerImage, {
-                        maxHeight: '100%',
-                        height: imageSize.height,
-                        width: '100%',
-                    }]}
-                    source={{ uri: image?.uri }}
-                />
+
+            <View
+                style={styles.container}
+                onLayout={(event) => {
+                    const { width, height } = event.nativeEvent.layout;
+                    setContainerSize({ width: width - 32, height: height - 32 }); // subtract padding
+                }}
+            >
+                <View style={styles.innerPadding}>
+                        <Image
+                            style={{
+                                width: '100%',
+                                height: scaledSize?.height?scaledSize?.height:undefined,
+                                aspectRatio: 1,
+                                borderRadius: 12,
+                            }}
+                            source={{ uri: croppedImageUri }}
+                            // resizeMode='contain'
+                        />
+                </View>
             </View>
-            <View style={styles?.bottomContainer}>
+
+            <View style={styles.bottomContainer}>
+                <TouchableOpacity onPress={handleCrop} style={styles.secondaryBtn}>
+                    <Text style={styles.secondaryBtnText}>Crop Image</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity onPress={handleContinue} style={styles.primaryBtn}>
+                    <Text style={styles.primaryBtnText}>Continue</Text>
+                </TouchableOpacity>
+
                 <TouchableOpacity
                     onPress={() => {
-                        navigation?.navigate('chats', { 'initialMessage': text, 'initialImage': image?.uri,'contentType':'image' });
+                        navigation.navigate('scanTask');
                     }}
-                    style={styles?.primaryBtn}>
-                    <Text style={styles?.primaryBtnText}>Continue</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => { navigation?.navigate('scanTask'); }} style={styles?.secondaryBtn}>
-                    <Text style={styles?.secondaryBtnText}>Re-take It</Text>
+                    style={styles.secondaryBtn}
+                >
+                    <Text style={styles.secondaryBtnText}>Re-take It</Text>
                 </TouchableOpacity>
             </View>
         </MainWrapper>
@@ -67,6 +139,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         backgroundColor: 'white',
+        paddingHorizontal: 16,
     },
     headerText: {
         fontFamily: 'Lexend-SemiBold',
@@ -96,12 +169,15 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         flex: 1,
         marginTop: 24,
-        padding: 16,
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
     },
-    containerImage: {
-        borderRadius: 12,
+    innerPadding: {
+        padding: 16,
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     bottomContainer: {
         height: 200,
@@ -109,7 +185,7 @@ const styles = StyleSheet.create({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 24,
+        gap: 16,
     },
     primaryBtn: {
         backgroundColor: '#FF7F23',

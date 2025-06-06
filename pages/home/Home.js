@@ -54,7 +54,7 @@ export const Home = ({ navigation }) => {
     })
       .then(image => {
         const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-        navigation?.navigate('chats', { 'initialMessage': 'Solve this problem for me', 'initialImage': imagePath });
+        navigation?.navigate('chats', { 'initialMessage': 'Solve this problem for me', 'initialImage': imagePath,contentType: 'image' });
       })
       .catch(error => {
         if (error.code !== 'E_PICKER_CANCELLED') {

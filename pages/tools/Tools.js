@@ -1,7 +1,7 @@
 import { Dimensions, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, useColorScheme, View, ScrollView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
@@ -18,6 +18,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     const isDark = theme === 'dark';
     const authData = useSelector(authSelector);
     const [imageUri, setImageUri] = useState('');
+    const [isShowMore, setShowMore] = useState(false);
 
     const handleLogout = async () => {
         try {
@@ -58,13 +59,18 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
         ],
     };
 
-    const openGallery = async (docType = '', text = '', type = '') => {
+    const openGallery = async (docTypes = '', text = '', type = '') => {
         try {
-            const mimeTypes = mimeTypeMap[docType] ?? ['*/*'];
+            // Support both string and array inputs
+            const typesArray = Array.isArray(docTypes) ? docTypes : [docTypes];
+
+            // Get all matching MIME types and remove duplicates
+            const mimeTypes = typesArray.flatMap(docType => mimeTypeMap[docType] || []);
+            const uniqueMimeTypes = [...new Set(mimeTypes.length > 0 ? mimeTypes : ['*/*'])];
 
             const result = await pick({
                 allowMultiSelection: false,
-                type: mimeTypes,
+                type: uniqueMimeTypes,
             });
 
             if (result && result.length > 0) {
@@ -82,20 +88,14 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                 }
 
                 const finalUri = `file://${pathWithoutPrefix}`;
-                if (type) {
-                    navigation?.navigate('chats', {
-                        initialImage: finalUri,
-                        initialMessage: text,
-                        type: 'import',
-                        contentType: docType !== 'image' ? 'file' : 'image',
-                    });
-                } else {
-                    navigation?.navigate('chats', {
-                        initialImage: finalUri,
-                        initialMessage: text,
-                        contentType: docType !== 'image' ? 'file' : 'image',
-                    });
-                }
+                const contentType = typesArray.includes('image') ? 'image' : 'file';
+
+                navigation?.navigate('chats', {
+                    initialImage: finalUri,
+                    initialMessage: text,
+                    type: type ? type : '',
+                    contentType,
+                });
             }
         } catch (err) {
             if (err.code !== 'DOCUMENT_PICKER_CANCELED') {
@@ -125,244 +125,300 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                 contentContainerStyle={styles.scrollViewContent}
                 keyboardShouldPersistTaps="handled"
             >
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={styles.flexFull}
-                >
-                    <View style={styles.topCardContainer}>
-                        <TouchableOpacity
-                            onPress={() => {
-                                navigation?.navigate('chats', {
-                                    initialMessage: 'Hello!',
-                                });
-                            }}
-                            style={styles.topLeftCard}>
-                            <Image
-                                source={require('../../assets/banners/tools_mask.png')}
-                                style={styles.cardMask}
-                            />
-                            <View style={styles.topLeftCardContent}>
-                                <Text style={styles.cardTitle}>Hello!</Text>
-                                <Text style={styles.cardSubtitle}>Start a chat</Text>
-                            </View>
-                        </TouchableOpacity>
-                        <View style={styles.topRightCardContainer}>
-                            <TouchableOpacity onPress={() => {
-                                openGallery('image', 'Image to Text');
-                            }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
-                                <View style={styles.toolCardContent}>
-                                    <View style={[styles.toolIconContainer, styles.orangeIcon]}>
-                                        <Image
-                                            source={require('../../assets/icons/img_to_text.png')}
-                                            style={styles.toolIcon}
-                                        />
-                                    </View>
-                                    <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Image to Text</Text>
-                                </View>
-                                <Image
-                                    source={require('../../assets/icons/colored_chevron_right.png')}
-                                    style={styles.chevronIcon}
-                                />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => {
-                                openGallery('audio', 'Audio to Text');
-                            }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
-                                <View style={styles.toolCardContent}>
-                                    <View style={[styles.toolIconContainer, styles.yellowIcon]}>
-                                        <Image
-                                            source={require('../../assets/icons/audio_to_text.png')}
-                                            style={styles.toolIcon}
-                                        />
-                                    </View>
-                                    <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Audio to Text</Text>
-                                </View>
-                                <Image
-                                    source={require('../../assets/icons/colored_chevron_right.png')}
-                                    style={styles.chevronIcon}
-                                />
-                            </TouchableOpacity>
+                <View style={styles.topCardContainer}>
+                    <TouchableOpacity
+                        onPress={() => {
+                            navigation?.navigate('chats', {
+                                initialMessage: 'Hello!',
+                            });
+                        }}
+                        style={styles.topLeftCard}>
+                        <Image
+                            source={require('../../assets/banners/tools_mask.png')}
+                            style={styles.cardMask}
+                        />
+                        <View style={styles.topLeftCardContent}>
+                            <Text style={styles.cardTitle}>Hello!</Text>
+                            <Text style={styles.cardSubtitle}>Start a chat</Text>
                         </View>
-                    </View>
-
-                    {/* Tool Grid */}
-                    <View style={styles.gridRow}>
-                        <TouchableOpacity
-                            onPress={() => {
-                                navigationChatOnTextContent(COMMANDS.diagramgenerator, 'diagramgenerator');
-                            }}
-                            style={[styles.gridItem, isDark && styles.gridItemDark]}>
-                            <View style={styles.gridItemHeader}>
-                                <View style={[styles.gridIconContainer, styles.blueIcon]}>
-                                    <Image
-                                        source={require('../../assets/icons/diagram_generator.png')}
-                                        style={styles.gridIcon}
-                                    />
-                                </View>
-                                <View style={styles.proBadge}>
-                                    <Text style={styles.proBadgeText}>PRO</Text>
-                                </View>
-                            </View>
-                            <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Diagram Generator</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            onPress={() => {
-                                navigationChatOnTextContent(COMMANDS.paraphraser, 'paraphraser');
-                            }}
-                            style={[styles.gridItem, isDark && styles.gridItemDark]}>
-                            <View style={styles.gridItemHeader}>
-                                <View style={[styles.gridIconContainer, styles.orangeIcon]}>
-                                    <Image
-                                        source={require('../../assets/icons/paraphraser.png')}
-                                        style={styles.gridIcon}
-                                    />
-                                </View>
-                                <View style={styles.proBadge}>
-                                    <Text style={styles.proBadgeText}>PRO</Text>
-                                </View>
-                            </View>
-                            <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Paraphraser</Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.gridRow}>
-                        <TouchableOpacity
-                            onPress={() => {
-                                navigationChatOnTextContent(COMMANDS.essaygrader, 'essaygrader');
-                            }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
-                            <View style={styles.gridItemHeader}>
-                                <View style={[styles.gridIconContainer, styles.blueIcon]}>
-                                    <Image
-                                        source={require('../../assets/icons/essay_grader.png')}
-                                        style={styles.gridIcon}
-                                    />
-                                </View>
-                                <View style={styles.proBadge}>
-                                    <Text style={styles.proBadgeText}>PRO</Text>
-                                </View>
-                            </View>
-                            <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Grader</Text>
-                        </TouchableOpacity>
+                    </TouchableOpacity>
+                    <View style={styles.topRightCardContainer}>
                         <TouchableOpacity onPress={() => {
-                            openGallery('', 'Scan this Document','import');
-                        }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
-                            <View style={styles.gridItemHeader}>
-                                <View style={[styles.gridIconContainer, styles.yellowIcon]}>
+                            openGallery('image', 'Image to Text');
+                        }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
+                            <View style={styles.toolCardContent}>
+                                <View style={[styles.toolIconContainer, styles.orangeIcon]}>
                                     <Image
-                                        source={require('../../assets/icons/import.png')}
-                                        style={styles.gridIcon}
+                                        source={require('../../assets/icons/img_to_text.png')}
+                                        style={styles.toolIcon}
                                     />
                                 </View>
-                                <View style={styles.proBadge}>
-                                    <Text style={styles.proBadgeText}>PRO</Text>
-                                </View>
+                                <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Image to Text</Text>
                             </View>
-                            <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Import</Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.gridRow}>
-                        <TouchableOpacity
-                            onPress={() => {
-                                navigationChatOnTextContent(COMMANDS.essaychecker, 'essaychecker');
-                            }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
-                            <View style={styles.gridItemHeader}>
-                                <View style={[styles.gridIconContainer, styles.blueIcon]}>
-                                    <Image
-                                        source={require('../../assets/icons/essay_checker.png')}
-                                        style={styles.gridIcon}
-                                    />
-                                </View>
-                                <View style={styles.proBadge}>
-                                    <Text style={styles.proBadgeText}>PRO</Text>
-                                </View>
-                            </View>
-                            <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Checker</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => {
-                            openGallery('ppt', 'Scan this PPT');
-                        }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
-                            <View style={styles.gridItemHeader}>
-                                <View style={[styles.gridIconContainer, styles.blueIcon]}>
-                                    <Image
-                                        source={require('../../assets/icons/ppt_scanner.png')}
-                                        style={styles.gridIcon}
-                                    />
-                                </View>
-                                <View style={styles.proBadge}>
-                                    <Text style={styles.proBadgeText}>PRO</Text>
-                                </View>
-                            </View>
-                            <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>PPT Scanner</Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.showMoreContainer}>
-                        <TouchableOpacity style={styles.showMoreButton}>
-                            <Text style={styles.showMoreText}>Show more</Text>
                             <Image
-                                source={require('../../assets/icons/colored_chevron_bottom.png')}
-                                style={styles.showMoreIcon}
+                                source={require('../../assets/icons/colored_chevron_right.png')}
+                                style={styles.chevronIcon}
                             />
                         </TouchableOpacity>
-                        <Text style={[styles.categoriesTitle, isDark && styles.categoriesTitleDark]}>Categories</Text>
+                        <TouchableOpacity onPress={() => {
+                            openGallery('audio', 'Audio to Text');
+                        }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
+                            <View style={styles.toolCardContent}>
+                                <View style={[styles.toolIconContainer, styles.yellowIcon]}>
+                                    <Image
+                                        source={require('../../assets/icons/audio_to_text.png')}
+                                        style={styles.toolIcon}
+                                    />
+                                </View>
+                                <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Audio to Text</Text>
+                            </View>
+                            <Image
+                                source={require('../../assets/icons/colored_chevron_right.png')}
+                                style={styles.chevronIcon}
+                            />
+                        </TouchableOpacity>
                     </View>
+                </View>
 
-                    {/* Categories container */}
-                    <View style={styles.categoriesOuterContainer}>
-                        {/* Study */}
-                        <View style={styles.categoryContainer}>
-                            <View style={styles.categoryImageContainer}>
+                {/* Tool Grid */}
+                <View style={styles.gridRow}>
+                    <TouchableOpacity
+                        onPress={() => {
+                            navigationChatOnTextContent(COMMANDS.diagramgenerator, 'diagramgenerator');
+                        }}
+                        style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <View style={styles.gridItemHeader}>
+                            <View style={[styles.gridIconContainer, styles.blueIcon]}>
                                 <Image
-                                    source={require('../../assets/images/category/study.png')}
-                                    style={styles.categoryImage}
+                                    source={require('../../assets/icons/diagram_generator.png')}
+                                    style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.categoryTextContainer}>
-                                <Text style={[styles.categoryTitle, isDark && styles.categoryTitleDark]}>Study</Text>
-                                <View style={styles.chipListContainer}>
-                                    {chipList?.map((item, index) => (
-                                        <View key={index} style={[styles.chipItem, isDark && styles.chipItemDark]}>
-                                            <Text style={[styles.chipText, isDark && styles.chipTextDark]}>{item?.text}</Text>
-                                            {item?.subscription && (
-                                                <View style={styles.proBadge}>
-                                                    <Text style={styles.proBadgeText}>PRO</Text>
-                                                </View>
-                                            )}
-                                        </View>
-                                    ))}
-                                </View>
+                            <View style={styles.proBadge}>
+                                <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-
-                        {/* Divider */}
-                        <View style={[styles.divider, isDark && styles.dividerDark]} />
-
-                        {/* Compose */}
-                        <View style={[styles.categoryContainer]}>
-                            <View style={styles.categoryImageContainer}>
+                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Diagram Generator</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        onPress={() => {
+                            navigationChatOnTextContent(COMMANDS.paraphraser, 'paraphraser');
+                        }}
+                        style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <View style={styles.gridItemHeader}>
+                            <View style={[styles.gridIconContainer, styles.orangeIcon]}>
                                 <Image
-                                    source={require('../../assets/images/category/compose.png')}
-                                    style={styles.categoryImage}
+                                    source={require('../../assets/icons/paraphraser.png')}
+                                    style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.categoryTextContainer}>
-                                <Text style={[styles.categoryTitle, isDark && styles.categoryTitleDark]}>Compose</Text>
-                                <View style={styles.chipListContainer}>
-                                    {chipList?.map((item, index) => (
-                                        <View key={index} style={[styles.chipItem, isDark && styles.chipItemDark]}>
-                                            <Text style={[styles.chipText, isDark && styles.chipTextDark]}>{item?.text}</Text>
-                                            {item?.subscription && (
-                                                <View style={styles.proBadge}>
-                                                    <Text style={styles.proBadgeText}>{item?.subscription}</Text>
-                                                </View>
-                                            )}
-                                        </View>
-                                    ))}
-                                </View>
+                            <View style={styles.proBadge}>
+                                <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-                    </View>
-                </KeyboardAvoidingView>
+                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Paraphraser</Text>
+                    </TouchableOpacity>
+                </View>
+
+                <View style={styles.gridRow}>
+                    <TouchableOpacity
+                        onPress={() => {
+                            navigationChatOnTextContent(COMMANDS.essaygrader, 'essaygrader');
+                        }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <View style={styles.gridItemHeader}>
+                            <View style={[styles.gridIconContainer, styles.blueIcon]}>
+                                <Image
+                                    source={require('../../assets/icons/essay_grader.png')}
+                                    style={styles.gridIcon}
+                                />
+                            </View>
+                            <View style={styles.proBadge}>
+                                <Text style={styles.proBadgeText}>PRO</Text>
+                            </View>
+                        </View>
+                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Grader</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => {
+                        openGallery('', 'Scan this Document', 'import');
+                    }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <View style={styles.gridItemHeader}>
+                            <View style={[styles.gridIconContainer, styles.yellowIcon]}>
+                                <Image
+                                    source={require('../../assets/icons/import.png')}
+                                    style={styles.gridIcon}
+                                />
+                            </View>
+                            <View style={styles.proBadge}>
+                                <Text style={styles.proBadgeText}>PRO</Text>
+                            </View>
+                        </View>
+                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Import</Text>
+                    </TouchableOpacity>
+                </View>
+
+                <View style={styles.gridRow}>
+                    <TouchableOpacity
+                        onPress={() => {
+                            navigationChatOnTextContent(COMMANDS.essaychecker, 'essaychecker');
+                        }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <View style={styles.gridItemHeader}>
+                            <View style={[styles.gridIconContainer, styles.blueIcon]}>
+                                <Image
+                                    source={require('../../assets/icons/essay_checker.png')}
+                                    style={styles.gridIcon}
+                                />
+                            </View>
+                            <View style={styles.proBadge}>
+                                <Text style={styles.proBadgeText}>PRO</Text>
+                            </View>
+                        </View>
+                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Checker</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => {
+                        openGallery('ppt', 'Scan this PPT');
+                    }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                        <View style={styles.gridItemHeader}>
+                            <View style={[styles.gridIconContainer, styles.blueIcon]}>
+                                <Image
+                                    source={require('../../assets/icons/ppt_scanner.png')}
+                                    style={styles.gridIcon}
+                                />
+                            </View>
+                            <View style={styles.proBadge}>
+                                <Text style={styles.proBadgeText}>PRO</Text>
+                            </View>
+                        </View>
+                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>PPT Scanner</Text>
+                    </TouchableOpacity>
+                </View>
+                {isShowMore ?
+                    <View>
+                        <View style={styles.gridRow}>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    openGallery(['pdf', 'doc'], 'Scan this Document', 'researchpaperreviewer');
+                                }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                                <View style={styles.gridItemHeader}>
+                                    <View style={[styles.gridIconContainer, styles.blueIcon]}>
+                                        <Image
+                                            source={require('../../assets/icons/essay_checker.png')}
+                                            style={styles.gridIcon}
+                                        />
+                                    </View>
+                                    <View style={styles.proBadge}>
+                                        <Text style={styles.proBadgeText}>PRO</Text>
+                                    </View>
+                                </View>
+                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Research Paper Reviewer</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    navigationChatOnTextContent('Hi there! I’m your AI assistant creating tests and quizzes. Tell me the subject, topic, and type of questions you want (multiple choice, true/false, short answer, essay), and I’ll generate a ready-to-use test.', 'quizextract');
+                                }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                                <View style={styles.gridItemHeader}>
+                                    <View style={[styles.gridIconContainer, styles.blueIcon]}>
+                                        <Image
+                                            source={require('../../assets/icons/essay_checker.png')}
+                                            style={styles.gridIcon}
+                                        />
+                                    </View>
+                                    {/* <View style={styles.proBadge}>
+                                        <Text style={styles.proBadgeText}>PRO</Text>
+                                    </View> */}
+                                </View>
+                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Test Generator</Text>
+                            </TouchableOpacity>
+                        </View>
+                        <View style={styles.gridRow}>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    openGallery(['pdf', 'doc', 'image'], 'Scan this Book', 'import');
+                                }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                                <View style={styles.gridItemHeader}>
+                                    <View style={[styles.gridIconContainer, styles.blueIcon]}>
+                                        <Image
+                                            source={require('../../assets/icons/essay_checker.png')}
+                                            style={styles.gridIcon}
+                                        />
+                                    </View>
+                                    {/* <View style={styles.proBadge}>
+                                        <Text style={styles.proBadgeText}>PRO</Text>
+                                    </View> */}
+                                </View>
+                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Book Scan</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    openGallery(['pdf', 'doc', 'image'], 'Scan this Document', 'quizextract');
+                                }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
+                                <View style={styles.gridItemHeader}>
+                                    <View style={[styles.gridIconContainer, styles.blueIcon]}>
+                                        <Image
+                                            source={require('../../assets/icons/essay_checker.png')}
+                                            style={styles.gridIcon}
+                                        />
+                                    </View>
+                                    <View style={styles.proBadge}>
+                                        <Text style={styles.proBadgeText}>PRO</Text>
+                                    </View>
+                                </View>
+                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Quiz Extract</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View> : null
+                }
+
+                <View style={styles.showMoreContainer}>
+                    <TouchableOpacity onPress={() => { setShowMore(!isShowMore) }} style={styles.showMoreButton}>
+                        <Text style={styles.showMoreText}>Show {isShowMore ? 'less' : 'more'}</Text>
+                        <Image
+                            source={require('../../assets/icons/colored_chevron_bottom.png')}
+                            style={[styles.showMoreIcon, { transform: isShowMore ? 'rotate(180deg)' : 'rotate(0deg)' }]}
+                        />
+                    </TouchableOpacity>
+                    <Text style={[styles.categoriesTitle, isDark && styles.categoriesTitleDark]}>Categories</Text>
+                </View>
+
+                {/* Categories container */}
+                <View style={styles.categoriesOuterContainer}>
+                    {
+                        chipList?.map((elem, index) => {
+                            return (
+                                <Fragment key={index}>
+                                    <View key={index} style={styles.categoryContainer}>
+                                        <View style={styles.categoryImageContainer}>
+                                            <Image
+                                                source={elem?.img}
+                                                style={styles.categoryImage}
+                                            />
+                                        </View>
+                                        <View style={styles.categoryTextContainer}>
+                                            <Text style={[styles.categoryTitle, isDark && styles.categoryTitleDark]}>{elem?.label}</Text>
+                                            <View style={styles.chipListContainer}>
+                                                {elem?.items?.map((subItem, subIndex) => {
+                                                    return (
+                                                        <TouchableOpacity
+                                                            onPress={() => {
+                                                                navigationChatOnTextContent(subItem?.command, subItem?.type);
+                                                            }} key={subIndex} style={[styles.chipItem, isDark && styles.chipItemDark]}>
+                                                            <Text style={[styles.chipText, isDark && styles.chipTextDark]}>{subItem?.label}</Text>
+                                                            {subItem?.subscription && (
+                                                                <View style={styles.proBadge}>
+                                                                    <Text style={styles.proBadgeText}>PRO</Text>
+                                                                </View>
+                                                            )}
+                                                        </TouchableOpacity>
+                                                    );
+                                                })}
+                                            </View>
+                                        </View>
+                                    </View>
+                                    {index !== chipList?.length - 1 ? <View style={[styles.divider, isDark && styles.dividerDark]} /> : null}
+                                </Fragment>
+                            );
+                        })
+                    }
+                </View>
             </ScrollView>
 
             {/* Bottom Navigation */}
@@ -397,10 +453,83 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
 };
 
 const chipList = [
-    { text: 'Ask', subscription: undefined },
-    { text: 'Explain', subscription: 'PRO' },
-    { text: 'Rewrite', subscription: undefined },
-    { text: 'Guides', subscription: 'PRO' },
+    {
+        'label': 'Study',
+        'img': require('../../assets/images/category/study.png'),
+        'items': [
+            { label: 'Ask', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to answer your questions on any subject. Just ask me anything — from facts and definitions to advice and explanations.', 'type': '' },
+            { label: 'Explain', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you understand any topic. Ask me to explain concepts, solve problems step-by-step, or summarize key points', 'type': 'explain' },
+            { label: 'Rewrite', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you rewrite or simplify your study notes, explanations, or textbook passages to make learning easier and clearer', 'type': 'rewrite' },
+            { label: 'Guides', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant-designed to help students create, customize, and review study guides on various topics.', 'type': 'guides' },
+        ],
+    },
+    {
+        'label': 'Compose',
+        'img': require('../../assets/images/category/compose.png'),
+        'items': [
+            { label: 'Essay', subscription: undefined, 'command': 'Hi there! I’m your AI assistant— designed to help users draft, outline, and improve essays.', 'type': 'essay' },
+            { label: 'Poem', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant— designed to help users craft poems with style, theme, and tone options', 'type': 'poem' },
+            { label: 'Blog', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant— designed to help users draft, outline, and polish blog posts.', 'type': 'blog' },
+            { label: 'Script', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant — designed to create engaging scripts. Tell me your topic, format (video, play, podcast), and key points, and I’ll help you draft scenes or dialogue.', 'type': 'script' },
+            { label: 'Story', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant— designed to help users create, develop, and polish stories.', 'type': 'story' },
+            { label: 'News Article', subscription: 'PRO', 'command': 'Hi there! I’m your AI  assistant — designed to help you write accurate and engaging news articles. Provide me with the topic, key facts, and angle, and I’ll help you draft a professional news story.', 'type': 'newsarticle' },
+        ],
+    },
+    {
+        'label': 'Enrich',
+        'img': require('../../assets/images/category/study.png'),
+        'items': [
+            { label: 'Simplify', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you either simplify difficult text for easier understanding or enrich simple sentences with more details and style. Just provide your text and choose what you want!', 'type': 'Simplify' },
+            { label: 'Refine', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help users enhance their writing by making it more vivid, polished, and impactful.', 'type': 'refine' },
+        ],
+    },
+    {
+        'label': 'Code',
+        'img': require('../../assets/images/category/compose.png'),
+        'items': [
+            { label: 'Analyze', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you analyze and improve your code. Paste your code snippet, and I’ll find bugs, explain logic, suggest optimizations, or help debug errors', 'type': 'Analyze' },
+            { label: 'Debug', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you find and fix errors in your code. Paste your code snippet and describe the issue, and I’ll help debug and suggest fixes', 'type': 'debug' },
+            { label: 'Optimize', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you improve your code. Share your code snippet, and I’ll suggest ways to make it faster, cleaner, and more efficient.', 'type': 'debug' },
+        ],
+    },
+    {
+        'label': 'Language',
+        'img': require('../../assets/images/category/study.png'),
+        'items': [
+            { label: 'Grammar Check', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you correct grammar, punctuation, and improve clarity. Just paste your text, and I’ll find errors and suggest fixes!', 'type': 'grammerCheck' },
+            { label: 'Translate', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you translate text instantly. Just provide the text and tell me the target language!', 'type': 'translate' },
+            { label: 'Pronounce', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you pronounce words and phrases correctly. Just type the word or sentence, and I’ll guide you with phonetic spelling and audio examples!', 'type': 'pronounce' },
+        ],
+    },
+    {
+        'label': 'Summarize',
+        'img': require('../../assets/images/category/compose.png'),
+        'items': [
+            { label: 'Text', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you quickly summarize articles, essays, or any text. Paste your text, and I’ll give you a clear, brief summary!', 'type': 'text' },
+            { label: 'Book', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you understand and summarize books quickly. Share the book title or upload the text, and I’ll provide a clear summary or key takeaways', 'type': 'book' },
+            { label: 'Keywords', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you pull out the most important keywords from your text. Paste your content, and I’ll identify key terms and phrases!', 'type': 'keywords' },
+        ],
+    },
+    {
+        'label': 'Research',
+        'img': require('../../assets/images/category/study.png'),
+        'items': [
+            { label: 'Plagiarism', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you check your research papers for plagiarism. Upload your text or paste it here, and I’ll scan for copied content and provide a detailed report.', 'type': 'plagiarism' },
+            { label: 'Explore', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you explore research topics, gather resources, and generate ideas. Tell me your area of interest or question, and I’ll help you dive deeper!', 'type': 'explore' },
+            { label: 'Survey', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you create, analyze, and interpret surveys for your research projects. Tell me your topic or upload your survey data! deeper!', 'type': 'survey' },
+            { label: 'Review', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you review research papers effectively. Upload a paper or share the text, and I’ll provide a summary, highlight strengths and weaknesses, and suggest improvements.', 'type': 'review' },
+        ],
+    },
+    {
+        'label': 'Visualize',
+        'img': require('../../assets/images/category/compose.png'),
+        'items': [
+            { label: 'Illustrate', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you create visual illustrations, diagrams, or concept sketches. Tell me what you want to visualize, and I’ll generate descriptions or guide you through the process!', 'type': 'illustrate' },
+            { label: 'Chart', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you create and understand charts from your data. Share your data or describe what you want to visualize, and I’ll generate the best chart for it!', 'type': 'chart' },
+            { label: 'Map', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant help you create maps from your location data or describe geographic visualizations. Share your data or tell me what you want to map!', 'type': 'map' },
+            { label: 'Graph', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you create and explore graphs showing relationships or networks. Share your data or describe your graph, and I’ll help visualize it!', 'type': 'graph' },
+        ],
+    },
 ];
 
 const DATA = [
@@ -600,8 +729,7 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
     },
     proBadge: {
-        paddingHorizontal: 10,
-        paddingVertical: 2,
+        width: 27,
         height: 16,
         backgroundColor: 'rgba(255, 127, 35, 0.25)',
         borderRadius: 100,
@@ -610,7 +738,7 @@ const styles = StyleSheet.create({
     },
     proBadgeText: {
         fontSize: 8,
-        fontWeight: '500',
+        fontFamily: 'Lexend-Medium',
         color: '#FF7F23',
     },
 
@@ -658,47 +786,41 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
     },
     categoryContainer: {
-        width: '100%',
-        aspectRatio: 3 / 1,
         flexDirection: 'row',
-        gap: 10,
-        justifyContent: 'space-between',
+        gap: 16,
     },
     categoryImageContainer: {
-        height: '100%',
+        width: 96,
+        height: 98,
         borderRadius: 15,
-        aspectRatio: 1 / 1,
     },
     categoryImage: {
         height: '100%',
         width: '100%',
-        resizeMode: 'contain',
+        borderRadius: 15,
     },
     categoryTextContainer: {
-        height: '100%',
-        aspectRatio: 7.6 / 4,
-        borderRadius: 15,
+        width: width - 98 - 48,
         gap: 12,
-        justifyContent: 'space-between',
     },
     categoryTitle: {
-        fontSize: 16,
-        fontWeight: '500',
+        fontFamily: 'Lexend-Medium',
+        fontSize: 15,
         color: '#252538',
     },
     categoryTitleDark: {
         color: '#FFFFFF',
     },
     chipListContainer: {
-        width: '100%',
+        maxWidth: '100%',
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: 6,
+        gap: 8,
     },
     chipItem: {
-        paddingHorizontal: 16,
+        paddingHorizontal: 12,
         paddingVertical: 6,
-        borderRadius: 50,
+        borderRadius: 25,
         borderWidth: 1,
         borderColor: '#C4C4C4',
         flexDirection: 'row',
@@ -710,9 +832,8 @@ const styles = StyleSheet.create({
         backgroundColor: '#2F2F3F',
     },
     chipText: {
-        fontSize: 14,
-        fontWeight: '500',
-        lineHeight: 18,
+        fontSize: 13,
+        fontFamily: 'Lexend-Light',
         color: '#252538',
     },
     chipTextDark: {
