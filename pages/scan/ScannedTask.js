@@ -5,35 +5,52 @@ import { BackButton } from '../../components/button/BackButton';
 import ImagePicker from 'react-native-image-crop-picker';
 
 export const ScannedTask = ({ navigation, route }) => {
-    const { image, text } = route.params;
+    const { image, text, subject } = route.params;
     const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
     const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
     const [scaledSize, setScaledSize] = useState({ width: 0, height: 0 });
-    const [croppedImageUri, setCroppedImageUri] = useState(image?.uri);
+    const [croppedImageUri, setCroppedImageUri] = useState(image?.uri || image);
 
+    // Get the image's original dimensions
     useEffect(() => {
-        if (croppedImageUri) {
+        const uri = croppedImageUri || image;
+        if (uri) {
             Image.getSize(
-                croppedImageUri,
+                uri,
                 (width, height) => {
                     setImageSize({ width, height });
                 },
                 (error) => {
-                    console.error('Failed to get image size:', error);
-                }
-            );
-        }else{
-            Image.getSize(
-                image,
-                (width, height) => {
-                    setImageSize({ width, height });
-                },
-                (error) => {
-                    console.error('Failed to get image size:', error);
+                    //console.error('Failed to get image size:', error);
                 }
             );
         }
-    }, [croppedImageUri,image]);
+    }, [croppedImageUri, image]);
+
+    // Calculate scaled size to fit both width and height of container
+    useEffect(() => {
+        if (
+            imageSize.width &&
+            imageSize.height &&
+            containerSize.width &&
+            containerSize.height
+        ) {
+            const imageAspectRatio = imageSize.height / imageSize.width;
+
+            // Fit to container width
+            let width = containerSize.width;
+            let height = width * imageAspectRatio;
+
+            // If height too large, fit to container height instead
+            if (height > containerSize.height) {
+                height = containerSize.height;
+                width = height / imageAspectRatio;
+            }
+
+            setScaledSize({ width, height });
+        }
+    }, [imageSize, containerSize]);
+
     const handleCrop = () => {
         ImagePicker.openCropper({
             path: croppedImageUri,
@@ -43,19 +60,19 @@ export const ScannedTask = ({ navigation, route }) => {
             cropperCircleOverlay: false,
             cropperFixedAspectRatio: false,
             mediaType: 'photo',
+            // avoidEmptySpaceAroundImage:false,
         })
             .then((croppedImage) => {
                 setCroppedImageUri(croppedImage.path);
                 Image.getSize(
-                croppedImage.path,
-                (width, height) => {
-                    console.log(`width: ${width}`);
-                    console.log(`height: ${height}`);
-                },
-                (error) => {
-                    console.error('Failed to get image size:', error);
-                }
-            );
+                    croppedImage.path,
+                    (width, height) => {
+                        setImageSize({ width, height });
+                    },
+                    (error) => {
+                        //console.error('Failed to get image size:', error);
+                    }
+                );
             })
             .catch((error) => {
                 console.log('Crop cancelled or failed', error);
@@ -75,7 +92,7 @@ export const ScannedTask = ({ navigation, route }) => {
             <View style={styles.positionAbsoluteTop}>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                     <BackButton />
-                    <Text style={styles.headerText}>Scan The Task</Text>
+                    <Text style={styles.headerText}>Scanned Task</Text>
                 </View>
                 <TouchableOpacity style={styles.coinButton}>
                     <Image
@@ -90,21 +107,23 @@ export const ScannedTask = ({ navigation, route }) => {
                 style={styles.container}
                 onLayout={(event) => {
                     const { width, height } = event.nativeEvent.layout;
-                    setContainerSize({ width: width - 32, height: height - 32 }); // subtract padding
+                    // Subtract inner padding (16px * 2) from width/height
+                    setContainerSize({ width: width - 32, height: height - 32 });
                 }}
             >
-                <View style={styles.innerPadding}>
+                <TouchableOpacity onPress={handleCrop} style={styles.innerPadding}>
+                    {scaledSize.height > 0 && (
                         <Image
                             style={{
-                                width: '100%',
-                                height: scaledSize?.height?scaledSize?.height:undefined,
-                                aspectRatio: 1,
+                                width: scaledSize.width,
+                                height: scaledSize.height,
                                 borderRadius: 12,
                             }}
                             source={{ uri: croppedImageUri }}
-                            // resizeMode='contain'
+                            resizeMode="contain"
                         />
-                </View>
+                    )}
+                </TouchableOpacity>
             </View>
 
             <View style={styles.bottomContainer}>
@@ -118,7 +137,7 @@ export const ScannedTask = ({ navigation, route }) => {
 
                 <TouchableOpacity
                     onPress={() => {
-                        navigation.navigate('scanTask');
+                        navigation.navigate('scanTask', { initialSelectedSubject: subject });
                     }}
                     style={styles.secondaryBtn}
                 >
@@ -139,7 +158,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         backgroundColor: 'white',
-        paddingHorizontal: 16,
+        // paddingHorizontal: 16,
     },
     headerText: {
         fontFamily: 'Lexend-SemiBold',
@@ -160,7 +179,7 @@ const styles = StyleSheet.create({
     langText: {
         color: 'rgba(37, 37, 56, 1)',
         fontSize: 12,
-        fontFamily: 'Lexend',
+        fontFamily: 'Lexend-Light',
         marginLeft: 6,
     },
     container: {
@@ -168,7 +187,7 @@ const styles = StyleSheet.create({
         borderColor: 'rgba(165, 165, 165, 0.25)',
         borderRadius: 8,
         flex: 1,
-        marginTop: 24,
+        marginTop: 16,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -180,8 +199,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     bottomContainer: {
-        height: 200,
-        paddingVertical: 24,
+        // height: 200,
+        paddingTop: 16,
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',

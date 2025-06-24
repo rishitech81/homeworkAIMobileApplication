@@ -15,7 +15,7 @@ export const SocialAuthButtons = ({ darkMode = false, onGoogleSignIn }) => {
                 >
                     <Image
                         source={require('../../assets/logo/google.png')}
-                        style={styles.socialIcon}
+                        style={{height:24,width:24}}
                     />
                 </TouchableOpacity>
 
@@ -35,7 +35,7 @@ export const SocialAuthButtons = ({ darkMode = false, onGoogleSignIn }) => {
 
 const styles = StyleSheet.create({
     socialButtonsContainer: {
-        marginTop: 12,
+        marginTop: 0,
         alignItems: 'center',
         gap: 16,
     },
@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
         shadowRadius: 4.65,
         elevation: 3,
         backgroundColor: 'white',
-        height: 52,
-        width: 52,
+        height: 42,
+        width: 42,
         justifyContent: 'center',
         alignItems: 'center',
         borderRadius: 120,

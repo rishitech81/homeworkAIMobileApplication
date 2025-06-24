@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { View, TextInput, Text, StyleSheet, useColorScheme, Image, TouchableOpacity } from 'react-native';
+import { View, TextInput, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { themeSelector } from '../../redux/selector/theme/themeSelector';
+import { useSelector } from 'react-redux';
 
 export const CustomInput = ({
   value,
@@ -13,8 +15,8 @@ export const CustomInput = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false); // Visibility toggle state
-  const theme = useColorScheme();
-  const isDark = theme === 'dark';
+  const themeMode = useSelector(themeSelector);
+  const isDark = themeMode === 'dark';
 
   const getBorderColor = () => {
     if (error) { return 'rgba(165, 165, 165, 0.25)'; }
@@ -41,7 +43,7 @@ export const CustomInput = ({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={isDark ? '#F2F2F2' : '#595963'}
+          placeholderTextColor={isDark ? '#85858b' : '#595963'}
           editable={!disabled}
           secureTextEntry={secureTextEntry && !isPasswordVisible} // Toggle visibility
           onFocus={() => setIsFocused(true)}
@@ -55,7 +57,7 @@ export const CustomInput = ({
               source={
                 isPasswordVisible
                   ? require('../../assets/icons/fluent_eye.png') // Eye open icon
-                  : require('../../assets/icons/fluent_eye.png') // Eye closed icon
+                  : require('../../assets/icons/eye-hide.png') // Eye closed icon
               }
               // eslint-disable-next-line react-native/no-inline-styles
               style={[isDark && styles.passwordIconTintDark, { width: 20, height: 20, marginRight: error || success ? 10 : 0 }]}

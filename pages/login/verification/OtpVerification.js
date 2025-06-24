@@ -6,30 +6,29 @@ import {
     StyleSheet,
     TouchableOpacity,
     Keyboard,
-    useColorScheme,
     StatusBar,
     Image,
 } from 'react-native';
 import { formStyles } from '../Login';
 import Toast from 'react-native-toast-message';
-import axios from 'axios';
 import { useDispatch, useSelector } from 'react-redux';
 import { authSelector } from '../../../redux/selector/authSelector';
 import { authActions } from '../../../redux/slice/auth/authSlice';
 import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
+import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 
 
 const OtpVerification = ({ navigation, route }) => {
     const { email, redirect, redirectState } = route.params || {};
-    const theme = useColorScheme();
-    const isDark = theme === 'dark' ? true : false;
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const [otp, setOtp] = useState(['', '', '', '']);
     const inputRefs = useRef([]);
     const [timeLeft, setTimeLeft] = useState(120);
     const [isResend, setIsResend] = useState(false);
-    const dispatch = useDispatch()
-    const authData = useSelector(authSelector)
-    const [loadingType, setLoadingType] = useState()
+    const dispatch = useDispatch();
+    const authData = useSelector(authSelector);
+    const [loadingType, setLoadingType] = useState();
     useEffect(() => {
         if (timeLeft > 0) {
             const timer = setTimeout(() => {
@@ -73,16 +72,16 @@ const OtpVerification = ({ navigation, route }) => {
         }
     };
     const onVerify = async (data) => {
-        setLoadingType("verify")
+        setLoadingType('verify');
         let obj = {
             email: data?.email,
             otp: data?.otp,
         };
         try {
-            dispatch(authActions?.verify_otp(obj))
+            dispatch(authActions?.verify_otp(obj));
         }
         catch (error) {
-            setLoadingType()
+            setLoadingType();
             Toast.show({
                 position: 'bottom',
                 type: 'error',
@@ -95,15 +94,15 @@ const OtpVerification = ({ navigation, route }) => {
         }
     };
     const onResend = async () => {
-        setLoadingType("resend")
+        setLoadingType('resend');
         let obj = {
             email: email,
         };
         try {
-            dispatch(authActions?.resend_login_otp(obj))
+            dispatch(authActions?.resend_login_otp(obj));
         }
         catch (error) {
-            setLoadingType()
+            setLoadingType();
             Toast.show({
                 position: 'bottom',
                 type: 'error',
@@ -111,16 +110,10 @@ const OtpVerification = ({ navigation, route }) => {
                 visibilityTime: 2000,
             });
         }
-        // finally {
-        //     setLoadingType()
-        // }
     };
     const onBack = () => {
         navigation.goBack();
     };
-
-
-
     useEffect(() => {
         if (authData && authData?.data?.isMatchLoginOtp && authData?.data?.message) {
             if (authData?.data?.status) {
@@ -131,7 +124,7 @@ const OtpVerification = ({ navigation, route }) => {
                     visibilityTime: 2000,
                     onHide: () => {
                         navigation.navigate(redirect ? redirect : 'otpVerified', redirectState ? redirectState : {});
-                        dispatch(authActions?.reset())
+                        dispatch(authActions?.reset());
                     },
                 });
             }
@@ -143,7 +136,7 @@ const OtpVerification = ({ navigation, route }) => {
                     visibilityTime: 2000,
                 });
             }
-            dispatch(authActions?.reset())
+            dispatch(authActions?.reset());
         }
         else if (authData && authData?.data?.isResendLoginOtp && authData?.data?.message) {
             if (authData?.data?.status) {
@@ -166,11 +159,11 @@ const OtpVerification = ({ navigation, route }) => {
             }
             setIsResend(false);
             setTimeLeft(120);
-            dispatch(authActions?.reset())
+            dispatch(authActions?.reset());
 
         }
 
-    }, [authData])
+    }, [authData, dispatch, navigation, redirect, redirectState]);
 
     return (
         <MainWrapper isDark={isDark}>
@@ -225,13 +218,15 @@ const OtpVerification = ({ navigation, route }) => {
                         <Text style={styles.otpTimeoutTextColored}>{formattedTime}</Text>
                     </View>
                     {isResend ? <TouchableOpacity onPress={onResend} style={styles.resendOtpWrap}>
-                        <Text style={styles.resendOtpText}>{authData?.isFetching && loadingType === "resend" ? "Resending..." : "Resend OTP"}</Text>
+                        <Text style={styles.resendOtpText}>{authData?.isFetching && loadingType === 'resend' ? 'Resending...' : 'Resend OTP'}</Text>
                     </TouchableOpacity> : null}
                 </View>
             </View>
-            <View style={[formStyles.submitWrap]}>
+            <View style={[formStyles.submitWrap,{
+                marginBottom:150
+            }]}>
                 <TouchableOpacity onPress={handleSubmit} style={[formStyles.submitButton, isDark ? formStyles.submitButtonDark : formStyles.submitButtonLight]}>
-                    <Text style={formStyles.submitButtonText}>{authData?.isFetching && loadingType === "verify" ? "Verifying..." : "Verify"}</Text>
+                    <Text style={formStyles.submitButtonText}>{authData?.isFetching && loadingType === 'verify' ? 'Verifying...' : 'Verify'}</Text>
                 </TouchableOpacity>
             </View>
         </MainWrapper>
@@ -290,7 +285,7 @@ const styles = StyleSheet.create({
     paraText: {
         fontSize: 14,
         textAlign: 'center',
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
     },
     paraTextLight: {
         color: 'rgba(89, 89, 99, 1)',
@@ -326,8 +321,7 @@ const styles = StyleSheet.create({
         width: '20%',
         height: 60,
         textAlign: 'center',
-        fontFamily: 'Lexend',
-        fontWeight: '300',
+        fontFamily: 'Lexend-Light',
         fontSize: 24,
     },
     otpTimeoutWrap: {
@@ -340,7 +334,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     otpTimeoutText: {
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         fontSize: 14,
     },
     otpTimeoutTextLight: {

@@ -1,9 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
-import { Image, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
+import { Image, StyleSheet, TouchableOpacity } from 'react-native';
+import { useSelector } from 'react-redux';
+import { themeSelector } from '../../redux/selector/theme/themeSelector';
 
 export const BackButton = ({ onPress }) => {
-    const theme = useColorScheme();
-    const isDark = theme === 'dark';
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const navigation = useNavigation();
 
     const onBack = () => {

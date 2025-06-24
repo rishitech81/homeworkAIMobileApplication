@@ -12,7 +12,7 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const INITIAL_X = 36;
 const INITIAL_Y = 100;
 const MIN_WIDTH = 160;
-const MIN_HEIGHT = 160;
+const MIN_HEIGHT = 5;
 const BORDER_LENGTH = 36;
 const BORDER_WIDTH = 6;
 
@@ -129,6 +129,10 @@ const OverlayMask = ({ setFrameLayout }) => {
       },
     });
 
+    useEffect(()=>{
+      console.log(frameSize);
+    },[frameSize]);
+
   const renderCorner = (corner, style) => (
     <View {...resizeResponder(corner).panHandlers} style={[styles.corner, style]} />
   );
@@ -182,8 +186,8 @@ const OverlayMask = ({ setFrameLayout }) => {
         {/* Side Resize Handles */}
         {renderSideMarker('top', styles.topMarker)}
         {renderSideMarker('bottom', styles.bottomMarker)}
-        {renderSideMarker('left', styles.leftMarker)}
-        {renderSideMarker('right', styles.rightMarker)}
+        {frameSize.height > 50 ? renderSideMarker('left', styles.leftMarker) : null}
+        {frameSize.height > 50 ? renderSideMarker('right', styles.rightMarker) : null}
       </Animated.View>
     </View>
   );

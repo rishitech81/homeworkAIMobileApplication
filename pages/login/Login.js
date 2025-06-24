@@ -1,6 +1,6 @@
 /* eslint-disable no-useless-escape */
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { Animated, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Animations } from '../../components/animations/Animations';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -18,11 +18,13 @@ import { usernameActions } from '../../redux/slice/auth/usernameSlice';
 import { usernameSelector } from '../../redux/selector/auth/username/usernameSelector';
 import { Config } from '../../config/Config';
 import { CustomInput } from '../../components/input/Input';
+import { themeSelector } from '../../redux/selector/theme/themeSelector';
 
 const loginSchema = yup.object().shape({
     email: yup.string()
         .required('Please enter your email address')
         .email('Please enter a valid email address')
+        .max(254, 'Email cannot exceed 254 characters')
         .matches(
             /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/,
             'Please enter a valid email address'
@@ -42,13 +44,14 @@ const signupSchema = yup.object().shape({
     username: yup.string()
         .required('Please enter your username')
         .min(3, 'Username must be at least 3 characters')
-        .max(254, 'Username cannot exceed 254 characters')
-        .matches(/^(?!.*\.\.)[a-z0-9_\.]+$/, 'Username can only contain lowercase letters, numbers, underscores, and dots.')
-        .matches(/^[a-z0-9_\.]+$/, 'Username can only contain lowercase letters, numbers, underscores, and dots'),
+        .max(20, 'Username cannot exceed 20 characters')
+        .matches(/^(?!.*\.\.)[a-z0-9_]+$/, 'Username can only contain lowercase letters, numbers, and underscores.')
+        .matches(/^[a-z0-9_]+$/, 'Username can only contain lowercase letters, numbers, and underscores.'),
 
     email: yup.string()
         .required('Please enter your email address')
         .email('Please enter a valid email address')
+        .max(254, 'Email cannot exceed 254 characters')
         .matches(
             /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/,
             'Please enter a valid email address'
@@ -68,12 +71,12 @@ const signupSchema = yup.object().shape({
 
 
 export const Login = ({ navigation }) => {
-    const theme = useColorScheme();
-    const isDark = theme === 'dark' ? true : false;
     const [sectionToggle, setSectionToggle] = useState(0);
     const [, setIsSubmitting] = useState(false);
     const authData = useSelector(authSelector);
     const usernameData = useSelector(usernameSelector);
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const [isUsernameAvailable, setIsUsernameAvailable] = useState();
     const dispatch = useDispatch();
     const {
@@ -91,6 +94,7 @@ export const Login = ({ navigation }) => {
             email: '',
             password: '',
         },
+        reValidateMode: 'onChange',
     });
 
     const onBack = () => {
@@ -233,52 +237,78 @@ export const Login = ({ navigation }) => {
     }
     useEffect(() => { dispatch(authActions?.reset()); }, [dispatch]);
     useEffect(() => {
-        if (authData && authData?.data && authData?.data?.isLogin && authData?.data?.message) {
-            if (authData?.data?.status) {
-                try {
-                    AsyncStorage.setItem('refreshToken', authData?.data?.data?.refreshToken);
-                    console.log('refresh token added...');
-                } catch (err) {
-                    console.log(err?.message);
+        const fetchLoginAPI = async () => {
+            console.log(authData?.data);
+            if (authData && authData?.data && authData?.data?.isLogin && authData?.data?.message) {
+                if (authData?.data?.status) {
+                    if (authData?.data?.message === 'OTP not verified, OTP send successfully.') {
+                        Toast.show({
+                            position: 'bottom',
+                            type: 'error',
+                            text1: authData?.data?.message,
+                            visibilityTime: 2000,
+                            onHide: () => {
+                                navigation.navigate('otpVerification', { email: getValues('email') });
+                                dispatch(authActions?.reset());
+                            },
+                        });
+                    } else {
+                        try {
+                            await saveRefreshToken(authData?.data?.data?.refreshToken);
+                            console.log('refresh token added...');
+                        } catch (err) {
+                            console.log(err?.message);
+                        }
+                    }
+                    // Toast.show({
+                    //     position: 'bottom',
+                    //     type: 'success',
+                    //     text1: authData?.data?.message,
+                    //     visibilityTime: 1000,
+                    // });
                 }
-                // Toast.show({
-                //     position: 'bottom',
-                //     type: 'success',
-                //     text1: authData?.data?.message,
-                //     visibilityTime: 1000,
-                // });
+                else {
+                    AsyncStorage.removeItem('refreshToken');
+                    Toast.show({
+                        position: 'bottom',
+                        type: 'error',
+                        text1: authData?.data?.message,
+                        visibilityTime: 2000,
+                    });
+                    dispatch(authActions?.reset());
+
+                }
+                //dispatch(authActions?.reset());
             }
-            else {
-                AsyncStorage.removeItem('refreshToken');
-                Toast.show({
-                    position: 'bottom',
-                    type: 'error',
-                    text1: authData?.data?.message,
-                    visibilityTime: 2000,
-                });
+            else if (authData && authData?.data?.isSignUp && authData?.data?.message) {
+                if (authData?.data?.status) {
+                    navigation.navigate('otpVerification', { email: getValues('email') });
+                    dispatch(authActions?.reset());
+                }
+                else {
+                    Toast.show({
+                        position: 'bottom',
+                        type: 'error',
+                        text1: authData?.data?.message,
+                        visibilityTime: 2000,
+                    });
+                }
                 dispatch(authActions?.reset());
 
             }
-            //dispatch(authActions?.reset());
-        }
-        else if (authData && authData?.data?.isSignUp && authData?.data?.message) {
-            if (authData?.data?.status) {
-                navigation.navigate('otpVerification', { email: getValues('email') });
-                dispatch(authActions?.reset());
-            }
-            else {
-                Toast.show({
-                    position: 'bottom',
-                    type: 'error',
-                    text1: authData?.data?.message,
-                    visibilityTime: 2000,
-                });
-            }
-            dispatch(authActions?.reset());
-
-        }
+        };
+        fetchLoginAPI();
 
     }, [authData, dispatch, getValues, navigation]);
+    const saveRefreshToken = async (token) => {
+        try {
+            await AsyncStorage.setItem('refreshToken', token);
+            const savedToken = await AsyncStorage.getItem('refreshToken');
+            console.log('Token saved and verified:', savedToken);
+        } catch (err) {
+            //console.error('Error saving token:', err);
+        }
+    };
     const watchUsername = watch('username');
     useEffect(() => {
         const validateAndCheck = async () => {
@@ -435,11 +465,11 @@ export const Login = ({ navigation }) => {
                                                 onBlur={onBlur}
                                                 onChangeText={onChange}
                                                 success={
-                                                    isUsernameAvailable === true ? '✅ Username is available' : ''
+                                                    isUsernameAvailable === true ? 'Username is available' : ''
                                                 }
                                                 error={
                                                     errors?.username?.message ||
-                                                    (isUsernameAvailable === false ? '❌ Username is already taken' : '')
+                                                    (isUsernameAvailable === false ? 'Username is already taken' : '')
                                                 }
                                             />
                                         )}
@@ -534,7 +564,7 @@ export const formStyles = StyleSheet.create({
         borderRadius: 8,
         height: 56,
         paddingHorizontal: 16,
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         lineHeight: 17.66,
     },
@@ -560,7 +590,7 @@ export const formStyles = StyleSheet.create({
     },
     forgotPassword: {
         textAlign: 'right',
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         fontWeight: '400',
         lineHeight: 17.66,
@@ -569,10 +599,11 @@ export const formStyles = StyleSheet.create({
         color: '#595963',
     },
     forgotPasswordDark: {
-        color: '#F2F2F2',
+        color: '#85858b',
     },
     submitWrap: {
         marginVertical: 24,
+        marginBottom:36,
     },
     submitButton: {
         height: 56,
@@ -594,8 +625,9 @@ export const formStyles = StyleSheet.create({
     },
     socialAuthText: {
         textAlign: 'center',
-        fontFamily: 'Lexend-Light',
-        fontSize: 13,
+        fontFamily: 'Montserrat-Regular',
+        fontSize: 14,
+        verticalAlign:'bottom',
     },
     socialAuthTextLight: {
         color: '#595963',
@@ -654,8 +686,7 @@ export const formStyles = StyleSheet.create({
         color: 'rgba(255, 65, 65, 1)',
         fontSize: 12,
         marginTop: 4,
-        fontFamily: 'Lexend',
-        fontWeight: '300',
+        fontFamily: 'Lexend-Light',
     },
     submitButtonDisabled: {
         opacity: 0.7,
@@ -720,7 +751,7 @@ const styles = StyleSheet.create({
     paraText: {
         fontSize: 14,
         textAlign: 'center',
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
     },
     paraTextLight: {
         color: 'rgba(89, 89, 99, 1)',
@@ -760,7 +791,7 @@ const styles = StyleSheet.create({
         lineHeight: 17.66,
     },
     toggleButtonLoginInactive: {
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         lineHeight: 17.66,
     },
@@ -782,7 +813,7 @@ const styles = StyleSheet.create({
         lineHeight: 17.66,
     },
     toggleButtonSignUpInactive: {
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         lineHeight: 17.66,
     },

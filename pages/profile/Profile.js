@@ -5,20 +5,24 @@ import { useEffect, useState } from 'react';
 import IonIcon from 'react-native-vector-icons/FontAwesome';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { authSelector } from '../../redux/selector/authSelector';
+import { themeSelector } from '../../redux/selector/theme/themeSelector';
+import { authActions } from '../../redux/slice/auth/authSlice';
 const { width } = Dimensions.get('window');
 
 export const Profile = ({ navigation, setIsLoggedIn }) => {
     const [isSelected, setIsSelected] = useState('');
-    const theme = useColorScheme();
-    const isDark = theme === 'dark' ? true : false;
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const [isFocus, setIsFocus] = useState(false);
     const authData = useSelector(authSelector);
     const [value, setValue] = useState('');
     const [profileCompletion, setProfileCompletion] = useState(65);
+    const dispatch = useDispatch()
     const handleLogout = async () => {
         try {
+            dispatch(authActions.reset());
             await AsyncStorage.removeItem('refreshToken');
             setIsLoggedIn(false);
             GoogleSignin?.signOut();
@@ -52,9 +56,9 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                             style={styles?.bannerImage}
                         />
                         <View style={styles?.bannerContent}>
-                            
+
                             <View style={styles?.avatarContainer}>
-                          
+
                                 <Text style={[styles?.avatarText, isDark && styles?.avatarTextDark]}>S</Text>
                                 <TouchableOpacity style={styles?.editAvatarButton}>
                                     <Image
@@ -62,7 +66,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                                         style={styles?.editIcon}
                                     />
                                 </TouchableOpacity>
-                            
+
                             </View>
                             <View>
                                 <Text style={styles?.userName}>Shaili Diwan</Text>
@@ -78,7 +82,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                         </View>
                     </View>
                 </View>
-            
+
                 <View style={styles?.cardContainer}>
                     <View style={[styles?.cardItem, isDark && styles?.cardItemDark]}>
                         <Image
@@ -93,7 +97,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                     <View style={[styles?.cardItem, isDark && styles?.cardItemDark]}>
                         <Image
                             source={require('../../assets/icons/storage.png')}
-                            style={[styles?.cardIcon,{borderRadius:0}]}
+                            style={[styles?.cardIcon, { borderRadius: 0 }]}
                         />
                         <View>
                             <Text style={[styles?.cardLabel, isDark && styles?.cardLabelDark]}>My storage, Left</Text>
@@ -101,14 +105,14 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                         </View>
                     </View>
                 </View>
-             
+
                 <ScrollView style={styles?.linksScrollContainer} showsVerticalScrollIndicator={false}>
                     <View style={styles?.topLinksContainer}>
                         {topLinks?.map((link, index) => (
-                            <TouchableOpacity 
-                                key={index} 
+                            <TouchableOpacity
+                                key={index}
                                 style={[
-                                    styles?.linkItem, 
+                                    styles?.linkItem,
                                     isDark && styles?.linkItemDark,
                                     index !== topLinks?.length - 1 && styles?.linkItemBorder,
                                     isDark && index !== topLinks?.length - 1 && styles?.linkItemBorderDark
@@ -135,10 +139,10 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                             <Text style={styles?.otherLinksHeaderText}>Other Links</Text>
                         </View>
                         {otherLinks?.map((link, index) => (
-                            <TouchableOpacity 
-                                key={index} 
+                            <TouchableOpacity
+                                key={index}
                                 style={[
-                                    styles?.linkItem, 
+                                    styles?.linkItem,
                                     isDark && styles?.linkItemDark,
                                     index !== otherLinks?.length - 1 && styles?.linkItemBorder,
                                     isDark && index !== otherLinks?.length - 1 && styles?.linkItemBorderDark
@@ -165,32 +169,6 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-            <View style={[styles?.bottomBarContainer, isDark && styles?.bottomBarContainerDark]}>
-                {DATA?.map((elem, index) => (
-                    <TouchableOpacity
-                        key={index}
-                        style={styles?.bottomBarItem}
-                        onPress={() => { handleNavigation(elem?.screen) }}
-                    >
-                        <View style={styles?.bottomBarIconContainer}>
-                            <Image
-                                source={elem?.img}
-                                style={[
-                                    styles?.bottomBarIcon,
-                                    { transform: [{ scale: isSelected === index ? 1.2 : 1 }] }
-                                ]}
-                            />
-                        </View>
-                        <Text style={[
-                            styles?.bottomBarText,
-                            isSelected === index && styles?.bottomBarTextActive,
-                            isDark && isSelected === index && styles?.bottomBarTextActiveDark
-                        ]}>
-                            {elem?.text}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
         </MainWrapper>
     );
 };
@@ -318,8 +296,8 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         position: "relative",
-        backgroundColor:"#FFF6E7",
-        borderRadius:100
+        backgroundColor: "#FFF6E7",
+        borderRadius: 100
     },
     avatarText: {
         color: "#292734",
@@ -429,7 +407,7 @@ const styles = StyleSheet.create({
         color: "#FFFFFF"
     },
     linksScrollContainer: {
-        flex: 1,
+        flex:1,
     },
     topLinksContainer: {
         alignItems: 'center',
@@ -439,7 +417,7 @@ const styles = StyleSheet.create({
     otherLinksContainer: {
         alignItems: 'center',
         paddingHorizontal: 16,
-        paddingBottom: 20,
+        paddingBottom: 120,
     },
     linkItem: {
         width: "100%",
@@ -450,7 +428,7 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
     },
     linkItemDark: {
-       backgroundColor:"transparent"
+        backgroundColor: "transparent"
     },
     linkItemBorder: {
         borderBottomWidth: 1,
@@ -497,7 +475,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 12,
         borderRadius: 100,
-        marginBottom:6,
+        marginBottom: 6,
     },
     otherLinksHeaderDark: {
         backgroundColor: "#FFF6E7",

@@ -1,11 +1,13 @@
 import React, { useEffect } from 'react';
-import { Image, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
+import { useSelector } from 'react-redux';
+import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 
 export const OtpVerified = () => {
-    const theme = useColorScheme();
-    const isDark = theme === 'dark';
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const navigation = useNavigation();
 
     useEffect(() => {
@@ -70,7 +72,7 @@ const styles = StyleSheet.create({
     paraText: {
         fontSize: 14,
         textAlign: 'center',
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         lineHeight: 20,
     },
     paraTextLight: {

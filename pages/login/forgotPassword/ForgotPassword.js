@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Image, StatusBar, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Image, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Animations } from '../../../components/animations/Animations';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -12,14 +12,15 @@ import { useDispatch, useSelector } from 'react-redux';
 import { authSelector } from '../../../redux/selector/authSelector';
 import { authActions } from '../../../redux/slice/auth/authSlice';
 import { CustomInput } from '../../../components/input/Input';
+import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 
 const forgotPasswordSchema = yup.object().shape({
     email: yup.string().required('Please enter your email address').email('Please enter a valid email address'),
 });
 
 export const ForgotPassword = ({ navigation }) => {
-    const theme = useColorScheme();
-    const isDark = theme === 'dark' ? true : false;
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const [, setIsSubmitting] = useState(false);
     const dispatch = useDispatch();
     const authData = useSelector(authSelector);
@@ -121,7 +122,9 @@ export const ForgotPassword = ({ navigation }) => {
                             />
                         </Fragment>
                     </Animations.fade>
-                    <View style={formStyles.submitWrap}>
+                    <View style={[formStyles.submitWrap,{
+                        marginTop:64,
+                    }]}>
                         <Button
                             title={authData?.isFetching ? 'Processing...' : 'Recover'}
                             onPress={handleSubmit(onSubmit)}
@@ -178,7 +181,7 @@ const styles = StyleSheet.create({
     paraText: {
         fontSize: 14,
         textAlign: 'center',
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
     },
     paraTextLight: {
         color: 'rgba(89, 89, 99, 1)',
@@ -218,7 +221,7 @@ const styles = StyleSheet.create({
         lineHeight: 17.66,
     },
     toggleButtonLoginInactive: {
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         lineHeight: 17.66,
     },
@@ -240,7 +243,7 @@ const styles = StyleSheet.create({
         lineHeight: 17.66,
     },
     toggleButtonSignUpInactive: {
-        fontFamily: 'Montserrat',
+        fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         lineHeight: 17.66,
     },

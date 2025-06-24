@@ -1,38 +1,33 @@
-import { Button, Dimensions, Image, KeyboardAvoidingView, Platform, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View, BackHandler } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { Image, Platform, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, BackHandler, Pressable } from 'react-native';
 import { Fragment, useEffect, useState, useRef, useCallback } from 'react';
-import IonIcon from 'react-native-vector-icons/FontAwesome';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useDispatch, useSelector } from 'react-redux';
 import { aiAskSelector } from '../../redux/selector/aiAskSelector';
 import { aiAskActions } from '../../redux/slice/ai/ask/aiAskSlice';
-import Toast from 'react-native-toast-message';
 import LottieView from 'lottie-react-native';
-import { authSelector } from '../../redux/selector/authSelector';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { BackButton } from '../../components/button/BackButton';
 import ImageView from 'react-native-image-viewing';
 import { useFocusEffect } from '@react-navigation/native';
 import Markdown from 'react-native-markdown-display';
-const { width, height } = Dimensions.get('window');
+import { themeSelector } from '../../redux/selector/theme/themeSelector';
 
-export const Chat = ({ navigation, setIsLoggedIn, route }) => {
+export const Chat = ({ navigation, route }) => {
     const { initialMessage, initialImage, type, contentType, userType } = route?.params;
     const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
     const [selectedImageUri, setSelectedImageUri] = useState(null);
-    const [isSelected, setIsSelected] = useState('');
     const [initialDisabled, setInitialDisabled] = useState(true);
-    const theme = useColorScheme();
-    const isDark = theme === 'dark' ? true : false;
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const [isFocus, setIsFocus] = useState(false);
     const [messages, setMessages] = useState([]);
     const [inputMsg, setInputMsg] = useState('');
     const dispatch = useDispatch();
     const aiAskData = useSelector(aiAskSelector);
     const [isLoading, setIsLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [selectionMessages, setSelectionMessages] = useState([]);
     const flatListRef = useRef(null);
-    const authData = useSelector(authSelector);
 
     useFocusEffect(
         useCallback(() => {
@@ -40,10 +35,9 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
 
             const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
             return () => subscription.remove();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+            // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [navigation])
     );
-
     const handleCustomBackNavigation = () => {
         const routes = navigation.getState()?.routes;
         const currentIndex = navigation.getState()?.index;
@@ -58,8 +52,6 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
         }
         return false; // allow default
     };
-
-
     useEffect(() => {
         if (initialMessage || initialImage) {
             setMessages([]);
@@ -76,119 +68,162 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dispatch, initialMessage, initialImage, userType]);
-
     useEffect(() => {
         if (messages.length > 0) {
             setTimeout(() => {
                 flatListRef.current?.scrollToEnd({ animated: true });
             }, 100);
-            if (messages?.find(e => e?.type === 'ai')) {
+            let filteredArr = messages?.filter(e => e?.type === 'ai');
+            if (filteredArr?.length === 1) {
+                if (filteredArr?.find(e => e?.message === 'Okay Sure! give me a moment to scan it') || filteredArr?.find(e => e?.message === initialMessage)) {
+                    setInitialDisabled(true);
+                } else {
+                    setInitialDisabled(false);
+                }
+            } else if (filteredArr?.length > 1) {
                 setInitialDisabled(false);
             }
         }
-    }, [messages]);
-
+    }, [initialMessage, messages]);
     const onAsk = (msg, img, imageType) => {
-        if (inputMsg?.length > 0 || msg?.length > 0 || img) {
-            dispatch(aiAskActions?.reset());
-            setIsLoading(true);
-            setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '', 'contentType': imageType ? imageType : contentType }]);
-            let attachedFileObj = null;
+        if (!isLoading) {
+            if (inputMsg?.length > 0 || msg?.length > 0 || img) {
+                dispatch(aiAskActions?.reset());
+                setIsLoading(true);
+                setMessages(prev => [...prev, { 'message': inputMsg ? inputMsg?.trim() : msg?.trim(), 'type': 'user', 'img': img ? img : '', 'contentType': imageType ? imageType : contentType }]);
+                let attachedFileObj = null;
 
-            if (img instanceof File) {
-                console.log('call1');
-                attachedFileObj = {
-                    name: img.name,
-                    type: img.type,
-                    uri: URL.createObjectURL(img), // generates a temporary URI for local use
-                };
+                if (img instanceof File) {
+                    console.log('call1');
+                    attachedFileObj = {
+                        name: img.name,
+                        type: img.type,
+                        uri: URL.createObjectURL(img), // generates a temporary URI for local use
+                    };
+                    let answerObj = {
+                        'type': 'ai',
+                        'icon': true,
+                        'message': 'Okay Sure! give me a moment to scan it',
+                        'id': aiAskData?.data?.message?.id,
+                    };
+                    setMessages(prev => [...prev, { ...answerObj }]);
+                } else if (typeof img === 'string' && img !== '') {
+                    console.log('call2');
+                    const fileName = img.split('/').pop(); // or use URL parsing for more robustness
+                    const extension = fileName.split('.').pop();
+                    let mimeType = '';
 
-            } else if (typeof img === 'string' && img !== '') {
-                console.log('call2');
-                const fileName = img.split('/').pop(); // or use URL parsing for more robustness
-                const extension = fileName.split('.').pop();
-                let mimeType = '';
+                    // Basic extension-to-MIME type map (can be extended)
+                    const mimeTypes = {
+                        jpg: 'image/jpeg',
+                        jpeg: 'image/jpeg',
+                        png: 'image/png',
+                        gif: 'image/gif',
+                        pdf: 'application/pdf',
+                        txt: 'text/plain',
+                        doc: 'application/msword',
+                        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    };
 
-                // Basic extension-to-MIME type map (can be extended)
-                const mimeTypes = {
-                    jpg: 'image/jpeg',
-                    jpeg: 'image/jpeg',
-                    png: 'image/png',
-                    gif: 'image/gif',
-                    pdf: 'application/pdf',
-                    txt: 'text/plain',
-                    doc: 'application/msword',
-                    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                };
+                    mimeType = mimeTypes[extension.toLowerCase()] || 'application/octet-stream';
 
-                mimeType = mimeTypes[extension.toLowerCase()] || 'application/octet-stream';
+                    attachedFileObj = {
+                        name: fileName,
+                        type: mimeType,
+                        uri: img,
+                    };
+                    let answerObj = {
+                        'type': 'ai',
+                        'icon': true,
+                        'message': 'Okay Sure! give me a moment to scan it',
+                        'id': aiAskData?.data?.message?.id,
+                    };
+                    setMessages(prev => [...prev, { ...answerObj }]);
+                }
 
-                attachedFileObj = {
-                    name: fileName,
-                    type: mimeType,
-                    uri: img,
-                };
+                const formData = new FormData();
+                formData.append('question', inputMsg ? inputMsg?.trim() : msg?.trim());
+                formData.append('attachedFile', attachedFileObj);
+                formData.append('type', type);
+                dispatch(aiAskActions.ask(formData));
+                setInputMsg('');
+                console.log('call3');
             }
-
-            const formData = new FormData();
-            formData.append('question', inputMsg ? inputMsg?.trim() : msg?.trim());
-            formData.append('attachedFile', attachedFileObj);
-            formData.append('type', type);
-            dispatch(aiAskActions.ask(formData));
-            setInputMsg('');
-            console.log('call3');
         }
         // setIsFocus(false);
     };
-
     useEffect(() => {
         console.log(aiAskData);
         if (isLoading && aiAskData && aiAskData?.data?.status && aiAskData?.data?.message) {
-            let answerObj = {
-                'type': 'ai',
-                'icon': true,
-                'message': aiAskData?.data?.message?.answer?.trim(),
-                'id': aiAskData?.data?.message?.id,
-            };
-            setMessages(prev => [...prev, { ...answerObj }]);
+            setMessages(prev => {
+                const lastMessage = prev[prev.length - 1];
+
+                let answerObj = {
+                    type: 'ai',
+                    icon: lastMessage?.type === 'user',
+                    message: aiAskData?.data?.message?.answer?.trim(),
+                    id: aiAskData?.data?.message?.id,
+                };
+
+                return [...prev, answerObj];
+            });
             setIsLoading(false);
         }
     }, [aiAskData, isLoading]);
-
+    const onSelectMessage = (index) => {
+        let temp = [...selectionMessages];
+        if (temp?.find(e => e === index)) {
+            setSelectionMessages(temp?.filter(e => e !== index));
+        } else{
+            temp?.push(index);
+            setSelectionMessages(temp);
+        }
+    };
+    useEffect(() => {
+        console.log(selectionMessages);
+    }, [selectionMessages]);
     const renderMessage = ({ item, index }) => {
         return (
             <Fragment key={index}>
                 {
                     item?.type === 'user' ?
-                        <View style={styles.userContainer}>
-                            {
-                                item?.message &&
-                                <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
-                                    {item?.message && <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>{item?.message}</Text>}
-                                </View>
-                            }
-                            {item?.img ?
-                                (item?.img && item?.contentType === 'image') ?
-                                    <View style={styles.userMessageImage}>
-                                        <TouchableOpacity onPress={() => {
-                                            setSelectedImageUri(item?.img);
-                                            setIsImageViewerVisible(true);
-                                        }}>
-                                            {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
-                                        </TouchableOpacity>
-                                    </View> :
+                        <Pressable style={{
+                            backgroundColor: selectionMessages?.includes(index) ? 'rgba(255, 165, 82, .1)' : 'transparent',
+                            paddingHorizontal: selectionMessages?.includes(index) ? 30 : 0,
+                            paddingVertical: selectionMessages?.includes(index) ? 6 : 0,
+                            marginHorizontal: selectionMessages?.includes(index) ? -16 : 0
+                        }} onLongPress={()=>{onSelectMessage(index);}}>
+                            <View style={[styles.userContainer]}>
+                                {
+                                    item?.message &&
                                     <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
-                                        {item?.img && (
-                                            <View>
-                                                {/* <Image source={require('../../assets/icons/volume.png')} style={{width:12,height:12}} /> */}
-                                                <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>
-                                                    File: {item?.img?.split('/').pop()}
-                                                </Text>
-                                            </View>
-                                        )}
-                                    </View> : null
-                            }
-                        </View> :
+                                        {item?.message && <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>{item?.message}</Text>}
+                                    </View>
+                                }
+                                {item?.img ?
+                                    (item?.img && item?.contentType === 'image') ?
+                                        <View style={styles.userMessageImage}>
+                                            <TouchableOpacity onPress={() => {
+                                                setSelectedImageUri(item?.img);
+                                                setIsImageViewerVisible(true);
+                                            }}>
+                                                {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                            </TouchableOpacity>
+                                        </View> :
+                                        <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
+                                            {item?.img && (
+                                                <View>
+                                                    {/* <Image source={require('../../assets/icons/volume.png')} style={{width:12,height:12}} /> */}
+                                                    <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>
+                                                        File: {item?.img?.split('/').pop()}
+                                                    </Text>
+                                                </View>
+                                            )}
+                                        </View> : null
+                                }
+                            </View>
+                        </Pressable>
+                        :
                         <Fragment>
                             {
                                 item?.icon &&
@@ -197,71 +232,95 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                     <Text style={[styles?.aiIcoText, isDark && styles.aiIcoTextDark]}>Assistant</Text>
                                 </View>
                             }
-                            <View style={styles.aiContainer}>
-                                {
-                                    item?.message &&
-                                    <View style={[styles.aiMessage, isDark && styles.aiMessageDark]}>
-                                        {item?.message && <Markdown
-                                            style={{
-                                                body: [
-                                                    styles.messageText,
-                                                    isDark && styles.aiMessageTextDark,
-                                                ],
-                                                ...markdownStyles,
-                                            }}>{item?.message}</Markdown>}
-                                        {
-                                            index === messages?.length - 1 &&
-                                            <View style={styles?.feedbackContainer}>
-                                                <TouchableOpacity>
-                                                    <Image source={require('../../assets/icons/like.png')} style={styles?.feebbackIcon} />
-                                                </TouchableOpacity>
-                                                <View style={styles?.feedbackSeparator} />
-                                                <TouchableOpacity>
-                                                    <Image source={require('../../assets/icons/dislike.png')} style={styles?.feebbackIcon} />
-                                                </TouchableOpacity>
-                                                <View style={styles?.feedbackSeparator} />
-                                                <TouchableOpacity>
-                                                    <Image source={require('../../assets/icons/new-file.png')} style={styles?.feebbackIcon} />
-                                                </TouchableOpacity>
-                                            </View>
-                                        }
-                                    </View>
-                                }
-                                {
-                                    item?.img &&
-                                    <View style={styles.userMessageImage}>
-                                        {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
-                                    </View>
-                                }
-                            </View>
+                            <Pressable style={{
+                                backgroundColor: selectionMessages?.includes(index) ? 'rgba(255, 165, 82, .1)' : 'transparent',
+                                paddingHorizontal: selectionMessages?.includes(index) ? 30 : 0,
+                                paddingVertical: selectionMessages?.includes(index) ? 6 : 0,
+                                marginHorizontal: selectionMessages?.includes(index) ? -16 : 0
+                            }} onPress={()=>{onSelectMessage(index);}}>
+                                <View style={[styles.aiContainer, {
+                                    marginBottom: (index === messages?.length - 1 || item?.message !== 'Okay Sure! give me a moment to scan it') ? 28 : 0,
+                                }]}>
+                                    {
+                                        item?.message &&
+                                        <View style={[styles.aiMessage, isDark && styles.aiMessageDark]}>
+                                            {item?.message && <Markdown
+                                                style={{
+                                                    body: [
+                                                        styles.messageText,
+                                                        isDark && styles.aiMessageTextDark,
+                                                    ],
+                                                    ...markdownStyles,
+                                                }}>{item?.message}</Markdown>}
+                                            {
+                                                (index === messages?.length - 1 || item?.message !== 'Okay Sure! give me a moment to scan it') &&
+                                                <View style={styles?.feedbackContainer}>
+                                                    <TouchableOpacity>
+                                                        <Image source={require('../../assets/icons/like.png')} style={styles?.feebbackIcon} />
+                                                    </TouchableOpacity>
+                                                    <View style={styles?.feedbackSeparator} />
+                                                    <TouchableOpacity>
+                                                        <Image source={require('../../assets/icons/dislike.png')} style={styles?.feebbackIcon} />
+                                                    </TouchableOpacity>
+                                                    <View style={styles?.feedbackSeparator} />
+                                                    <TouchableOpacity>
+                                                        <Image source={require('../../assets/icons/new-file.png')} style={styles?.feebbackIcon} />
+                                                    </TouchableOpacity>
+                                                </View>
+                                            }
+                                        </View>
+                                    }
+                                    {
+                                        item?.img &&
+                                        <View style={styles.userMessageImage}>
+                                            {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                        </View>
+                                    }
+                                </View>
+                            </Pressable>
                         </Fragment>
                 }
-                {
-                    (isLoading && index === messages?.length - 1) ?
-                        <Fragment>
+                {(isLoading && index === messages?.length - 1) && (
+                    <Fragment>
+                        {/* Show Assistant icon only if last message is from user */}
+                        {messages?.[messages.length - 1]?.type === 'user' && (
                             <View style={styles?.aiIcoContainer}>
                                 <Image source={require('../../assets/icons/assistant.png')} />
                                 <Text style={[styles?.aiIcoText, isDark && styles.aiIcoTextDark]}>Assistant</Text>
                             </View>
-                            <View style={styles.aiContainer}>
-                                <View style={[styles.aiMessage, isDark && styles.aiMessageDark, { backgroundColor: 'transparent' }]}>
-                                    <LottieView
-                                        source={isDark ? require('../../assets/lottie/chat_loading.json') : require('../../assets/lottie/chat_loading_light.json')}
-                                        autoPlay
-                                        loop
-                                        duration={1000}
-                                        style={{
-                                            width: 10,
-                                            height: 10,
-                                            marginLeft: 16,
-                                            transform: [{ scale: 8 }],
-                                        }}
-                                    />
-                                </View>
+                        )}
+
+                        {/* Loader always shows while loading */}
+                        <View style={[styles.aiContainer, {
+                            paddingTop: 8,
+                        }]}>
+                            <View style={[
+                                styles.aiMessage,
+                                isDark && styles.aiMessageDark,
+                                { backgroundColor: 'transparent' },
+                            ]}>
+                                <LottieView
+                                    source={
+                                        isDark
+                                            ? require('../../assets/lottie/chat_loading.json')
+                                            : require('../../assets/lottie/chat_loading_light.json')
+                                    }
+                                    autoPlay
+                                    loop
+                                    duration={1000}
+                                    style={{
+                                        width: 10,
+                                        height: 10,
+                                        marginLeft: 16,
+                                        transform: [{ scale: 8 }],
+                                    }}
+                                />
                             </View>
-                        </Fragment>
-                        : null
-                }
+                        </View>
+                    </Fragment>
+                )}
+
+
             </Fragment>
         );
     };
@@ -273,7 +332,6 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
         }
         return '';
     };
-
     const openGallery = () => {
         ImageCropPicker.openPicker({
             mediaType: 'photo',
@@ -285,32 +343,67 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
             })
             .catch(error => {
                 if (error.code !== 'E_PICKER_CANCELLED') {
-                    console.error('Gallery access error:', error);
+                    // console.error('Gallery access error:', error);
                 }
             });
     };
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
-            <View style={styles.headerContainer}>
-                <BackButton
-                    onPress={() => {
-                        const didHandle = handleCustomBackNavigation();
-                        if (!didHandle) {
-                            navigation.goBack(); // optional fallback
-                        }
-                    }}
-                />
-                <View style={[styles.langAndCoinContainer]}>
-                    <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
+            {isSaving ?
+                <View>
+                    <View style={saveChatStyles.headerContainer}>
+                        <Text style={[saveChatStyles?.saveChatText, isDark && saveChatStyles?.saveChatTextDark]}>Save Chat</Text>
+                        <TouchableOpacity onPress={() => {
+                            setIsSaving(false);
+                        }}>
+                            <Image
+                                style={saveChatStyles.closeImage}
+                                source={
+                                    isDark
+                                        ? require('../../assets/icons/close_dark.png')
+                                        : require('../../assets/icons/close.png')
+                                }
+                            />
+                        </TouchableOpacity>
+                    </View>
+                    <View style={saveChatStyles?.selectionContainer}>
+                        <TouchableOpacity style={[saveChatStyles?.selectionBox, isDark && saveChatStyles?.selectionBoxDark]}>
+                            <Image
+                                style={saveChatStyles?.selectionIcon}
+                                source={
+                                    require('../../assets/icons/check.png')
+                                }
+                            />
+                        </TouchableOpacity>
+                        <Text style={[saveChatStyles?.selectionText, isDark && saveChatStyles?.selectionTextDark]}>Select All</Text>
+                    </View>
+                </View>
+                :
+                <View style={styles.headerContainer}>
+                    <BackButton
+                        onPress={() => {
+                            const didHandle = handleCustomBackNavigation();
+                            if (!didHandle) {
+                                navigation.goBack(); // optional fallback
+                            }
+                        }}
+                    />
+                    <View style={[styles.langAndCoinContainer]}>
+                        <TouchableOpacity onPress={() => {
+                            setIsSaving(true);
+                        }} style={[styles?.saveButton]}>
+                            <Text style={[styles.saveText, isDark && styles?.saveTextDark]}>Save</Text>
+                        </TouchableOpacity>
+                        {/* <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
                         <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
                         <Image source={require('../../assets/icons/bottom_arrow.png')} />
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
-                        <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
-                        <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
+                    </TouchableOpacity> */}
+                        <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
+                            <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
+                            <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>}
             <View style={styles.flexFullAndBetween}>
                 <View style={styles.flexFullAndBetween}>
                     <FlatList
@@ -343,21 +436,30 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                 <TextInput
                                     style={[styles?.inputBox, isDark && styles?.inputBoxDark]}
                                     placeholder="Ask me anything....."
-                                    placeholderTextColor={'#595963'}
+                                    placeholderTextColor={isDark ? '#F2F2F2' : 'rgba(37, 37, 56, 0.5)'}
                                     onFocus={() => setIsFocus(true)}
                                     onBlur={() => setIsFocus(false)}
                                     returnKeyType="send"
+                                    multiline
                                     value={inputMsg}
                                     onChangeText={(v) => setInputMsg(v)}
                                     onSubmitEditing={onAsk}
                                 />
                                 <View style={styles?.inputButtonContainer}>
                                     <TouchableOpacity onPress={openGallery}>
-                                        <Image
-                                            source={require('../../assets/icons/galary.png')}
-                                            style={styles.inputButtonIcon}
-                                            resizeMode="contain"
-                                        />
+                                        {
+                                            isDark ?
+                                                <Image
+                                                    source={require('../../assets/icons/galary_dark.png')}
+                                                    style={styles.inputButtonIcon}
+                                                    resizeMode="contain"
+                                                /> :
+                                                <Image
+                                                    source={require('../../assets/icons/galary.png')}
+                                                    style={styles.inputButtonIcon}
+                                                    resizeMode="contain"
+                                                />
+                                        }
                                     </TouchableOpacity>
 
                                     {isFocus && inputMsg?.length > 0 ? (
@@ -370,11 +472,19 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                                         </TouchableOpacity>
                                     ) : (
                                         <TouchableOpacity>
-                                            <Image
-                                                source={require('../../assets/icons/calculator.png')}
-                                                style={styles.inputButtonIcon}
-                                                resizeMode="contain"
-                                            />
+                                            {
+                                                isDark ?
+                                                    <Image
+                                                        source={require('../../assets/icons/calculator_dark.png')}
+                                                        style={styles.inputButtonIcon}
+                                                        resizeMode="contain"
+                                                    /> :
+                                                    <Image
+                                                        source={require('../../assets/icons/calculator.png')}
+                                                        style={styles.inputButtonIcon}
+                                                        resizeMode="contain"
+                                                    />
+                                            }
                                         </TouchableOpacity>
                                     )}
                                 </View>
@@ -382,39 +492,6 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
                         </View>
                     </View>
                 </View>
-            </View>
-            <View style={[styles?.bottomBarContainer, isDark && styles.bottomBarContainerDark]}>
-                {
-                    DATA?.map((elem, index) => {
-                        return (
-                            <TouchableOpacity
-                                key={index}
-                                style={{
-                                    width: width / DATA?.length,
-                                    height: 80,
-                                    justifyContent: 'center',
-                                    alignItems: 'center',
-                                    gap: 8,
-                                }}
-                            >
-                                <View style={{ width: 25, height: 25 }}>
-                                    <Image
-                                        source={elem?.img}
-                                        style={{
-                                            width: '100%',
-                                            height: '100%',
-                                            resizeMode: 'contain',
-                                            transform: [{ scale: isSelected === index ? 1.2 : 1 }],
-                                        }}
-                                    />
-                                </View>
-                                <Text style={{ fontFamily: 'Lexend', fontSize: 12, color: '#595963' }}>
-                                    {elem?.text}
-                                </Text>
-                            </TouchableOpacity>
-                        );
-                    })
-                }
             </View>
             <ImageView
                 images={[{ uri: selectedImageUri }]}
@@ -425,29 +502,6 @@ export const Chat = ({ navigation, setIsLoggedIn, route }) => {
         </MainWrapper>
     );
 };
-
-const DATA = [
-    {
-        'img': require('../../assets/icons/library.png'),
-        'text': 'Library',
-    },
-    {
-        'img': require('../../assets/icons/tools.png'),
-        'text': 'Tools',
-    },
-    {
-        'img': require('../../assets/icons/scan_icon_inactive.png'),
-        'text': 'Scan & Solve',
-    },
-    {
-        'img': require('../../assets/icons/tutor.png'),
-        'text': 'Tutors',
-    },
-    {
-        'img': require('../../assets/icons/profile.png'),
-        'text': 'Profile',
-    },
-];
 
 const styles = StyleSheet.create({
     main: {
@@ -478,16 +532,34 @@ const styles = StyleSheet.create({
         transform: [{ rotate: '180deg' }],
     },
     langAndCoinContainer: {
-        flexDirection: 'row', justifyContent: 'flex-end', gap: 16,
+        flexDirection: 'row',
+        justifyContent: 'flex-end',
+        gap: 16,
+        alignItems: 'center',
     },
     langButton: {
         borderWidth: 1, borderColor: 'rgba(165, 165, 165, 0.25)', height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 17.48, width: 45, justifyContent: 'center',
     },
     langText: {
-        color: '#252538', fontFamily: 'Lexend', fontSize: 12,
+        color: '#252538', fontFamily: 'Lexend-Light', fontSize: 12,
     },
     langTextDark: {
         color: '#F2F2F2',
+    },
+    saveButton: {
+        height: '100%',
+        borderRadius: 17.48,
+    },
+    saveText: {
+        fontFamily: 'Lexend-Medium',
+        fontWeight: '500',
+        fontSize: 15,
+        lineHeight: 29.43,
+        textAlign: 'center',
+        color: '#FF7F23',
+    },
+    saveTextDark: {
+        color: '#FF9446',
     },
     coinButton: {
         borderWidth: 1, borderColor: 'rgba(165, 165, 165, 0.25)', height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 17.48, width: 68, justifyContent: 'center',
@@ -553,8 +625,8 @@ const styles = StyleSheet.create({
         color: '#F2F2F2',
     },
     inputMain: {
-        paddingVertical: 24,
-        paddingHorizontal: 16,
+        marginBottom: 78,
+        padding: 20,
     },
     inputMainDark: {
         backgroundColor: '#2F2F3F',
@@ -579,7 +651,7 @@ const styles = StyleSheet.create({
         color: '#000',
     },
     inputBoxDark: {
-        color: '#f2f2f2',
+        color: '#fff',
     },
     inputButtonContainer: {
         flexDirection: 'row',
@@ -644,9 +716,9 @@ const styles = StyleSheet.create({
     messageText: {
         fontFamily: 'Lexend-Light',
         fontSize: 14,
-        lineHeight: 18,
         fontWeight: '300',
         color: '#292929',
+        // backgroundColor:'red',
     },
     userMessageImage: {
         width: '70%',
@@ -667,8 +739,8 @@ const styles = StyleSheet.create({
         borderTopRightRadius: 17.48,
         borderBottomLeftRadius: 17.48,
         borderBottomRightRadius: 17.48,
-        maxWidth: '70%',
-        padding: 12,
+        maxWidth: '90%',
+        paddingHorizontal: 12,
         position: 'relative',
         marginBottom: 12,
     },
@@ -754,103 +826,171 @@ const styles = StyleSheet.create({
     },
 });
 
-const markdownStyles = {
-  heading1: {
-    fontSize: 28,
-    fontFamily:'Lexend-Bold',
-    marginBottom: 12,
-    color: '#222',
-  },
-  heading2: {
-    fontSize: 24,
-    fontFamily:'Lexend-Bold',
-    marginBottom: 10,
-    color: '#333',
-  },
-  heading3: {
-    fontSize: 20,
-    fontFamily:'Lexend-SemiBold',
-    marginBottom: 8,
-    color: '#444',
-  },
-  text: {
-    fontSize: 14,
-    fontFamily:'Lexend-Light',
-    color: '#000',
-    lineHeight: 20,
-  },
-  strong: {
-    fontFamily:'Lexend-SemiBold',
-  },
-  em: {
-    fontStyle: 'italic',
-  },
-  blockquote: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#f0f0f0',
-    borderLeftWidth: 4,
-    borderLeftColor: '#ccc',
-    marginVertical: 8,
-  },
-  code_inline: {
-    backgroundColor: '#eee',
-    padding: 4,
-    borderRadius: 4,
-    fontFamily: 'monospace',
-  },
-  link: {
-    color: '#007AFF',
-  },
-  list_item: {
-    fontFamily:'Lexend-Light',
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-  },
-  hr: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#ccc',
-    marginBottom: 12,
-  },
-  heading4: {
-    fontFamily: 'Lexend-Medium',
-    fontSize: 18,
-    marginBottom: 12,
-  },
-  heading5: {
-    fontFamily: 'Lexend-Medium',
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  heading6: {
-    fontFamily: 'Lexend-Medium',
-    fontSize: 14,
-    marginBottom: 12,
-  },
-  code_block: {
-    fontFamily: 'monospace',
-    backgroundColor: '#eee',
-    padding: 8,
-    borderRadius: 4,
-  },
-  fence: {
-    fontFamily: 'Lexend-Medium',
-    backgroundColor: '#eee',
-    padding: 8,
-    borderRadius: 4,
-  },
-  bullet_list: {
-    fontFamily: 'Lexend-Regular',
-  },
-  ordered_list: {
-    fontFamily: 'Lexend-Regular',
-  },
-  th: {
-    fontFamily: 'Lexend-Bold',
-    padding: 8,
-  },
-  td: {
-    fontFamily: 'Lexend-Regular',
-    padding: 8,
-  },
+export const chatStyles = styles;
+
+export const markdownStyles = {
+    heading1: {
+        fontSize: 28,
+        fontFamily: 'Lexend-Bold',
+        marginBottom: 12,
+        color: '#222',
+    },
+    heading2: {
+        fontSize: 24,
+        fontFamily: 'Lexend-Bold',
+        marginBottom: 10,
+        color: '#333',
+    },
+    heading3: {
+        fontSize: 20,
+        fontFamily: 'Lexend-SemiBold',
+        marginBottom: 8,
+        color: '#444',
+    },
+    text: {
+        fontSize: 14,
+        fontFamily: 'Lexend-Light',
+        color: '#000',
+        lineHeight: 20,
+    },
+    strong: {
+        fontFamily: 'Lexend-Medium',
+    },
+    em: {
+        fontStyle: 'italic',
+        fontFamily: 'Lexend-Light',
+    },
+    blockquote: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        backgroundColor: '#f0f0f0',
+        borderLeftWidth: 4,
+        borderLeftColor: '#ccc',
+        marginVertical: 8,
+        fontFamily: 'Lexend-Light',
+    },
+    code_inline: {
+        backgroundColor: '#eee',
+        padding: 4,
+        borderRadius: 4,
+        fontFamily: 'Lexend-Light',
+    },
+    link: {
+        color: '#007AFF',
+        fontFamily: 'Lexend-Light',
+    },
+    list_item: {
+        fontFamily: 'Lexend-Light',
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        // padding:0,
+    },
+    hr: {
+        borderBottomWidth: 1,
+        borderBottomColor: '#ccc',
+        marginBottom: 12,
+        fontFamily: 'Lexend-Light',
+    },
+    heading4: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 18,
+        marginBottom: 12,
+    },
+    heading5: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 16,
+        marginBottom: 12,
+    },
+    heading6: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 14,
+        marginBottom: 12,
+    },
+    code_block: {
+        fontFamily: 'Lexend-Light',
+        backgroundColor: '#eee',
+        padding: 8,
+        borderRadius: 4,
+    },
+    fence: {
+        fontFamily: 'Lexend-Light',
+        backgroundColor: '#eee',
+        padding: 8,
+        borderRadius: 4,
+    },
+    bullet_list: {
+        fontFamily: 'Lexend-Light',
+    },
+    ordered_list: {
+        fontFamily: 'Lexend-Light',
+    },
+    th: {
+        fontFamily: 'Lexend-Bold',
+        padding: 8,
+    },
+    td: {
+        fontFamily: 'Lexend-Light',
+        padding: 8,
+    },
 };
+
+const saveChatStyles = StyleSheet.create({
+    main: {
+        justifyContent: 'flex-start',
+        paddingHorizontal: 0,
+        paddingVertical: 0,
+    },
+    headerContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: 16,
+    },
+    saveChatText: {
+        fontFamily: 'Lexend-Medium',
+        fontWeight: '500',
+        fontSize: 20,
+        lineHeight: 29.43,
+        color: '#252538',
+    },
+    saveChatTextDark: {
+        color: '#FFFFFF',
+    },
+    closeImage: {
+        height: 41,
+        width: 41,
+    },
+    selectionContainer: {
+        paddingHorizontal: 16,
+        paddingBottom: 16,
+        flexDirection: 'row',
+        gap: 16,
+        alignItems: 'center',
+    },
+    selectionBox: {
+        height: 20,
+        width: 20,
+        borderRadius: 3,
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#FF7F23',
+    },
+    selectionBoxDark: {
+        backgroundColor: '#FF9446',
+    },
+    selectionIcon: {
+        // height: 10.2,
+        // width: 7.29,
+    },
+    selectionText: {
+        fontFamily: 'Lexend-Regular',
+        fontWeight: '400',
+        fontSize: 14,
+        lineHeight: 14,
+        color: '#000000',
+    },
+    selectionTextDark: {
+        color: '#FFFFFF',
+    },
+});

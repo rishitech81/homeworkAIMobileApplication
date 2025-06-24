@@ -1,16 +1,17 @@
-import { StyleSheet, View } from 'react-native';
+import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const MainWrapper = ({ children, isDark = false, style }) => {
     return (
         <SafeAreaView style={styles.container}>
             <View style={[styles.main, isDark ? styles.mainDark : styles.mainLight, { ...style }]}>{children}</View>
+            <StatusBar backgroundColor={isDark ? '#181826' : '#fff'} barStyle={isDark ? 'light-content' : 'dark-content'} />
         </SafeAreaView>
     );
 };
 const styles = StyleSheet.create({
-    container:{
-        flex:1,
+    container: {
+        flex: 1,
     },
     main: {
         paddingVertical: 12,

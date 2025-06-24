@@ -1,36 +1,21 @@
-import { Dimensions, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, useColorScheme, View, ScrollView } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
 import { Fragment, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
 import { authSelector } from '../../redux/selector/authSelector';
-import ImageCropPicker from 'react-native-image-crop-picker';
-import { keepLocalCopy, pick } from '@react-native-documents/picker';
+import { pick } from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
+import { themeSelector } from '../../redux/selector/theme/themeSelector';
 
 const { width } = Dimensions.get('window');
 
 export const Tools = ({ navigation, setIsLoggedIn }) => {
-    const [isSelected, setIsSelected] = useState('');
-    const theme = useColorScheme();
-    const isDark = theme === 'dark';
+    const [isSelected] = useState('');
+    const themeMode = useSelector(themeSelector);
+    const isDark = themeMode === 'dark';
     const authData = useSelector(authSelector);
-    const [imageUri, setImageUri] = useState('');
     const [isShowMore, setShowMore] = useState(false);
-
-    const handleLogout = async () => {
-        try {
-            await AsyncStorage.removeItem('refreshToken');
-            setIsLoggedIn(false);
-            GoogleSignin?.signOut();
-            navigation?.navigate('intro');
-        } catch (error) {
-            console.log('Logout failed:');
-        }
-    };
-
     useEffect(() => {
         if (authData?.data?.data?.accessToken) {
             axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
@@ -83,7 +68,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
 
                 const exists = await RNFS.exists(pathWithoutPrefix);
                 if (!exists) {
-                    console.error('Copied file not found at:', pathWithoutPrefix);
+                    //console.error('Copied file not found at:', pathWithoutPrefix);
                     return;
                 }
 
@@ -147,12 +132,10 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             openGallery('image', 'Image to Text');
                         }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
                             <View style={styles.toolCardContent}>
-                                <View style={[styles.toolIconContainer, styles.orangeIcon]}>
-                                    <Image
-                                        source={require('../../assets/icons/img_to_text.png')}
-                                        style={styles.toolIcon}
-                                    />
-                                </View>
+                                <Image
+                                    source={require('../../assets/icons/img_to_text.png')}
+                                    style={styles.toolIcon}
+                                />
                                 <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Image to Text</Text>
                             </View>
                             <Image
@@ -164,12 +147,16 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             openGallery('audio', 'Audio to Text');
                         }} style={[styles.toolCard, isDark && styles.toolCardDark]}>
                             <View style={styles.toolCardContent}>
-                                <View style={[styles.toolIconContainer, styles.yellowIcon]}>
+                                {/* <View style={[styles.toolIconContainer, styles.yellowIcon]}>
                                     <Image
                                         source={require('../../assets/icons/audio_to_text.png')}
                                         style={styles.toolIcon}
                                     />
-                                </View>
+                                </View> */}
+                                <Image
+                                    source={require('../../assets/icons/audio_to_text.png')}
+                                    style={styles.toolIcon}
+                                />
                                 <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Audio to Text</Text>
                             </View>
                             <Image
@@ -194,7 +181,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.proBadge}>
+                            <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -212,7 +199,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.proBadge}>
+                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -232,7 +219,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.proBadge}>
+                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -248,7 +235,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.proBadge}>
+                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -268,7 +255,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.proBadge}>
+                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -284,7 +271,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={styles.proBadge}>
+                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -305,7 +292,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                             style={styles.gridIcon}
                                         />
                                     </View>
-                                    <View style={styles.proBadge}>
+                                    <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View>
                                 </View>
@@ -358,7 +345,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                             style={styles.gridIcon}
                                         />
                                     </View>
-                                    <View style={styles.proBadge}>
+                                    <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View>
                                 </View>
@@ -369,7 +356,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                 }
 
                 <View style={styles.showMoreContainer}>
-                    <TouchableOpacity onPress={() => { setShowMore(!isShowMore) }} style={styles.showMoreButton}>
+                    <TouchableOpacity onPress={() => { setShowMore(!isShowMore); }} style={styles.showMoreButton}>
                         <Text style={styles.showMoreText}>Show {isShowMore ? 'less' : 'more'}</Text>
                         <Image
                             source={require('../../assets/icons/colored_chevron_bottom.png')}
@@ -403,7 +390,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                                             }} key={subIndex} style={[styles.chipItem, isDark && styles.chipItemDark]}>
                                                             <Text style={[styles.chipText, isDark && styles.chipTextDark]}>{subItem?.label}</Text>
                                                             {subItem?.subscription && (
-                                                                <View style={styles.proBadge}>
+                                                                <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                                                     <Text style={styles.proBadgeText}>PRO</Text>
                                                                 </View>
                                                             )}
@@ -608,16 +595,19 @@ const styles = StyleSheet.create({
         top: 0,
         left: 0,
         width: '100%',
-        marginLeft: 12,
-        marginTop: 6,
+        marginLeft: 16,
+        marginTop: 12,
     },
     cardTitle: {
         fontSize: 24,
         fontWeight: '600',
+        fontFamily: 'Lexend-SemiBold',
         color: '#FFFFFF',
+        lineHeight: 29.43,
     },
     cardSubtitle: {
         fontSize: 14,
+        fontFamily: 'Lexend-Medium',
         fontWeight: '500',
         color: '#FFFFFF',
     },
@@ -629,7 +619,7 @@ const styles = StyleSheet.create({
     },
     toolCard: {
         width: '100%',
-        height: '46%',
+        height: 46,
         borderWidth: 1,
         borderColor: 'rgba(165, 165, 165, 0.25)',
         borderRadius: 16,
@@ -644,7 +634,7 @@ const styles = StyleSheet.create({
     toolCardContent: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
+        gap: 6,
     },
     toolIconContainer: {
         height: '100%',
@@ -663,20 +653,21 @@ const styles = StyleSheet.create({
         backgroundColor: '#4793FF',
     },
     toolIcon: {
-        height: 18,
-        width: 18,
+        height: 32,
+        width: 32,
     },
     toolText: {
         color: '#252538',
         fontSize: 14,
-        fontWeight: '500',
+        fontFamily: 'Lexend-Regular',
+        fontWeight: '400',
     },
     toolTextDark: {
         color: '#FFFFFF',
     },
     chevronIcon: {
-        height: 16,
-        width: 16,
+        height: 15,
+        width: 15,
     },
 
     // Grid Items
@@ -730,11 +721,14 @@ const styles = StyleSheet.create({
     },
     proBadge: {
         width: 27,
-        height: 16,
-        backgroundColor: 'rgba(255, 127, 35, 0.25)',
+        height: 15,
+        backgroundColor: '#FFF6E7',
         borderRadius: 100,
         justifyContent: 'center',
         alignItems: 'center',
+    },
+    proBadgeDark: {
+        backgroundColor: 'rgba(255, 127, 35, 0.25)',
     },
     proBadgeText: {
         fontSize: 8,

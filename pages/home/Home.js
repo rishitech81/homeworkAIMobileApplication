@@ -1,36 +1,18 @@
-import { Dimensions, Image, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, useColorScheme, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { Image, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useEffect, useState } from 'react';
-import IonIcon from 'react-native-vector-icons/FontAwesome';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { authSelector } from '../../redux/selector/authSelector';
-import { authActions } from '../../redux/slice/auth/authSlice';
 import ImageCropPicker from 'react-native-image-crop-picker';
-
-const { width } = Dimensions.get('window');
+import { themeSelector } from '../../redux/selector/theme/themeSelector';
 
 export const Home = ({ navigation }) => {
-  const [isSelected, setIsSelected] = useState('');
-  const theme = useColorScheme();
-  const isDark = theme === 'dark';
+  const themeMode = useSelector(themeSelector);
+  const isDark = themeMode === 'dark';
   const [isFocus, setIsFocus] = useState(false);
   const authData = useSelector(authSelector);
   const [value, setValue] = useState('');
-  const dispatch = useDispatch();
-
-  const handleLogout = async () => {
-    try {
-      await AsyncStorage.removeItem('refreshToken');
-      GoogleSignin?.signOut();
-      dispatch(authActions.reset());
-    } catch (error) {
-      console.log('Logout failed:', error);
-    }
-  };
-
   useEffect(() => {
     if (authData?.data?.data?.accessToken) {
       axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
@@ -54,11 +36,11 @@ export const Home = ({ navigation }) => {
     })
       .then(image => {
         const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-        navigation?.navigate('chats', { 'initialMessage': 'Solve this problem for me', 'initialImage': imagePath,contentType: 'image' });
+        navigation?.navigate('chats', { 'initialMessage': 'Solve this problem for me', 'initialImage': imagePath, contentType: 'image' });
       })
       .catch(error => {
         if (error.code !== 'E_PICKER_CANCELLED') {
-          console.error('Gallery access error:', error);
+          //console.error('Gallery access error:', error);
         }
       });
   };
@@ -68,9 +50,9 @@ export const Home = ({ navigation }) => {
       <View style={styles?.flexFullAndBetween}>
         <ScrollView contentContainerStyle={styles?.scrollViewContainer} keyboardShouldPersistTaps="handled">
           <View style={styles.headerContainer}>
-            <TouchableOpacity onPress={handleLogout} style={[styles.logOutButton, isDark && styles.logOutButtonDark]}>
+            {/* <TouchableOpacity onPress={handleLogout} style={[styles.logOutButton, isDark && styles.logOutButtonDark]}>
               <IonIcon name="sign-out" color={'#fff'} size={18} style={styles.logOutIcon} />
-            </TouchableOpacity>
+            </TouchableOpacity> */}
             <View style={styles.langAndCoinContainer}>
               <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
                 <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
@@ -88,13 +70,13 @@ export const Home = ({ navigation }) => {
               <Text style={[styles.helpText, isDark && styles.langTextDark]}>How may I Help You today?</Text>
             </View>
             <View style={styles.scanMain}>
-              <TouchableOpacity onPress={() => navigation.navigate('scanTask')} style={styles.scanContainer}>
+              <TouchableOpacity onPress={() => navigation.navigate('scanTask')} style={[styles.scanContainer, isDark && styles?.scanContainerDark]}>
                 <Image source={require('../../assets/icons/scan.png')} style={styles.scanImg} resizeMode="contain" />
               </TouchableOpacity>
             </View>
             <Text style={[styles.scanHereText, isDark && styles.textWhite]}>Scan Here</Text>
 
-            <Text style={[styles.orText, isDark && styles.textWhite]}>Or</Text>
+            <Text style={[styles.orText, isDark && styles.textWhite]}>or</Text>
             <View style={styles.subjectContainer}>
               {['Chemistry', 'Physics', 'Accounting', 'Programming'].map((elem, index) => (
                 <TouchableOpacity
@@ -113,11 +95,12 @@ export const Home = ({ navigation }) => {
             <TextInput
               style={[styles.inputBox, isDark && styles.inputBoxDark]}
               placeholder="Ask me anything....."
-              placeholderTextColor={'#595963'}
+              placeholderTextColor={isDark ? '#919198' : 'rgba(37, 37, 56, 0.5)'}
               onFocus={() => setIsFocus(true)}
               onBlur={() => setIsFocus(false)}
               returnKeyType="send"
               value={value}
+              multiline
               onChangeText={(v) => setValue(v)}
               onSubmitEditing={() => {
                 if (value.trim()) {
@@ -132,11 +115,19 @@ export const Home = ({ navigation }) => {
             />
             <View style={styles.inputButtonContainer}>
               <TouchableOpacity onPress={openGallery}>
-                <Image
-                  source={require('../../assets/icons/galary.png')}
-                  style={styles.inputButtonIcon}
-                  resizeMode="contain"
-                />
+                {
+                  isDark ?
+                    <Image
+                      source={require('../../assets/icons/galary_dark.png')}
+                      style={styles.inputButtonIcon}
+                      resizeMode="contain"
+                    /> :
+                    <Image
+                      source={require('../../assets/icons/galary.png')}
+                      style={styles.inputButtonIcon}
+                      resizeMode="contain"
+                    />
+                }
               </TouchableOpacity>
 
               {isFocus && value?.length > 0 ? (
@@ -159,11 +150,19 @@ export const Home = ({ navigation }) => {
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity>
-                  <Image
-                    source={require('../../assets/icons/calculator.png')}
-                    style={styles.inputButtonIcon}
-                    resizeMode="contain"
-                  />
+                  {
+                    isDark ?
+                      <Image
+                        source={require('../../assets/icons/calculator_dark.png')}
+                        style={styles.inputButtonIcon}
+                        resizeMode="contain"
+                      /> :
+                      <Image
+                        source={require('../../assets/icons/calculator.png')}
+                        style={styles.inputButtonIcon}
+                        resizeMode="contain"
+                      />
+                  }
                 </TouchableOpacity>
               )}
             </View>
@@ -171,67 +170,9 @@ export const Home = ({ navigation }) => {
 
         </View>
       </View>
-
-      <View style={[styles.bottomBarContainer, isDark && styles.bottomBarContainerDark]}>
-        {DATA.map((elem, index) => (
-          <TouchableOpacity
-            key={index}
-            style={{
-              width: width / DATA.length,
-              height: 80,
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: 8,
-            }}
-            onPress={() => handleNavigation(elem?.screen)}
-          >
-            <View style={{ width: 25, height: 25 }}>
-              <Image
-                source={elem?.img}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  resizeMode: 'contain',
-                  transform: [{ scale: isSelected === index ? 1.2 : 1 }],
-                }}
-              />
-            </View>
-            <Text style={{ fontFamily: 'Lexend', fontSize: 12, color: '#595963' }}>{elem?.text}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
     </MainWrapper>
   );
 };
-
-
-const DATA = [
-  {
-    'img': require('../../assets/icons/library.png'),
-    'text': 'Library',
-    'screen': 'root',
-  },
-  {
-    'img': require('../../assets/icons/tools.png'),
-    'text': 'Tools',
-    'screen': 'tools',
-  },
-  {
-    'img': require('../../assets/icons/scan_icon_inactive.png'),
-    'text': 'Scan & Solve',
-    'screen': 'root',
-  },
-  {
-    'img': require('../../assets/icons/tutor.png'),
-    'text': 'Tutors',
-    'screen': 'root',
-  },
-  {
-    'img': require('../../assets/icons/profile.png'),
-    'text': 'Profile',
-    'screen': 'profile',
-  },
-];
 const styles = StyleSheet.create({
   scrollViewContainer: {
     flexGrow: 1,
@@ -247,13 +188,9 @@ const styles = StyleSheet.create({
   },
   headerContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     padding: 16,
-  },
-  flexFullAndBetween: {
-    flex: 1,
-    justifyContent: 'space-between',
   },
   logOutButton: {
     borderWidth: 1, borderColor: 'rgba(165, 165, 165, 0.25)', height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 6, backgroundColor: '#FF7F23', paddingHorizontal: 12, justifyContent: 'center',
@@ -271,7 +208,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(165, 165, 165, 0.25)', height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 17.48, width: 45, justifyContent: 'center',
   },
   langText: {
-    color: '#252538', fontFamily: 'Lexend', fontSize: 12,
+    color: '#252538', fontFamily: 'Lexend-Light', fontSize: 12,
   },
   langTextDark: {
     color: '#F2F2F2',
@@ -297,51 +234,54 @@ const styles = StyleSheet.create({
   scanContainer: {
     backgroundColor: '#FF7F23', height: 93, width: 93, borderRadius: '100%', justifyContent: 'center', alignItems: 'center',
   },
+  scanContainerDark: {
+    backgroundColor: '#FF9446',
+  },
   scanImg: {
     height: 50, width: 50,
   },
   scanHereText: {
-    fontFamily: 'Lexend-Medium', fontSize: 15, color: '#252538', textAlign: 'center', marginVertical: 16,
+    fontFamily: 'Lexend-Medium', fontSize: 15, color: '#252538', textAlign: 'center', marginTop: 16,
   },
   textWhite: {
     color: '#FFFFFF',
   },
   orText: {
-    fontFamily: 'Montserrat-Regular', fontSize: 14, color: '#595963', textAlign: 'center', marginTop: 8, marginBottom: 16,
+    fontFamily: 'Montserrat-Regular', fontSize: 14, color: '#595963', textAlign: 'center', marginTop: 12, marginBottom: 24,
   },
   subjectContainer: {
-    flexDirection: 'row', justifyContent: 'center', gap: 10, flexWrap: 'wrap',
+    flexDirection: 'row', justifyContent: 'center', gap: 12, flexWrap: 'wrap',
     marginBottom: 16,
   },
   subjectChip: {
-    shadowColor: '#000',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
-    elevation: 2,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    shadowColor: '#ccc',
+    elevation: 8,
+    backgroundColor: '#fff',
     paddingVertical: 8,
     paddingHorizontal: 17,
     borderRadius: 17.48,
     borderWidth: 1,
-    borderColor: 'rgba(165, 165, 165, 0.25)',
+    borderColor: '#fff',
   },
   subjectChipDark: {
-    backgroundColor: 'rgba(245, 245, 245, 0.1)',
-    borderWidth: 1,
+    shadowColor: '#b3b3b3',
+    elevation: 6,
+    backgroundColor: '#2F2F3F',
     borderColor: 'rgba(165, 165, 165, 0.25)',
+    borderWidth: 1,
   },
   subjectChipText: {
     fontFamily: 'Lexend-Light',
-    fontSize: 14,
-    color: 'rgba(41, 41, 41, 1)',
+    fontSize: 13.5,
+    color: '#292929',
+    lineHeight: 18,
   },
   subjectChipTextDark: {
     color: '#F2F2F2',
   },
   inputMain: {
-    paddingVertical: 24,
-    paddingHorizontal: 16,
+    marginBottom:78,
+    padding:20,
   },
   inputMainDark: {
     backgroundColor: '#2F2F3F',

@@ -3,6 +3,8 @@ import {
     View, Text, TouchableOpacity, StyleSheet, Image,
     Platform, ActivityIndicator, Dimensions,
     ScrollView,
+    UIManager,
+    findNodeHandle,
 } from 'react-native';
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
@@ -27,9 +29,29 @@ export default function ScanTaskScreen({ navigation, route }) {
     const [isProcessing, setIsProcessing] = useState(false);
     const [flashMode, setFlashMode] = useState('off');
     const [selectedSubject, setSelectedSubject] = useState('');
+    const scrollViewRef = useRef(null);
+    const chipRefs = useRef([]);
+
+    const subjects = ['Chemistry', 'Physics', 'Accounting', 'Programming'];
+
+    const scrollToSubject = (index) => {
+        chipRefs.current[index]?.measure((x, y, width, height, pageX, pageY) => {
+            scrollViewRef.current?.scrollTo({
+                x: pageX - 100,
+                animated: true,
+            });
+        });
+    };
     useEffect(() => {
         if (previousData?.initialSelectedSubject) {
-            setSelectedSubject(previousData?.initialSelectedSubject);
+            const subject = previousData.initialSelectedSubject;
+            setSelectedSubject(subject);
+            setTimeout(() => {
+                const index = subjects.findIndex((s) => s === subject);
+                if (index !== -1) {
+                    scrollToSubject(index);
+                }
+            }, 50);
         }
     }, [previousData?.initialSelectedSubject]);
 
@@ -52,10 +74,10 @@ export default function ScanTaskScreen({ navigation, route }) {
             const croppedImage = await cropWithImageEditor(photo.path);
 
             if (croppedImage) {
-                navigation.navigate('scannedTask', { image: croppedImage, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '' });
+                navigation.navigate('scannedTask', { image: croppedImage, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '', subject: selectedSubject });
             }
         } catch (error) {
-            console.error('Error taking photo:', error);
+            //console.error('Error taking photo:', error);
         } finally {
             setIsProcessing(false);
         }
@@ -143,11 +165,11 @@ export default function ScanTaskScreen({ navigation, route }) {
             })
                 .then(image => {
                     const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-                    navigation.navigate('scannedTask', { image: { uri: imagePath }, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '' });
+                    navigation.navigate('scannedTask', { image: { uri: imagePath }, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '', subject: selectedSubject });
                 })
                 .catch(error => {
                     if (error.code !== 'E_PICKER_CANCELLED') {
-                        console.error('Gallery access error:', error);
+                        //console.error('Gallery access error:', error);
                     }
                 });
         }
@@ -213,7 +235,7 @@ export default function ScanTaskScreen({ navigation, route }) {
 
             {/* Header */}
             <View style={styles.positionAbsoluteTop}>
-                <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                     <BackButton />
                     <Text style={styles.headerText}>Scan The Task</Text>
                 </View>
@@ -225,13 +247,16 @@ export default function ScanTaskScreen({ navigation, route }) {
 
             {/* Bottom Controls */}
             <View style={styles.bottomControls}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
+                <ScrollView horizontal
+                    ref={scrollViewRef}
+                    showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
                     <View style={styles.subjectContainer}>
-                        {['Chemistry', 'Physics', 'Accounting', 'Programming']?.map((elem, index) => {
+                        {subjects?.map((elem, index) => {
                             return (
                                 <TouchableOpacity
                                     key={index}
-                                    onPress={() => { setSelectedSubject(elem); }}
+                                    ref={(ref) => (chipRefs.current[index] = ref)}
+                                    onPress={() => { setSelectedSubject(elem); scrollToSubject(index); }}
                                     style={[styles.subjectChip, selectedSubject === elem && styles.selectedSubjectChip]}>
                                     <Text style={[styles.subjectChipText, selectedSubject === elem && styles.selectedSubjectChipText]}>{elem}</Text>
                                 </TouchableOpacity>
@@ -335,7 +360,7 @@ const styles = StyleSheet.create({
     langText: {
         color: 'rgba(37, 37, 56, 1)',
         fontSize: 12,
-        fontFamily: 'Lexend',
+        fontFamily: 'Lexend-Light',
         marginLeft: 6,
     },
     permissionText: {

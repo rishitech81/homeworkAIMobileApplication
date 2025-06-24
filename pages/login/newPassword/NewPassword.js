@@ -1,10 +1,9 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import {
   Image, StatusBar, StyleSheet, Text,
-  TouchableOpacity, useColorScheme, View,
+  TouchableOpacity, View,
 } from 'react-native';
 import { useForm, Controller, useWatch } from 'react-hook-form';
-import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import Toast from 'react-native-toast-message';
 import { useDispatch, useSelector } from 'react-redux';
@@ -16,11 +15,12 @@ import { CustomInput } from '../../../components/input/Input';
 import { formStyles } from '../Login';
 import { authSelector } from '../../../redux/selector/authSelector';
 import { authActions } from '../../../redux/slice/auth/authSlice';
+import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 
 export const NewPassword = ({ navigation, route }) => {
   const { email } = route.params || {};
-  const theme = useColorScheme();
-  const isDark = theme === 'dark';
+  const themeMode = useSelector(themeSelector);
+  const isDark = themeMode === 'dark';
   const dispatch = useDispatch();
   const authData = useSelector(authSelector);
 
@@ -153,7 +153,7 @@ export const NewPassword = ({ navigation, route }) => {
                     } catch (err) {
                       return err.message;
                     }
-                  }
+                  },
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
                   <CustomInput
@@ -178,7 +178,7 @@ export const NewPassword = ({ navigation, route }) => {
                     } catch (err) {
                       return err.message;
                     }
-                  }
+                  },
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
                   <CustomInput
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   paraText: {
     fontSize: 14,
     textAlign: 'center',
-    fontFamily: 'Montserrat',
+    fontFamily: 'Montserrat-Regular',
   },
   paraTextLight: { color: 'rgba(89, 89, 99, 1)' },
   paraTextDark: { color: 'rgba(242, 242, 242, 1)' },
