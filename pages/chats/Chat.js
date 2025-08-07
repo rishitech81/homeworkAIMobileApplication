@@ -1,4 +1,5 @@
-import { Image, Platform, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, BackHandler, Pressable } from 'react-native';
+/* eslint-disable react-native/no-inline-styles */
+import { Image, Platform, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, BackHandler } from 'react-native';
 import { Fragment, useEffect, useState, useRef, useCallback } from 'react';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useDispatch, useSelector } from 'react-redux';
@@ -11,6 +12,10 @@ import ImageView from 'react-native-image-viewing';
 import { useFocusEffect } from '@react-navigation/native';
 import Markdown from 'react-native-markdown-display';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
+import { chatActions } from '../../redux/slice/chat/chatSlice';
+import { Trial } from '../subscription/trial/Trial';
+import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
+import { useChat } from '../../components/ChatContext';
 
 export const Chat = ({ navigation, route }) => {
     const { initialMessage, initialImage, type, contentType, userType } = route?.params;
@@ -25,9 +30,17 @@ export const Chat = ({ navigation, route }) => {
     const dispatch = useDispatch();
     const aiAskData = useSelector(aiAskSelector);
     const [isLoading, setIsLoading] = useState(false);
-    const [isSaving, setIsSaving] = useState(false);
-    const [selectionMessages, setSelectionMessages] = useState([]);
+    const [currentChatId, setCurrentChatId] = useState();
     const flatListRef = useRef(null);
+    const { message } = useChat();
+    useEffect(() => {
+        if (message?.img) {
+            onAsk(message?.msg, message?.img, message?.type);
+        } else if (message?.msg) {
+            onAsk(message?.msg, null, null);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [message]);
 
     useFocusEffect(
         useCallback(() => {
@@ -52,6 +65,9 @@ export const Chat = ({ navigation, route }) => {
         }
         return false; // allow default
     };
+    useEffect(() => {
+        dispatch(chatActions.reset());
+    }, [dispatch]);
     useEffect(() => {
         if (initialMessage || initialImage) {
             setMessages([]);
@@ -85,7 +101,7 @@ export const Chat = ({ navigation, route }) => {
             }
         }
     }, [initialMessage, messages]);
-    const onAsk = (msg, img, imageType) => {
+    const onAsk = (msg, img, imageType, actionType) => {
         if (!isLoading) {
             if (inputMsg?.length > 0 || msg?.length > 0 || img) {
                 dispatch(aiAskActions?.reset());
@@ -94,7 +110,6 @@ export const Chat = ({ navigation, route }) => {
                 let attachedFileObj = null;
 
                 if (img instanceof File) {
-                    console.log('call1');
                     attachedFileObj = {
                         name: img.name,
                         type: img.type,
@@ -108,7 +123,6 @@ export const Chat = ({ navigation, route }) => {
                     };
                     setMessages(prev => [...prev, { ...answerObj }]);
                 } else if (typeof img === 'string' && img !== '') {
-                    console.log('call2');
                     const fileName = img.split('/').pop(); // or use URL parsing for more robustness
                     const extension = fileName.split('.').pop();
                     let mimeType = '';
@@ -142,19 +156,42 @@ export const Chat = ({ navigation, route }) => {
                 }
 
                 const formData = new FormData();
-                formData.append('question', inputMsg ? inputMsg?.trim() : msg?.trim());
+                if (msg === 'Explain it') {
+                    formData.append('question', actionType);
+                } else if (msg === 'Solve it') {
+                    formData.append('question', actionType);
+                } else {
+                    formData.append('question', inputMsg ? inputMsg?.trim() : msg?.trim());
+                }
                 formData.append('attachedFile', attachedFileObj);
                 formData.append('type', type);
-                dispatch(aiAskActions.ask(formData));
+                if (currentChatId) {
+                    dispatch(aiAskActions.ask({ formData, chatId: currentChatId }));
+                } else {
+                    dispatch(aiAskActions.ask({ formData }));
+                }
                 setInputMsg('');
-                console.log('call3');
             }
         }
         // setIsFocus(false);
     };
     useEffect(() => {
-        console.log(aiAskData);
-        if (isLoading && aiAskData && aiAskData?.data?.status && aiAskData?.data?.message) {
+        if (
+            isLoading &&
+            aiAskData &&
+            aiAskData?.data?.status &&
+            aiAskData?.data?.message
+        ) {
+            let tempArr = [...messages]; // ✅ shallow copy
+            let lastUserMessage = { ...tempArr[tempArr.length - 2] }; // ✅ shallow copy of last message
+
+            if (lastUserMessage?.img) {
+                lastUserMessage.img = aiAskData?.data?.message?.fileUsed?.replace('admin', 'api');
+                tempArr[tempArr.length - 2] = lastUserMessage;
+            }
+
+            setMessages(tempArr); // ✅ triggers re-render
+
             setMessages(prev => {
                 const lastMessage = prev[prev.length - 1];
 
@@ -165,64 +202,49 @@ export const Chat = ({ navigation, route }) => {
                     id: aiAskData?.data?.message?.id,
                 };
 
+                setCurrentChatId(aiAskData?.data?.message?.id);
+
                 return [...prev, answerObj];
             });
+
             setIsLoading(false);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [aiAskData, isLoading]);
-    const onSelectMessage = (index) => {
-        let temp = [...selectionMessages];
-        if (temp?.find(e => e === index)) {
-            setSelectionMessages(temp?.filter(e => e !== index));
-        } else{
-            temp?.push(index);
-            setSelectionMessages(temp);
-        }
-    };
-    useEffect(() => {
-        console.log(selectionMessages);
-    }, [selectionMessages]);
     const renderMessage = ({ item, index }) => {
         return (
             <Fragment key={index}>
                 {
                     item?.type === 'user' ?
-                        <Pressable style={{
-                            backgroundColor: selectionMessages?.includes(index) ? 'rgba(255, 165, 82, .1)' : 'transparent',
-                            paddingHorizontal: selectionMessages?.includes(index) ? 30 : 0,
-                            paddingVertical: selectionMessages?.includes(index) ? 6 : 0,
-                            marginHorizontal: selectionMessages?.includes(index) ? -16 : 0
-                        }} onLongPress={()=>{onSelectMessage(index);}}>
-                            <View style={[styles.userContainer]}>
-                                {
-                                    item?.message &&
+                        <View style={[styles.userContainer]}>
+                            {
+                                item?.message &&
+                                <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
+                                    {item?.message && <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>{item?.message}</Text>}
+                                </View>
+                            }
+                            {item?.img ?
+                                (item?.img && item?.contentType === 'image') ?
+                                    <View style={styles.userMessageImage}>
+                                        <TouchableOpacity onPress={() => {
+                                            setSelectedImageUri(item?.img);
+                                            setIsImageViewerVisible(true);
+                                        }}>
+                                            {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                        </TouchableOpacity>
+                                    </View> :
                                     <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
-                                        {item?.message && <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>{item?.message}</Text>}
-                                    </View>
-                                }
-                                {item?.img ?
-                                    (item?.img && item?.contentType === 'image') ?
-                                        <View style={styles.userMessageImage}>
-                                            <TouchableOpacity onPress={() => {
-                                                setSelectedImageUri(item?.img);
-                                                setIsImageViewerVisible(true);
-                                            }}>
-                                                {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
-                                            </TouchableOpacity>
-                                        </View> :
-                                        <View style={[styles.userMessage, isDark && styles.userMessageDark]}>
-                                            {item?.img && (
-                                                <View>
-                                                    {/* <Image source={require('../../assets/icons/volume.png')} style={{width:12,height:12}} /> */}
-                                                    <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>
-                                                        File: {item?.img?.split('/').pop()}
-                                                    </Text>
-                                                </View>
-                                            )}
-                                        </View> : null
-                                }
-                            </View>
-                        </Pressable>
+                                        {item?.img && (
+                                            <View>
+                                                {/* <Image source={require('../../assets/icons/volume.png')} style={{width:12,height:12}} /> */}
+                                                <Text style={[styles?.messageText, isDark && styles?.messageTextDark]}>
+                                                    File: {item?.img?.split('/').pop()}
+                                                </Text>
+                                            </View>
+                                        )}
+                                    </View> : null
+                            }
+                        </View>
                         :
                         <Fragment>
                             {
@@ -232,96 +254,91 @@ export const Chat = ({ navigation, route }) => {
                                     <Text style={[styles?.aiIcoText, isDark && styles.aiIcoTextDark]}>Assistant</Text>
                                 </View>
                             }
-                            <Pressable style={{
-                                backgroundColor: selectionMessages?.includes(index) ? 'rgba(255, 165, 82, .1)' : 'transparent',
-                                paddingHorizontal: selectionMessages?.includes(index) ? 30 : 0,
-                                paddingVertical: selectionMessages?.includes(index) ? 6 : 0,
-                                marginHorizontal: selectionMessages?.includes(index) ? -16 : 0
-                            }} onPress={()=>{onSelectMessage(index);}}>
-                                <View style={[styles.aiContainer, {
-                                    marginBottom: (index === messages?.length - 1 || item?.message !== 'Okay Sure! give me a moment to scan it') ? 28 : 0,
-                                }]}>
-                                    {
-                                        item?.message &&
-                                        <View style={[styles.aiMessage, isDark && styles.aiMessageDark]}>
-                                            {item?.message && <Markdown
-                                                style={{
-                                                    body: [
-                                                        styles.messageText,
-                                                        isDark && styles.aiMessageTextDark,
-                                                    ],
-                                                    ...markdownStyles,
-                                                }}>{item?.message}</Markdown>}
-                                            {
-                                                (index === messages?.length - 1 || item?.message !== 'Okay Sure! give me a moment to scan it') &&
-                                                <View style={styles?.feedbackContainer}>
-                                                    <TouchableOpacity>
-                                                        <Image source={require('../../assets/icons/like.png')} style={styles?.feebbackIcon} />
-                                                    </TouchableOpacity>
-                                                    <View style={styles?.feedbackSeparator} />
-                                                    <TouchableOpacity>
-                                                        <Image source={require('../../assets/icons/dislike.png')} style={styles?.feebbackIcon} />
-                                                    </TouchableOpacity>
-                                                    <View style={styles?.feedbackSeparator} />
-                                                    <TouchableOpacity>
-                                                        <Image source={require('../../assets/icons/new-file.png')} style={styles?.feebbackIcon} />
-                                                    </TouchableOpacity>
-                                                </View>
-                                            }
-                                        </View>
-                                    }
-                                    {
-                                        item?.img &&
-                                        <View style={styles.userMessageImage}>
-                                            {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
-                                        </View>
-                                    }
-                                </View>
-                            </Pressable>
+                            <View style={[styles.aiContainer, {
+                                marginBottom: (index === messages?.length - 1 || item?.message !== 'Okay Sure! give me a moment to scan it') ? 28 : 0,
+                            }]}>
+                                {
+                                    item?.message &&
+                                    <View style={[styles.aiMessage, isDark && styles.aiMessageDark]}>
+                                        {item?.message && <Markdown
+                                            style={{
+                                                body: [
+                                                    styles.messageText,
+                                                    isDark && styles.aiMessageTextDark,
+                                                ],
+                                                ...(isDark ? markdownStylesDark : markdownStyles),
+                                            }}>{item?.message}</Markdown>}
+                                        {
+                                            (index === messages?.length - 1 || item?.message !== 'Okay Sure! give me a moment to scan it')
+                                            // <View style={styles?.feedbackContainer}>
+                                            //     <TouchableOpacity>
+                                            //         <Image source={require('../../assets/icons/like.png')} style={styles?.feebbackIcon} />
+                                            //     </TouchableOpacity>
+                                            //     <View style={styles?.feedbackSeparator} />
+                                            //     <TouchableOpacity>
+                                            //         <Image source={require('../../assets/icons/dislike.png')} style={styles?.feebbackIcon} />
+                                            //     </TouchableOpacity>
+                                            //     <View style={styles?.feedbackSeparator} />
+                                            //     <TouchableOpacity>
+                                            //         <Image source={require('../../assets/icons/new-file.png')} style={styles?.feebbackIcon} />
+                                            //     </TouchableOpacity>
+                                            // </View>
+                                        }
+                                    </View>
+                                }
+                                {
+                                    item?.img &&
+                                    <View style={styles.userMessageImage}>
+                                        {item?.img && <Image source={{ uri: item?.img }} style={styles.userMessageImageBox} />}
+                                    </View>
+                                }
+                            </View>
                         </Fragment>
                 }
-                {(isLoading && index === messages?.length - 1) && (
-                    <Fragment>
-                        {/* Show Assistant icon only if last message is from user */}
-                        {messages?.[messages.length - 1]?.type === 'user' && (
-                            <View style={styles?.aiIcoContainer}>
-                                <Image source={require('../../assets/icons/assistant.png')} />
-                                <Text style={[styles?.aiIcoText, isDark && styles.aiIcoTextDark]}>Assistant</Text>
+                {
+                    (isLoading && index === messages?.length - 1) && (
+                        <Fragment>
+                            {/* Show Assistant icon only if last message is from user */}
+                            {messages?.[messages.length - 1]?.type === 'user' && (
+                                <View style={styles?.aiIcoContainer}>
+                                    <Image source={require('../../assets/icons/assistant.png')} />
+                                    <Text style={[styles?.aiIcoText, isDark && styles.aiIcoTextDark]}>Assistant</Text>
+                                </View>
+                            )}
+
+                            {/* Loader always shows while loading */}
+                            <View style={[styles.aiContainer, {
+                                paddingTop: 8,
+                            }]}>
+                                <View style={[
+                                    styles.aiMessage,
+                                    isDark && styles.aiMessageDark,
+                                    { backgroundColor: 'transparent' },
+                                ]}>
+                                    <LottieView
+                                        source={
+                                            isDark
+                                                ? require('../../assets/lottie/chat_loading.json')
+                                                : require('../../assets/lottie/chat_loading_light.json')
+                                        }
+                                        autoPlay
+                                        loop
+                                        duration={1000}
+                                        style={{
+                                            width: 10,
+                                            height: 10,
+                                            marginLeft: 16,
+                                            transform: [{ scale: 8 }],
+                                        }}
+                                    />
+                                </View>
                             </View>
-                        )}
-
-                        {/* Loader always shows while loading */}
-                        <View style={[styles.aiContainer, {
-                            paddingTop: 8,
-                        }]}>
-                            <View style={[
-                                styles.aiMessage,
-                                isDark && styles.aiMessageDark,
-                                { backgroundColor: 'transparent' },
-                            ]}>
-                                <LottieView
-                                    source={
-                                        isDark
-                                            ? require('../../assets/lottie/chat_loading.json')
-                                            : require('../../assets/lottie/chat_loading_light.json')
-                                    }
-                                    autoPlay
-                                    loop
-                                    duration={1000}
-                                    style={{
-                                        width: 10,
-                                        height: 10,
-                                        marginLeft: 16,
-                                        transform: [{ scale: 8 }],
-                                    }}
-                                />
-                            </View>
-                        </View>
-                    </Fragment>
-                )}
+                        </Fragment>
+                    )
+                }
 
 
-            </Fragment>
+            </Fragment >
         );
     };
     const getLastAIMessage = () => {
@@ -343,67 +360,38 @@ export const Chat = ({ navigation, route }) => {
             })
             .catch(error => {
                 if (error.code !== 'E_PICKER_CANCELLED') {
-                    // console.error('Gallery access error:', error);
+                    // //console.error('Gallery access error:', error);
                 }
             });
     };
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
-            {isSaving ?
-                <View>
-                    <View style={saveChatStyles.headerContainer}>
-                        <Text style={[saveChatStyles?.saveChatText, isDark && saveChatStyles?.saveChatTextDark]}>Save Chat</Text>
-                        <TouchableOpacity onPress={() => {
-                            setIsSaving(false);
-                        }}>
-                            <Image
-                                style={saveChatStyles.closeImage}
-                                source={
-                                    isDark
-                                        ? require('../../assets/icons/close_dark.png')
-                                        : require('../../assets/icons/close.png')
-                                }
-                            />
-                        </TouchableOpacity>
-                    </View>
-                    <View style={saveChatStyles?.selectionContainer}>
-                        <TouchableOpacity style={[saveChatStyles?.selectionBox, isDark && saveChatStyles?.selectionBoxDark]}>
-                            <Image
-                                style={saveChatStyles?.selectionIcon}
-                                source={
-                                    require('../../assets/icons/check.png')
-                                }
-                            />
-                        </TouchableOpacity>
-                        <Text style={[saveChatStyles?.selectionText, isDark && saveChatStyles?.selectionTextDark]}>Select All</Text>
-                    </View>
+            <View style={styles.headerContainer}>
+                <BackButton
+                    onPress={() => {
+                        const didHandle = handleCustomBackNavigation();
+                        if (!didHandle) {
+                            navigation.goBack(); // optional fallback
+                        }
+                    }}
+                />
+                <View style={[styles.langAndCoinContainer]}>
+                    <TouchableOpacity onPress={() => {
+                        navigation?.navigate('saveChat', { 'messages': messages, 'chatId': currentChatId });
+                        // navigation?.navigate('chatSaved');
+                    }} style={[styles?.saveButton]}>
+                        <Text style={[styles.saveText, isDark && styles?.saveTextDark]}>Save</Text>
+                    </TouchableOpacity>
+                    {/* <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
+                            <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
+                            <Image source={require('../../assets/icons/bottom_arrow.png')} />
+                        </TouchableOpacity> */}
+                    <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
+                        <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
+                        <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
+                    </TouchableOpacity>
                 </View>
-                :
-                <View style={styles.headerContainer}>
-                    <BackButton
-                        onPress={() => {
-                            const didHandle = handleCustomBackNavigation();
-                            if (!didHandle) {
-                                navigation.goBack(); // optional fallback
-                            }
-                        }}
-                    />
-                    <View style={[styles.langAndCoinContainer]}>
-                        <TouchableOpacity onPress={() => {
-                            setIsSaving(true);
-                        }} style={[styles?.saveButton]}>
-                            <Text style={[styles.saveText, isDark && styles?.saveTextDark]}>Save</Text>
-                        </TouchableOpacity>
-                        {/* <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
-                        <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
-                        <Image source={require('../../assets/icons/bottom_arrow.png')} />
-                    </TouchableOpacity> */}
-                        <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
-                            <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
-                            <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>}
+            </View>
             <View style={styles.flexFullAndBetween}>
                 <View style={styles.flexFullAndBetween}>
                     <FlatList
@@ -418,10 +406,10 @@ export const Chat = ({ navigation, route }) => {
                     />
                     <View>
                         <View style={styles?.aiToolsContainer}>
-                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk(`${getLastAIMessage()}\n\nExplain it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk('Explain it', null, null, `${getLastAIMessage()}\n\nExplain it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
                                 <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Explain it</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk(`${getLastAIMessage()}\n\nSolve it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk('Solve it', null, null, `${getLastAIMessage()}\n\nSolve it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
                                 <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Solve it</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
@@ -431,12 +419,12 @@ export const Chat = ({ navigation, route }) => {
                                 <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Re-Scan it</Text>
                             </TouchableOpacity>
                         </View>
-                        <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
+                        {/* <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
                             <View style={[styles.inputContainer]}>
                                 <TextInput
                                     style={[styles?.inputBox, isDark && styles?.inputBoxDark]}
                                     placeholder="Ask me anything....."
-                                    placeholderTextColor={isDark ? '#F2F2F2' : 'rgba(37, 37, 56, 0.5)'}
+                                    placeholderTextColor={isDark ? '#919198' : 'rgba(37, 37, 56, 0.5)'}
                                     onFocus={() => setIsFocus(true)}
                                     onBlur={() => setIsFocus(false)}
                                     returnKeyType="send"
@@ -489,7 +477,7 @@ export const Chat = ({ navigation, route }) => {
                                     )}
                                 </View>
                             </View>
-                        </View>
+                        </View> */}
                     </View>
                 </View>
             </View>
@@ -499,11 +487,12 @@ export const Chat = ({ navigation, route }) => {
                 visible={isImageViewerVisible}
                 onRequestClose={() => setIsImageViewerVisible(false)}
             />
+            {/* <Trial /> */}
         </MainWrapper>
     );
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
     main: {
         justifyContent: 'flex-start',
         paddingHorizontal: 0,
@@ -828,37 +817,40 @@ const styles = StyleSheet.create({
 
 export const chatStyles = styles;
 
-export const markdownStyles = {
+export const markdownStyles = responsiveStyleWrapper({
     heading1: {
-        fontSize: 28,
-        fontFamily: 'Lexend-Bold',
+        fontSize: 24,
+        fontFamily: 'Lexend-SemiBold',
         marginBottom: 12,
-        color: '#222',
+        color: '#312F34',
     },
     heading2: {
-        fontSize: 24,
-        fontFamily: 'Lexend-Bold',
-        marginBottom: 10,
-        color: '#333',
+        fontSize: 20,
+        fontFamily: 'Lexend-Medium',
+        marginBottom: 12,
+        color: '#312F34',
     },
     heading3: {
-        fontSize: 20,
+        fontSize: 16,
         fontFamily: 'Lexend-SemiBold',
-        marginBottom: 8,
-        color: '#444',
+        marginBottom: 12,
+        color: '#312F34',
     },
     text: {
         fontSize: 14,
         fontFamily: 'Lexend-Light',
-        color: '#000',
+        color: '#312F34',
         lineHeight: 20,
     },
     strong: {
         fontFamily: 'Lexend-Medium',
+        fontSize: 14,
+        color: '#312F34',
     },
     em: {
-        fontStyle: 'italic',
+        fontSize: 14,
         fontFamily: 'Lexend-Light',
+        color: '#312F34',
     },
     blockquote: {
         paddingHorizontal: 16,
@@ -868,22 +860,28 @@ export const markdownStyles = {
         borderLeftColor: '#ccc',
         marginVertical: 8,
         fontFamily: 'Lexend-Light',
+        color: '#312F34',
+        fontSize: 14,
     },
     code_inline: {
         backgroundColor: '#eee',
         padding: 4,
         borderRadius: 4,
+        fontSize: 14,
         fontFamily: 'Lexend-Light',
+        color: '#312F34',
     },
     link: {
-        color: '#007AFF',
+        color: '#312F34',
         fontFamily: 'Lexend-Light',
+        fontSize: 14,
     },
     list_item: {
+        color: '#312F34',
         fontFamily: 'Lexend-Light',
+        fontSize: 14,
         flexDirection: 'row',
         justifyContent: 'flex-start',
-        // padding:0,
     },
     hr: {
         borderBottomWidth: 1,
@@ -893,104 +891,193 @@ export const markdownStyles = {
     },
     heading4: {
         fontFamily: 'Lexend-Medium',
-        fontSize: 18,
+        fontSize: 14,
         marginBottom: 12,
+        color: '#312F34',
     },
     heading5: {
         fontFamily: 'Lexend-Medium',
-        fontSize: 16,
+        fontSize: 14,
         marginBottom: 12,
+        color: '#312F34',
     },
     heading6: {
         fontFamily: 'Lexend-Medium',
         fontSize: 14,
         marginBottom: 12,
+        color: '#312F34',
     },
     code_block: {
         fontFamily: 'Lexend-Light',
-        backgroundColor: '#eee',
+        backgroundColor: '#FEDFC2',
         padding: 8,
-        borderRadius: 4,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#C4C4C4',
+        color: '#312F34',
+        fontSize: 14,
     },
     fence: {
         fontFamily: 'Lexend-Light',
-        backgroundColor: '#eee',
+        backgroundColor: '#FEDFC2',
         padding: 8,
         borderRadius: 4,
+        fontSize: 14,
+        marginBottom: 12,
+        color: '#312F34',
     },
     bullet_list: {
+        color: '#312F34',
         fontFamily: 'Lexend-Light',
+        fontSize: 14,
     },
     ordered_list: {
+        color: '#312F34',
         fontFamily: 'Lexend-Light',
+        fontSize: 14,
     },
     th: {
-        fontFamily: 'Lexend-Bold',
+        color: '#312F34',
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
         padding: 8,
     },
     td: {
+        color: '#312F34',
         fontFamily: 'Lexend-Light',
+        fontSize: 14,
         padding: 8,
     },
-};
-
-const saveChatStyles = StyleSheet.create({
-    main: {
-        justifyContent: 'flex-start',
-        paddingHorizontal: 0,
-        paddingVertical: 0,
+});
+export const markdownStylesDark = responsiveStyleWrapper({
+    heading1: {
+        fontSize: 24,
+        fontFamily: 'Lexend-SemiBold',
+        marginBottom: 12,
+        color: '#312F34',
     },
-    headerContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 16,
-    },
-    saveChatText: {
-        fontFamily: 'Lexend-Medium',
-        fontWeight: '500',
+    heading2: {
         fontSize: 20,
-        lineHeight: 29.43,
-        color: '#252538',
+        fontFamily: 'Lexend-Medium',
+        marginBottom: 12,
+        color: '#312F34',
     },
-    saveChatTextDark: {
-        color: '#FFFFFF',
+    heading3: {
+        fontSize: 16,
+        fontFamily: 'Lexend-SemiBold',
+        marginBottom: 12,
+        color: '#312F34',
     },
-    closeImage: {
-        height: 41,
-        width: 41,
-    },
-    selectionContainer: {
-        paddingHorizontal: 16,
-        paddingBottom: 16,
-        flexDirection: 'row',
-        gap: 16,
-        alignItems: 'center',
-    },
-    selectionBox: {
-        height: 20,
-        width: 20,
-        borderRadius: 3,
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: '#FF7F23',
-    },
-    selectionBoxDark: {
-        backgroundColor: '#FF9446',
-    },
-    selectionIcon: {
-        // height: 10.2,
-        // width: 7.29,
-    },
-    selectionText: {
-        fontFamily: 'Lexend-Regular',
-        fontWeight: '400',
+    text: {
         fontSize: 14,
-        lineHeight: 14,
-        color: '#000000',
+        fontFamily: 'Lexend-Light',
+        color: '#312F34',
+        lineHeight: 20,
     },
-    selectionTextDark: {
-        color: '#FFFFFF',
+    strong: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 14,
+        color: '#312F34',
+    },
+    em: {
+        fontSize: 14,
+        fontFamily: 'Lexend-Light',
+        color: '#312F34',
+    },
+    blockquote: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        backgroundColor: '#f0f0f0',
+        borderLeftWidth: 4,
+        borderLeftColor: '#ccc',
+        marginVertical: 8,
+        fontFamily: 'Lexend-Light',
+        color: '#F2F2F2',
+        fontSize: 14,
+    },
+    code_inline: {
+        backgroundColor: '#eee',
+        padding: 4,
+        borderRadius: 4,
+        fontSize: 14,
+        fontFamily: 'Lexend-Light',
+        color: '#312F34',
+    },
+    link: {
+        color: '#312F34',
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+    },
+    list_item: {
+        color: '#312F34',
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+    },
+    hr: {
+        borderBottomWidth: 1,
+        borderBottomColor: '#F2F2F2',
+        marginBottom: 12,
+        fontFamily: 'Lexend-Light',
+    },
+    heading4: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 14,
+        marginBottom: 12,
+        color: '#312F34',
+    },
+    heading5: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 14,
+        marginBottom: 12,
+        color: '#312F34',
+    },
+    heading6: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 14,
+        marginBottom: 12,
+        color: '#312F34',
+    },
+    code_block: {
+        fontFamily: 'Lexend-Light',
+        backgroundColor: '#2F2F3F',
+        padding: 8,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: 'rgba(165, 165, 165, 0.25)',
+        color: '#312F34',
+        fontSize: 14,
+    },
+    fence: {
+        fontFamily: 'Lexend-Light',
+        backgroundColor: '#2F2F3F',
+        padding: 8,
+        borderRadius: 4,
+        fontSize: 14,
+        marginBottom: 12,
+        color: '#F2F2F2',
+    },
+    bullet_list: {
+        color: '#312F34',
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+    },
+    ordered_list: {
+        color: '#312F34',
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+    },
+    th: {
+        color: '#312F34',
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+        padding: 8,
+    },
+    td: {
+        color: '#312F34',
+        fontFamily: 'Lexend-Light',
+        fontSize: 14,
+        padding: 8,
     },
 });

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo } from 'react';
 import {
-  Image, StatusBar, StyleSheet, Text,
+  Image, StatusBar, Text,
   TouchableOpacity, View,
 } from 'react-native';
 import { useForm, Controller, useWatch } from 'react-hook-form';
@@ -16,6 +16,7 @@ import { formStyles } from '../Login';
 import { authSelector } from '../../../redux/selector/authSelector';
 import { authActions } from '../../../redux/slice/auth/authSlice';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
+import { responsiveStyleWrapper } from '../../../components/responsive/responsiveStyleWrapper';
 
 export const NewPassword = ({ navigation, route }) => {
   const { email } = route.params || {};
@@ -81,7 +82,7 @@ export const NewPassword = ({ navigation, route }) => {
     };
 
     try {
-      dispatch(authActions.change_password(payload));
+      dispatch(authActions.update_forgot_password(payload));
     } catch (error) {
       Toast.show({
         position: 'bottom',
@@ -211,7 +212,7 @@ export const NewPassword = ({ navigation, route }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
   backButtonWrapper: { marginBottom: 24 },
   backButton: {
     borderWidth: 1,

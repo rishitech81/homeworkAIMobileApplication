@@ -16,6 +16,6 @@ export function* usernameSaga() {
     try {
     yield takeLatest(usernameActions.verify.type, verify);
     } catch (error) {
-        console.error('AuthSaga error:', error);
+        //console.error('AuthSaga error:', error);
     }
 }

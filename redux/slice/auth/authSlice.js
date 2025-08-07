@@ -19,6 +19,7 @@ export const AuthSlice = createSlice({
             state.isFetching = true;
         },
         forgot_password: (state) => { state.isFetching = true; },
+        update_forgot_password: (state) => { state.isFetching = true; },
         resend_forgot_password_otp: (state) => { state.isFetching = true; },
         change_password: (state) => { state.isFetching = true; },
         verify_otp: (state) => { state.isFetching = true; },

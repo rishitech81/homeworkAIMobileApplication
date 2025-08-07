@@ -2,26 +2,27 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import {
     View, Text, TouchableOpacity, StyleSheet, Image,
     Platform, ActivityIndicator, Dimensions,
-    ScrollView,
-    UIManager,
-    findNodeHandle,
+    ScrollView, StatusBar,
 } from 'react-native';
-import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
+import { Camera, useCameraDevice, useCameraFormat, useCameraPermission } from 'react-native-vision-camera';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
-import ImageEditor from '@react-native-community/image-editor';
 import OverlayMask from '../../components/scanner/OverlayMask';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import Toast from 'react-native-toast-message';
 import { BackButton } from '../../components/button/BackButton';
+import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
+import RNPhotoManipulator from 'react-native-photo-manipulator';
 
 export default function ScanTaskScreen({ navigation, route }) {
     const previousData = route?.params;
     const device = useCameraDevice('back');
+    const format = useCameraFormat(device, [
+        { photoResolution: { width: 1280, height: 720 } },
+    ]);
     const { hasPermission, requestPermission } = useCameraPermission();
     const cameraRef = useRef(null);
-    const [cameraPreviewLayout, setCameraPreviewLayout] = useState(null);
     const [frameLayout, setFrameLayout] = useState({
-        x: 24,
+        x: 36,
         width: Dimensions.get('window').width - 72,
         height: 320,
         y: 100,
@@ -29,19 +30,29 @@ export default function ScanTaskScreen({ navigation, route }) {
     const [isProcessing, setIsProcessing] = useState(false);
     const [flashMode, setFlashMode] = useState('off');
     const [selectedSubject, setSelectedSubject] = useState('');
+    const [screenOrientation, setScreenOrientation] = useState(
+        Dimensions.get('window').height >= Dimensions.get('window').width ? 'PORTRAIT' : 'LANDSCAPE'
+    );
     const scrollViewRef = useRef(null);
     const chipRefs = useRef([]);
-
     const subjects = ['Chemistry', 'Physics', 'Accounting', 'Programming'];
 
-    const scrollToSubject = (index) => {
-        chipRefs.current[index]?.measure((x, y, width, height, pageX, pageY) => {
-            scrollViewRef.current?.scrollTo({
-                x: pageX - 100,
-                animated: true,
-            });
-        });
-    };
+    // Get screen dimensions
+    const screen = Dimensions.get('window');
+    const screenWidth = screen.width;
+    const screenHeight = screen.height;
+
+    useEffect(() => {
+        requestPermission();
+
+        const orientationHandler = ({ window }) => {
+            const isPortrait = window.height >= window.width;
+            setScreenOrientation(isPortrait ? 'PORTRAIT' : 'LANDSCAPE');
+        };
+
+        Dimensions.addEventListener('change', orientationHandler);
+    }, [requestPermission]);
+
     useEffect(() => {
         if (previousData?.initialSelectedSubject) {
             const subject = previousData.initialSelectedSubject;
@@ -49,106 +60,92 @@ export default function ScanTaskScreen({ navigation, route }) {
             setTimeout(() => {
                 const index = subjects.findIndex((s) => s === subject);
                 if (index !== -1) {
-                    scrollToSubject(index);
+                    chipRefs.current[index]?.measure((x, y, width, height, pageX) => {
+                        scrollViewRef.current?.scrollTo({ x: pageX - 100, animated: true });
+                    });
                 }
             }, 50);
         }
     }, [previousData?.initialSelectedSubject]);
 
+    const toggleFlash = useCallback(() => {
+        setFlashMode(prev => (prev === 'off' ? 'on' : 'off'));
+    }, []);
+
     const takePicture = async () => {
-        if (!selectedSubject) {
-            Toast.show({
-                position: 'bottom',
-                type: 'error',
-                text1: 'Please select a subject before scanning.',
-                visibilityTime: 2000,
-            });
-            return;
-        }
+        // if (!selectedSubject) {
+        //     Toast.show({
+        //         position: 'bottom',
+        //         type: 'error',
+        //         text1: 'Please select a subject before scanning.',
+        //         visibilityTime: 2000,
+        //     });
+        //     return;
+        // }
         if (!cameraRef.current) { return; }
+
         setIsProcessing(true);
 
         try {
             const photo = await cameraRef.current.takePhoto({ flash: flashMode });
-            await new Promise(resolve => setTimeout(resolve, 100));
-            const croppedImage = await cropWithImageEditor(photo.path);
+            await new Promise(resolve => setTimeout(resolve, 100)); // Wait for file to save
 
-            if (croppedImage) {
-                navigation.navigate('scannedTask', { image: croppedImage, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '', subject: selectedSubject });
-            }
+            // Get image dimensions with orientation consideration
+            const { width, height, isLandscape } = await getImageSizeWithOrientation(photo.path);
+
+            // Always treat as portrait for consistent cropping
+            const widthRatio = width / screenWidth;
+            const heightRatio = height / screenHeight;
+
+            const cropCoordinates = {
+                x: Math.round(frameLayout.x * widthRatio),
+                y: Math.round(frameLayout.y * heightRatio),
+                width: Math.round(frameLayout.width * widthRatio),
+                height: Math.round(frameLayout.height * heightRatio),
+            };
+
+            // Perform the crop (force portrait orientation)
+            const croppedPath = await RNPhotoManipulator.crop(
+                Platform.OS === 'android' ? `file://${photo.path}` : photo.path,
+                cropCoordinates
+            );
+
+            navigation.navigate('scannedTask', {
+                image: croppedPath,
+                text: selectedSubject ? `Solve this ${selectedSubject.toLowerCase()} problem for me` : 'Solve this problem for me',
+                subject: selectedSubject ?? '',
+            });
         } catch (error) {
-            //console.error('Error taking photo:', error);
+            console.log('Capture error:', error);
+            Toast.show({
+                type: 'error',
+                text1: 'Failed to capture image',
+                text2: error.message,
+            });
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const cropWithImageEditor = async (imagePath) => {
-        try {
-            if (!frameLayout) { return imagePath; }
-
-            const imageSize = await getImageSize(imagePath);
-            const screenWidth = Dimensions.get('window').width;
-            const screenHeight = Dimensions.get('window').height;
-
-            const isLandscapeImage = imageSize.width > imageSize.height;
-            const isLandscapeScreen = screenWidth > screenHeight;
-
-            // Scale factors for width and height between image and screen
-            let scaleX, scaleY, cropX, cropY, cropWidth, cropHeight;
-
-            if (isLandscapeImage === isLandscapeScreen) {
-                // Same orientation (portrait/landscape)
-                scaleX = imageSize.width / screenWidth;
-                scaleY = imageSize.height / screenHeight;
-
-                cropX = frameLayout.x * scaleX;
-                cropY = frameLayout.y * scaleY;
-                cropWidth = frameLayout.width * scaleX;
-                cropHeight = frameLayout.height * scaleY;
-
-            } else {
-                // Different orientation, image rotated 90 or 270 degrees
-                // We need to swap and transform coordinates properly
-
-                scaleX = imageSize.width / screenHeight;
-                scaleY = imageSize.height / screenWidth;
-
-                // Because image rotated, x on screen maps to y on image, and vice versa
-                cropX = frameLayout.y * scaleX;
-                cropY = (screenWidth - frameLayout.x - frameLayout.width) * scaleY;
-                cropWidth = frameLayout.height * scaleX;
-                cropHeight = frameLayout.width * scaleY;
-            }
-
-            const cropData = {
-                offset: { x: cropX, y: cropY },
-                size: { width: cropWidth, height: cropHeight },
-                displaySize: { width: frameLayout.width, height: frameLayout.height },
-                resizeMode: 'contain',
-            };
-
-            const croppedImageUri = await ImageEditor.cropImage(
-                Platform.OS === 'android' ? `file://${imagePath}` : imagePath,
-                cropData
-            );
-
-            return croppedImageUri;
-        } catch (e) {
-            console.log('Cropping failed with ImageEditor', e);
-            return imagePath;
-        }
-    };
-
-    const getImageSize = (imagePath) => {
+    // Improved image size detection with orientation handling
+    const getImageSizeWithOrientation = (imagePath) => {
         return new Promise((resolve, reject) => {
             Image.getSize(
                 Platform.OS === 'android' ? `file://${imagePath}` : imagePath,
-                (width, height) => resolve({ width, height }),
+                (width, height) => {
+                    // Force portrait orientation (height > width)
+                    const isLandscape = width > height;
+                    resolve({
+                        width: isLandscape ? height : width,
+                        height: isLandscape ? width : height,
+                        isLandscape,
+                    });
+                },
                 (error) => reject(error)
             );
         });
     };
+
     const openGallery = () => {
         if (!selectedSubject) {
             Toast.show({
@@ -158,41 +155,33 @@ export default function ScanTaskScreen({ navigation, route }) {
                 visibilityTime: 2000,
                 swipeable: false,
             });
-        } else {
-            ImageCropPicker.openPicker({
-                mediaType: 'photo',
-                cropping: false,
-            })
-                .then(image => {
-                    const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-                    navigation.navigate('scannedTask', { image: { uri: imagePath }, text: selectedSubject ? `Solve this ${selectedSubject?.toLowerCase()} problem for me` : '', subject: selectedSubject });
-                })
-                .catch(error => {
-                    if (error.code !== 'E_PICKER_CANCELLED') {
-                        //console.error('Gallery access error:', error);
-                    }
-                });
+            return;
         }
+
+        ImageCropPicker.openPicker({
+            mediaType: 'photo',
+            cropping: true,
+            freeStyleCropEnabled: true,
+        }).then(image => {
+            const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
+            navigation.navigate('scannedTask', {
+                image: { uri: imagePath },
+                text: selectedSubject ? `Solve this ${selectedSubject.toLowerCase()} problem for me` : '',
+                subject: selectedSubject,
+            });
+        }).catch(error => {
+            if (error.code !== 'E_PICKER_CANCELLED') {
+                console.log('Gallery error:', error);
+            }
+        });
     };
-
-    const toggleFlash = useCallback(() => {
-        setFlashMode(prev => prev === 'off' ? 'on' : 'off');
-    }, []);
-
-    useEffect(() => {
-        if (!hasPermission) {
-            requestPermission();
-        }
-    }, [hasPermission, requestPermission]);
 
     if (!hasPermission) {
         return (
-            <MainWrapper style={styles.mainPaddingRemove}>
-                <Text style={styles.permissionText}>
-                    Camera permission is required to scan tasks
-                </Text>
+            <MainWrapper>
+                <Text>Camera permission is required</Text>
                 <TouchableOpacity onPress={requestPermission}>
-                    <Text style={styles.permissionButton}>Grant Permission</Text>
+                    <Text>Grant Permission</Text>
                 </TouchableOpacity>
             </MainWrapper>
         );
@@ -200,16 +189,16 @@ export default function ScanTaskScreen({ navigation, route }) {
 
     if (!device) {
         return (
-            <MainWrapper style={styles.mainPaddingRemove}>
-                <Text style={styles.errorText}>Camera device not available</Text>
+            <MainWrapper>
+                <Text>No camera device found</Text>
             </MainWrapper>
         );
     }
 
     return (
-        <MainWrapper style={styles.mainPaddingRemove}>
-            {/* Camera Background */}
-            <View style={styles.cameraContainer} onLayout={(e) => setCameraPreviewLayout(e.nativeEvent.layout)}>
+        <MainWrapper>
+            <StatusBar backgroundColor={'#fff'} barStyle={'dark-content'} />
+            <View style={styles.cameraContainer}>
                 <Camera
                     style={StyleSheet.absoluteFill}
                     device={device}
@@ -217,58 +206,60 @@ export default function ScanTaskScreen({ navigation, route }) {
                     photo={true}
                     ref={cameraRef}
                     flash={flashMode}
+                    format={format}
+                    photoQualityBalance="quality"
+                    orientation="portrait"
                 />
             </View>
 
-            {/* Overlay with transparent mask */}
             <View style={styles.overlayContainer}>
                 <OverlayMask
-                    setFrameLayout={(v) => {
-                        setFrameLayout(v);
-                        console.log(v);
-                    }}
+                    setFrameLayout={setFrameLayout}
                     initialWidth={frameLayout?.width}
                     initialHeight={frameLayout?.height}
                     initialY={frameLayout?.y}
+                    screenOrientation={screenOrientation}
                 />
             </View>
 
-            {/* Header */}
             <View style={styles.positionAbsoluteTop}>
-                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <BackButton />
                     <Text style={styles.headerText}>Scan The Task</Text>
                 </View>
-                <TouchableOpacity style={styles.coinButton}>
-                    <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
-                    <Text style={styles.langText}>100</Text>
-                </TouchableOpacity>
             </View>
 
-            {/* Bottom Controls */}
             <View style={styles.bottomControls}>
-                <ScrollView horizontal
-                    ref={scrollViewRef}
-                    showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
+                <ScrollView horizontal ref={scrollViewRef} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
                     <View style={styles.subjectContainer}>
-                        {subjects?.map((elem, index) => {
-                            return (
-                                <TouchableOpacity
-                                    key={index}
-                                    ref={(ref) => (chipRefs.current[index] = ref)}
-                                    onPress={() => { setSelectedSubject(elem); scrollToSubject(index); }}
-                                    style={[styles.subjectChip, selectedSubject === elem && styles.selectedSubjectChip]}>
-                                    <Text style={[styles.subjectChipText, selectedSubject === elem && styles.selectedSubjectChipText]}>{elem}</Text>
-                                </TouchableOpacity>
-                            );
-                        })}
+                        {subjects.map((elem, index) => (
+                            <TouchableOpacity
+                                key={index}
+                                ref={(ref) => (chipRefs.current[index] = ref)}
+                                onPress={() => {
+                                    setSelectedSubject(elem);
+                                    chipRefs.current[index]?.measure((x, y, width, height, pageX) => {
+                                        scrollViewRef.current?.scrollTo({ x: pageX - 100, animated: true });
+                                    });
+                                }}
+                                style={[
+                                    styles.subjectChip,
+                                    selectedSubject === elem && styles.selectedSubjectChip,
+                                ]}
+                            >
+                                <Text style={[
+                                    styles.subjectChipText,
+                                    selectedSubject === elem && styles.selectedSubjectChipText,
+                                ]}>
+                                    {elem}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
                     </View>
                 </ScrollView>
+
                 <View style={styles.bottomControlsActions}>
-                    <TouchableOpacity
-                        style={styles.captureOtherButtons}
-                        onPress={openGallery}
-                    >
+                    <TouchableOpacity style={styles.captureOtherButtons} onPress={openGallery}>
                         <Image source={require('../../assets/icons/image_galary.png')} />
                     </TouchableOpacity>
 
@@ -280,10 +271,7 @@ export default function ScanTaskScreen({ navigation, route }) {
                         )}
                     </TouchableOpacity>
 
-                    <TouchableOpacity
-                        style={styles.captureOtherButtons}
-                        onPress={toggleFlash}
-                    >
+                    <TouchableOpacity style={styles.captureOtherButtons} onPress={toggleFlash}>
                         <Image
                             source={require('../../assets/icons/flash.png')}
                             style={flashMode === 'on' ? styles.flashActive : null}
@@ -295,7 +283,7 @@ export default function ScanTaskScreen({ navigation, route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
     mainPaddingRemove: {
         paddingHorizontal: 0,
         paddingVertical: 0,

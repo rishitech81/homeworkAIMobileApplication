@@ -2,7 +2,8 @@ import axiosClient from '../axiosClient';
 import { URLS } from '../urls';
 
 export const aiApis = {
-    ask: (params) => {
+    ask: (params, chatId) => {
+        console.log(`chatId : ${chatId}`);
         try {
             return axiosClient.post(URLS?.ai?.AI_ASK, params, {
                 headers: {
@@ -10,6 +11,9 @@ export const aiApis = {
                 },
                 transformRequest: (data_2, headers) => {
                     return data_2;
+                },
+                params: chatId && {
+                    chatId: chatId,
                 },
             });
         } catch (err) {

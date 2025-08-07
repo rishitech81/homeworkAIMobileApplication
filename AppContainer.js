@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   Text,
   Dimensions,
-  StyleSheet,
   StatusBar,
 } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -35,15 +34,36 @@ import { themeSelector } from './redux/selector/theme/themeSelector';
 import { ThemeActions } from './redux/slice/theme/themeSlice';
 import { Animations } from './components/animations/Animations';
 import { SaveChat } from './pages/chats/save/SaveChat';
+import { PersonalDetails } from './pages/profile/personalDetails/PersonalDetails';
+import { EditProfile } from './pages/profile/editProfile/EditProfile';
+import { ChangePassword } from './pages/login/changePassword/ChangePassword';
+import { SubjectAdd } from './pages/chats/save/subjectInfo/subject/add/SubjectAdd';
+import { ChapterAdd } from './pages/chats/save/subjectInfo/chapter/add/ChapterAdd';
+import { ChatSaved } from './pages/chats/saved/Saved';
+import { Library } from './pages/library/Library';
+import { LibraryChapter } from './pages/library/chapter/LibraryChapter';
+import { LibraryNotes } from './pages/library/chapter/notes/LibraryNotes';
+import { NoteDetails } from './pages/library/chapter/notes/details/NoteDetails';
+import { Plans } from './pages/subscription/plans/Plans';
+import { ConfirmPlan } from './pages/subscription/confirmPlan/ConfirmPlan';
+import { PaymentSuccess } from './pages/subscription/payment/PaymentSuccess';
+import { responsiveStyleWrapper } from './components/responsive/responsiveStyleWrapper';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { TermsAndCondition } from './pages/static/TermsAndCondition';
+import { PrivacyPolicy } from './pages/static/PrivacyPolicy';
+import { HelpAndSupport } from './pages/static/HelpAndSupport';
+import { Faq } from './pages/static/Faq';
+import { MessageBox } from './components/MessageBox';
+import { ChatProvider } from './components/ChatContext';
 
 export const navigationRef = createNavigationContainerRef();
 const Stack = createNativeStackNavigator();
 const THEME_KEY = 'APP_THEME_MODE';
-
 export default function AppContainer() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSelected, setIsSelected] = useState('root');
+  const [orgSelected, setOrgSelected] = useState('root');
   const dispatch = useDispatch();
 
   const themeMode = useSelector(themeSelector);
@@ -109,7 +129,7 @@ export default function AppContainer() {
         setIsLoading(false);
       }, 4210);
     } catch (error) {
-      //console.error('Error retrieving token:', error);
+      ////console.error('Error retrieving token:', error);
       setIsLoggedIn(false);
       await AsyncStorage.removeItem('refreshToken');
       setIsLoading(false);
@@ -119,6 +139,7 @@ export default function AppContainer() {
 
   useEffect(() => {
     checkAuthStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -151,19 +172,23 @@ export default function AppContainer() {
       });
     }
   }, [isLoggedIn]);
+  useEffect(() => {
+    console.log(`orgSelected : ${orgSelected}`);
+  }, [orgSelected]);
 
   if (isLoading) {
     return (
+      // eslint-disable-next-line react-native/no-inline-styles
       <View style={{ flex: 1 }}>
         <StatusBar backgroundColor="#FF7F23" barStyle="light-content" translucent={true} />
         <Image
           source={require('./assets/gif/launch_screen.gif')}
+          // eslint-disable-next-line react-native/no-inline-styles
           style={{
-            flex: 1,
             width: '100%',
             height: '100%',
           }}
-          resizeMode="stretch"
+          resizeMode="cover"
         />
 
       </View>
@@ -172,55 +197,81 @@ export default function AppContainer() {
 
   return (
     <Fragment>
-      <NavigationContainer
-        ref={navigationRef}
-        onStateChange={() => {
-          const currentRoute = navigationRef.current?.getCurrentRoute();
-          if (currentRoute) {
-            setIsSelected(currentRoute.name === 'chats' ? 'root' : currentRoute.name);
-          }
-        }}
-      >
-        <Stack.Navigator
-          screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
-        >
-          {isLoggedIn ? (
-            <Fragment>
-              <Stack.Screen name="root" component={Home} />
-              <Stack.Screen name="profile" component={Profile} />
-              <Stack.Screen name="tools" component={Tools} />
-              <Stack.Screen name="chats" component={Chat} />
-              <Stack.Screen name="scanTask" component={ScanTaskScreen} />
-              <Stack.Screen name="scannedTask" component={ScannedTask} />
-              <Stack.Screen name="saveChat" component={SaveChat} options={{ animation: 'slide_from_bottom',animationDuration:250,animationTypeForReplace:'push' }} />
-            </Fragment>
-          ) : (
-            <Fragment>
-              <Stack.Screen name="intro" component={Intro} />
-              <Stack.Screen name="login" component={Login} />
-              <Stack.Screen name="otpVerification" component={OtpVerification} />
-              <Stack.Screen name="otpVerified" component={OtpVerified} />
-              <Stack.Screen name="forgotPassword" component={ForgotPassword} />
-              <Stack.Screen name="newPassword" component={NewPassword} />
+      <SafeAreaProvider>
+        <ChatProvider>
+          <NavigationContainer
+            ref={navigationRef}
+            onStateChange={() => {
+              const currentRoute = navigationRef.current?.getCurrentRoute();
+              if (currentRoute) {
+                setIsSelected(currentRoute.name === 'chats' ? 'root' : currentRoute.name);
+                setOrgSelected(currentRoute.name);
+              }
+            }}
+          >
+            <Stack.Navigator
+              screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+            >
+              {isLoggedIn ? (
+                <Fragment>
+                  <Stack.Screen name="root" component={Home} />
+                  <Stack.Screen name="profile" component={Profile} />
+                  <Stack.Screen name="tools" component={Tools} />
+                  <Stack.Screen name="chats" component={Chat} />
+                  <Stack.Screen name="scanTask" component={ScanTaskScreen} />
+                  <Stack.Screen name="scannedTask" component={ScannedTask} />
+                  <Stack.Screen name="saveChat" component={SaveChat} options={{ animation: 'slide_from_bottom', animationDuration: 250, animationTypeForReplace: 'push' }} />
+                  <Stack.Screen name="personalDetails" component={PersonalDetails} />
+                  <Stack.Screen name="editProfile" component={EditProfile} />
+                  <Stack.Screen name="changePassword" component={ChangePassword} />
+                  <Stack.Screen name="subjectAdd" component={SubjectAdd} />
+                  <Stack.Screen name="chapterAdd" component={ChapterAdd} />
+                  <Stack.Screen name="chatSaved" component={ChatSaved} options={{ animation: 'slide_from_bottom', animationDuration: 250, animationTypeForReplace: 'push' }} />
+                  <Stack.Screen name="library" component={Library} options={{ animation: 'slide_from_left' }} />
+                  <Stack.Screen name="libraryChapter" component={LibraryChapter} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="libraryNotes" component={LibraryNotes} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="libraryNoteDetails" component={NoteDetails} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="plans" component={Plans} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="confirmPlan" component={ConfirmPlan} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="paymentSuccess" component={PaymentSuccess} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="termsAndCondition" component={TermsAndCondition} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="privacyPolicy" component={PrivacyPolicy} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="helpAndSupport" component={HelpAndSupport} options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="faq" component={Faq} options={{ animation: 'slide_from_right' }} />
+                </Fragment>
+              ) : (
+                <Fragment>
+                  <Stack.Screen name="intro" component={Intro} />
+                  <Stack.Screen name="login" component={Login} />
+                  <Stack.Screen name="otpVerification" component={OtpVerification} />
+                  <Stack.Screen name="otpVerified" component={OtpVerified} />
+                  <Stack.Screen name="forgotPassword" component={ForgotPassword} />
+                  <Stack.Screen name="newPassword" component={NewPassword} />
+                </Fragment>
+              )}
+            </Stack.Navigator>
+          </NavigationContainer>
+          {(isLoggedIn && PROTECTED_TAB_BAR_SCREENS.includes(isSelected)) && (
+            <Fragment key={navigationRef.current?.getCurrentRoute().name}>
+              {
+                (orgSelected === 'root' || orgSelected === 'chats') &&
+                <MessageBox navigation={navigationRef} isOnlyChat={orgSelected === 'chats' ? true : false} />
+              }
+              <BottomTabBar
+                isSelected={isSelected}
+                handleNavigation={handleNavigation}
+                isDark={isDark}
+              />
             </Fragment>
           )}
-        </Stack.Navigator>
-      </NavigationContainer>
-
-      {(isLoggedIn && PROTECTED_TAB_BAR_SCREENS.includes(isSelected)) && (
-        <BottomTabBar
-          isSelected={isSelected}
-          handleNavigation={handleNavigation}
-          isDark={isDark}
-        />
-      )}
-
-      <Toast />
+          <Toast />
+        </ChatProvider>
+      </SafeAreaProvider>
     </Fragment>
   );
 }
 
-const PROTECTED_TAB_BAR_SCREENS = ['root', 'chats', 'tools', 'profile'];
+const PROTECTED_TAB_BAR_SCREENS = ['root', 'chats', 'tools', 'profile', 'library'];
 
 const BOTTOM_NAV_DATA = [
   {
@@ -228,7 +279,7 @@ const BOTTOM_NAV_DATA = [
     darkInactive: require('./assets/icons/library_dark_inactive.png'),
     inactive: require('./assets/icons/library_inactive.png'),
     text: 'Library',
-    screen: '',
+    screen: 'library',
   },
   {
     active: require('./assets/icons/tools.png'),
@@ -290,6 +341,7 @@ const BottomTabBar = ({ isSelected = 'root', handleNavigation, isDark }) => {
           <Text
             style={[
               styles.bottomBarText,
+              // eslint-disable-next-line react-native/no-inline-styles
               isSelected === elem?.screen && {
                 color: isDark ? '#fff' : '#252538',
               },
@@ -304,13 +356,13 @@ const BottomTabBar = ({ isSelected = 'root', handleNavigation, isDark }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
   bottomBarContainer: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     backgroundColor: '#fff',
-    elevation: 5,
-    borderTopColor: '#ccc',
+    // elevation: 5,
+    // borderTopColor: '#ccc',
     position: 'absolute',
     bottom: 0,
     left: 0,

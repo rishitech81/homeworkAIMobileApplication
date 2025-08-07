@@ -1,4 +1,4 @@
-import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
+import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView } from 'react-native';
 import { Fragment, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
@@ -7,6 +7,7 @@ import { authSelector } from '../../redux/selector/authSelector';
 import { pick } from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
+import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 
 const { width } = Dimensions.get('window');
 
@@ -68,7 +69,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
 
                 const exists = await RNFS.exists(pathWithoutPrefix);
                 if (!exists) {
-                    //console.error('Copied file not found at:', pathWithoutPrefix);
+                    ////console.error('Copied file not found at:', pathWithoutPrefix);
                     return;
                 }
 
@@ -84,7 +85,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
             }
         } catch (err) {
             if (err.code !== 'DOCUMENT_PICKER_CANCELED') {
-                //console.error('Picker Error:', err);
+                ////console.error('Picker Error:', err);
             }
         }
     };
@@ -360,6 +361,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                         <Text style={styles.showMoreText}>Show {isShowMore ? 'less' : 'more'}</Text>
                         <Image
                             source={require('../../assets/icons/colored_chevron_bottom.png')}
+                            // eslint-disable-next-line react-native/no-inline-styles
                             style={[styles.showMoreIcon, { transform: isShowMore ? 'rotate(180deg)' : 'rotate(0deg)' }]}
                         />
                     </TouchableOpacity>
@@ -407,34 +409,6 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     }
                 </View>
             </ScrollView>
-
-            {/* Bottom Navigation */}
-            <View style={[styles.bottomBarContainer, isDark && styles.bottomBarContainerDark]}>
-                {DATA?.map((elem, index) => (
-                    <TouchableOpacity
-                        key={index}
-                        style={styles.bottomBarItem}
-                        onPress={() => { handleNavigation(elem?.screen); }}
-                    >
-                        <View style={styles.bottomBarIconContainer}>
-                            <Image
-                                source={elem?.img}
-                                style={[
-                                    styles.bottomBarIcon,
-                                    { transform: [{ scale: isSelected === index ? 1.2 : 1 }] },
-                                ]}
-                            />
-                        </View>
-                        <Text style={[
-                            styles.bottomBarText,
-                            isSelected === index && styles.bottomBarTextActive,
-                            isDark && isSelected === index && styles.bottomBarTextActiveDark,
-                        ]}>
-                            {elem?.text}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
         </MainWrapper>
     );
 };
@@ -534,7 +508,7 @@ const COMMANDS = {
     'essaychecker': 'Hi there! I’m your AI assistant for proofreading and reviewing essays. Paste your essay, and I’ll check it for grammar, spelling, plagiarism, clarity, and overall writing quality.',
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
     main: {
         justifyContent: 'flex-start',
         paddingHorizontal: 0,
@@ -547,7 +521,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     scrollViewContent: {
-        paddingBottom: 20,
+        paddingBottom: 120,
     },
     headerContainer: {
         flexDirection: 'row',
@@ -562,7 +536,7 @@ const styles = StyleSheet.create({
     },
     headerTitle: {
         fontSize: 20,
-        fontWeight: '500',
+        fontFamily:'Lexend-Medium',
         color: '#252538',
     },
     headerTitleDark: {
@@ -619,7 +593,7 @@ const styles = StyleSheet.create({
     },
     toolCard: {
         width: '100%',
-        height: 46,
+        height: 52,
         borderWidth: 1,
         borderColor: 'rgba(165, 165, 165, 0.25)',
         borderRadius: 16,
@@ -653,12 +627,13 @@ const styles = StyleSheet.create({
         backgroundColor: '#4793FF',
     },
     toolIcon: {
-        height: 32,
+        height: 33,
         width: 32,
+        resize:'cover',
     },
     toolText: {
         color: '#252538',
-        fontSize: 14,
+        fontSize: 13,
         fontFamily: 'Lexend-Regular',
         fontWeight: '400',
     },
@@ -668,6 +643,7 @@ const styles = StyleSheet.create({
     chevronIcon: {
         height: 15,
         width: 15,
+        resizeMode:'contain',
     },
 
     // Grid Items
@@ -785,7 +761,7 @@ const styles = StyleSheet.create({
     },
     categoryImageContainer: {
         width: 96,
-        height: 98,
+        height: 96,
         borderRadius: 15,
     },
     categoryImage: {

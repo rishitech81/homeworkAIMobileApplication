@@ -3,9 +3,27 @@ import { authReducers } from './auth/authSlice';
 import { aiAskReducers } from './ai/ask/aiAskSlice';
 import { usernameReducers } from './auth/usernameSlice';
 import { ThemeReducer } from './theme/themeSlice';
+import { accountReducers } from './account/accountSlice';
+import { getAccountReducers } from './account/getAccountSlice';
+import { subjectReducers } from './subject/subjectSlice';
+import { genImageReducers } from './image/imageSlice';
+import { chapterReducers } from './subject/chapter/chapterSlice';
+import { chatReducers } from './chat/chatSlice';
+import { noteReducers } from './subject/chapter/notes/noteSlice';
+import { bookmarkReducers } from './subject/chapter/notes/bookmarkSlice';
+import { staticReducers } from './static/staticSlice';
 export const rootReducer = combineReducers({
     auth:authReducers,
     ai_ask:aiAskReducers,
     auth_username:usernameReducers,
     theme:ThemeReducer,
+    account:accountReducers,
+    get_account:getAccountReducers,
+    subject:subjectReducers,
+    gen_image:genImageReducers,
+    chapter:chapterReducers,
+    chat:chatReducers,
+    note:noteReducers,
+    bookmark:bookmarkReducers,
+    static:staticReducers,
 });

@@ -1,4 +1,4 @@
-import { Image, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useEffect, useState } from 'react';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
@@ -6,13 +6,13 @@ import { useSelector } from 'react-redux';
 import { authSelector } from '../../redux/selector/authSelector';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
+import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 
 export const Home = ({ navigation }) => {
   const themeMode = useSelector(themeSelector);
   const isDark = themeMode === 'dark';
-  const [isFocus, setIsFocus] = useState(false);
   const authData = useSelector(authSelector);
-  const [value, setValue] = useState('');
+  const [, setValue] = useState('');
   useEffect(() => {
     if (authData?.data?.data?.accessToken) {
       axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
@@ -29,22 +29,6 @@ export const Home = ({ navigation }) => {
     }
     navigation?.navigate(screen, { initialSelectedSubject: subject ?? '' });
   };
-  const openGallery = () => {
-    ImageCropPicker.openPicker({
-      mediaType: 'photo',
-      cropping: false,
-    })
-      .then(image => {
-        const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-        navigation?.navigate('chats', { 'initialMessage': 'Solve this problem for me', 'initialImage': imagePath, contentType: 'image' });
-      })
-      .catch(error => {
-        if (error.code !== 'E_PICKER_CANCELLED') {
-          //console.error('Gallery access error:', error);
-        }
-      });
-  };
-
   return (
     <MainWrapper isDark={isDark} style={styles.main}>
       <View style={styles?.flexFullAndBetween}>
@@ -59,7 +43,7 @@ export const Home = ({ navigation }) => {
                 <Image source={require('../../assets/icons/bottom_arrow.png')} />
               </TouchableOpacity>
               <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
-                <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
+                <Image style={styles?.coinImage} source={require('../../assets/icons/coin.png')} />
                 <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
               </TouchableOpacity>
             </View>
@@ -90,90 +74,12 @@ export const Home = ({ navigation }) => {
             </View>
           </View>
         </ScrollView>
-        <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
-          <View style={[styles.inputContainer]}>
-            <TextInput
-              style={[styles.inputBox, isDark && styles.inputBoxDark]}
-              placeholder="Ask me anything....."
-              placeholderTextColor={isDark ? '#919198' : 'rgba(37, 37, 56, 0.5)'}
-              onFocus={() => setIsFocus(true)}
-              onBlur={() => setIsFocus(false)}
-              returnKeyType="send"
-              value={value}
-              multiline
-              onChangeText={(v) => setValue(v)}
-              onSubmitEditing={() => {
-                if (value.trim()) {
-                  if (authData?.data?.data?.accessToken) {
-                    axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
-                  }
-                  console.log(authData?.data);
-                  navigation?.navigate('chats', { initialMessage: value });
-                  setValue('');
-                }
-              }}
-            />
-            <View style={styles.inputButtonContainer}>
-              <TouchableOpacity onPress={openGallery}>
-                {
-                  isDark ?
-                    <Image
-                      source={require('../../assets/icons/galary_dark.png')}
-                      style={styles.inputButtonIcon}
-                      resizeMode="contain"
-                    /> :
-                    <Image
-                      source={require('../../assets/icons/galary.png')}
-                      style={styles.inputButtonIcon}
-                      resizeMode="contain"
-                    />
-                }
-              </TouchableOpacity>
-
-              {isFocus && value?.length > 0 ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    if (value.trim()) {
-                      if (authData?.data?.data?.accessToken) {
-                        axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
-                      }
-                      navigation?.navigate('chats', { initialMessage: value });
-                      setValue('');
-                    }
-                  }}
-                >
-                  <Image
-                    source={require('../../assets/icons/send.png')}
-                    style={[styles.inputButtonIcon, styles.inputButtonIconSend]}
-                    resizeMode="contain"
-                  />
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity>
-                  {
-                    isDark ?
-                      <Image
-                        source={require('../../assets/icons/calculator_dark.png')}
-                        style={styles.inputButtonIcon}
-                        resizeMode="contain"
-                      /> :
-                      <Image
-                        source={require('../../assets/icons/calculator.png')}
-                        style={styles.inputButtonIcon}
-                        resizeMode="contain"
-                      />
-                  }
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-
-        </View>
       </View>
     </MainWrapper>
   );
 };
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
+  coinImage: { height: 15, width: 15 },
   scrollViewContainer: {
     flexGrow: 1,
   },
@@ -232,13 +138,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', marginTop: 24,
   },
   scanContainer: {
-    backgroundColor: '#FF7F23', height: 93, width: 93, borderRadius: '100%', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: '#FF7F23',
+    padding:21.5,
+    borderRadius: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   scanContainerDark: {
     backgroundColor: '#FF9446',
   },
   scanImg: {
-    height: 50, width: 50,
+    height: 50,
+    width: 50,
+    resizeMode: 'contain',
   },
   scanHereText: {
     fontFamily: 'Lexend-Medium', fontSize: 15, color: '#252538', textAlign: 'center', marginTop: 16,
@@ -280,8 +192,8 @@ const styles = StyleSheet.create({
     color: '#F2F2F2',
   },
   inputMain: {
-    marginBottom:78,
-    padding:20,
+    marginBottom: 78,
+    padding: 20,
   },
   inputMainDark: {
     backgroundColor: '#2F2F3F',

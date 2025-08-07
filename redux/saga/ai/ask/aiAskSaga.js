@@ -5,7 +5,8 @@ import { aiAskActions } from '../../../slice/ai/ask/aiAskSlice';
 
 function* ask(action) {
     try {
-        const response = yield call(aiApis.ask, action.payload);
+        const { formData, chatId } = action.payload;
+        const response = yield call(aiApis.ask, formData, chatId);
         yield put(aiAskActions.success(response));
     } catch (error) {
         yield put(aiAskActions.failed(error.response?.data || error.message));

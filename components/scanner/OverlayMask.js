@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -15,19 +15,37 @@ const MIN_WIDTH = 160;
 const MIN_HEIGHT = 5;
 const BORDER_LENGTH = 36;
 const BORDER_WIDTH = 6;
+const SIDE_MARKER_HIDE_THRESHOLD = 50;
 
-const OverlayMask = ({ setFrameLayout }) => {
-  const [cutoutPosition, setCutoutPosition] = useState({ x: INITIAL_X, y: INITIAL_Y });
-  const [frameSize, setFrameSize] = useState({
-    width: SCREEN_WIDTH - 72,
-    height: 320,
+const OverlayMask = ({ setFrameLayout, initialWidth, initialHeight, initialY,screenOrientation  }) => {
+  const [cutoutPosition, setCutoutPosition] = useState({
+    x: 36,
+    y: initialY || 100,
   });
+  const [frameSize, setFrameSize] = useState({
+    width: initialWidth || Dimensions.get('window').width - 72,
+    height: initialHeight || 320,
+  });
+  useEffect(() => {
+    // Adjust frame when orientation changes
+    const { width, height } = Dimensions.get('window');
+    const isPortrait = screenOrientation === 'PORTRAIT';
 
-  // Refs to keep latest values accessible synchronously
+    const newLayout = {
+      x: 36,
+      width: (isPortrait ? width : height) - 72,
+      height: isPortrait ? 320 : 200,
+      y: isPortrait ? 100 : 50,
+    };
+
+    setFrameSize({ width: newLayout.width, height: newLayout.height });
+    setCutoutPosition({ x: newLayout.x, y: newLayout.y });
+    setFrameLayout(newLayout);
+  }, [screenOrientation]);
+
   const cutoutPositionRef = useRef(cutoutPosition);
   const frameSizeRef = useRef(frameSize);
 
-  // Sync refs with state when they change
   useEffect(() => {
     cutoutPositionRef.current = cutoutPosition;
   }, [cutoutPosition]);
@@ -36,7 +54,10 @@ const OverlayMask = ({ setFrameLayout }) => {
     frameSizeRef.current = frameSize;
   }, [frameSize]);
 
-  const pan = useRef(new Animated.ValueXY({ x: INITIAL_X, y: INITIAL_Y })).current;
+  const pan = useRef(new Animated.ValueXY({
+    x: cutoutPosition.x,
+    y: cutoutPosition.y,
+  })).current;
 
   const panResponder = useRef(
     PanResponder.create({
@@ -58,7 +79,7 @@ const OverlayMask = ({ setFrameLayout }) => {
       },
       onPanResponderRelease: () => {
         pan.flattenOffset();
-        setFrameLayout?.({
+        updateFrameLayout({
           x: pan.x._value,
           y: pan.y._value,
           width: frameSizeRef.current.width,
@@ -68,7 +89,13 @@ const OverlayMask = ({ setFrameLayout }) => {
     })
   ).current;
 
-  const resizeResponder = (side) =>
+  const updateFrameLayout = (layout) => {
+    setFrameLayout?.(layout);
+    setCutoutPosition({ x: layout.x, y: layout.y });
+    setFrameSize({ width: layout.width, height: layout.height });
+  };
+
+  const resizeResponder = useCallback((side) =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderMove: (_, { dx, dy }) => {
@@ -81,65 +108,94 @@ const OverlayMask = ({ setFrameLayout }) => {
           case 'topLeft':
             newWidth = Math.max(MIN_WIDTH, frameSizeRef.current.width - dx);
             newHeight = Math.max(MIN_HEIGHT, frameSizeRef.current.height - dy);
-            newX += dx;
-            newY += dy;
+            newX = Math.max(0, Math.min(newX + dx, SCREEN_WIDTH - newWidth));
+            newY = Math.max(0, Math.min(newY + dy, SCREEN_HEIGHT - newHeight));
             break;
           case 'topRight':
             newWidth = Math.max(MIN_WIDTH, frameSizeRef.current.width + dx);
             newHeight = Math.max(MIN_HEIGHT, frameSizeRef.current.height - dy);
-            newY += dy;
+            newX = Math.max(0, Math.min(newX, SCREEN_WIDTH - newWidth));
+            newY = Math.max(0, Math.min(newY + dy, SCREEN_HEIGHT - newHeight));
             break;
           case 'bottomLeft':
             newWidth = Math.max(MIN_WIDTH, frameSizeRef.current.width - dx);
             newHeight = Math.max(MIN_HEIGHT, frameSizeRef.current.height + dy);
-            newX += dx;
+            newX = Math.max(0, Math.min(newX + dx, SCREEN_WIDTH - newWidth));
+            newY = Math.max(0, Math.min(newY, SCREEN_HEIGHT - newHeight));
             break;
           case 'bottomRight':
             newWidth = Math.max(MIN_WIDTH, frameSizeRef.current.width + dx);
             newHeight = Math.max(MIN_HEIGHT, frameSizeRef.current.height + dy);
+            newX = Math.max(0, Math.min(newX, SCREEN_WIDTH - newWidth));
+            newY = Math.max(0, Math.min(newY, SCREEN_HEIGHT - newHeight));
             break;
           case 'top':
             newHeight = Math.max(MIN_HEIGHT, frameSizeRef.current.height - dy);
-            newY += dy;
+            newY = Math.max(0, Math.min(newY + dy, SCREEN_HEIGHT - newHeight));
             break;
           case 'bottom':
             newHeight = Math.max(MIN_HEIGHT, frameSizeRef.current.height + dy);
+            newY = Math.max(0, Math.min(newY, SCREEN_HEIGHT - newHeight));
             break;
           case 'left':
             newWidth = Math.max(MIN_WIDTH, frameSizeRef.current.width - dx);
-            newX += dx;
+            newX = Math.max(0, Math.min(newX + dx, SCREEN_WIDTH - newWidth));
             break;
           case 'right':
             newWidth = Math.max(MIN_WIDTH, frameSizeRef.current.width + dx);
+            newX = Math.max(0, Math.min(newX, SCREEN_WIDTH - newWidth));
             break;
         }
 
         setFrameSize({ width: newWidth, height: newHeight });
         setCutoutPosition({ x: newX, y: newY });
-        pan.setValue({ x: newX - pan.x._offset, y: newY - pan.y._offset });
+        pan.setValue({ x: newX, y: newY });
       },
       onPanResponderRelease: () => {
-        // Call setFrameLayout with latest values on resize end
-        setFrameLayout?.({
+        updateFrameLayout({
           x: cutoutPositionRef.current.x,
           y: cutoutPositionRef.current.y,
           width: frameSizeRef.current.width,
           height: frameSizeRef.current.height,
         });
       },
-    });
+    }), []);
 
-    useEffect(()=>{
-      console.log(frameSize);
-    },[frameSize]);
-
-  const renderCorner = (corner, style) => (
+  const renderCorner = useCallback((corner, style) => (
     <View {...resizeResponder(corner).panHandlers} style={[styles.corner, style]} />
-  );
+  ), [resizeResponder]);
 
-  const renderSideMarker = (side, style) => (
-    <View {...resizeResponder(side).panHandlers} style={[styles.sideMarker, style]} />
-  );
+  const renderSideMarker = useCallback((side, style) => {
+    if (frameSize.height <= SIDE_MARKER_HIDE_THRESHOLD) { return null; }
+
+    // Adjust marker size based on frame height
+    const markerSize = Math.min(64, frameSize.height * 0.5);
+    const markerOffset = -markerSize / 2;
+
+    const markerStyle = {
+      ...styles.sideMarker,
+      ...style,
+    };
+
+    // Adjust vertical markers (left/right)
+    if (side === 'left' || side === 'right') {
+      markerStyle.height = markerSize;
+      markerStyle.marginTop = markerOffset;
+    }
+
+    return (
+      <View {...resizeResponder(side).panHandlers} style={markerStyle} />
+    );
+  }, [resizeResponder, frameSize.height]);
+
+  const frameStyle = useMemo(() => [
+    styles.frame,
+    {
+      width: frameSize.width,
+      height: frameSize.height,
+      transform: pan.getTranslateTransform(),
+    },
+  ], [frameSize.width, frameSize.height, pan]);
 
   return (
     <View style={styles.container}>
@@ -168,26 +224,21 @@ const OverlayMask = ({ setFrameLayout }) => {
 
       <Animated.View
         {...panResponder.panHandlers}
-        style={[
-          styles.frame,
-          {
-            width: frameSize.width,
-            height: frameSize.height,
-            transform: pan.getTranslateTransform(),
-          },
-        ]}
+        style={frameStyle}
       >
-        {/* Corner Handles */}
         {renderCorner('topLeft', styles.topLeftCorner)}
         {renderCorner('topRight', styles.topRightCorner)}
         {renderCorner('bottomLeft', styles.bottomLeftCorner)}
         {renderCorner('bottomRight', styles.bottomRightCorner)}
 
-        {/* Side Resize Handles */}
-        {renderSideMarker('top', styles.topMarker)}
-        {renderSideMarker('bottom', styles.bottomMarker)}
-        {frameSize.height > 50 ? renderSideMarker('left', styles.leftMarker) : null}
-        {frameSize.height > 50 ? renderSideMarker('right', styles.rightMarker) : null}
+        {frameSize.height > SIDE_MARKER_HIDE_THRESHOLD && (
+          <>
+            {renderSideMarker('top', styles.topMarker)}
+            {renderSideMarker('bottom', styles.bottomMarker)}
+            {renderSideMarker('left', styles.leftMarker)}
+            {renderSideMarker('right', styles.rightMarker)}
+          </>
+        )}
       </Animated.View>
     </View>
   );
@@ -198,7 +249,6 @@ const styles = StyleSheet.create({
   frame: {
     position: 'absolute',
   },
-
   corner: {
     position: 'absolute',
     width: BORDER_LENGTH,
@@ -233,7 +283,6 @@ const styles = StyleSheet.create({
     borderRightWidth: BORDER_WIDTH,
     borderBottomRightRadius: 12,
   },
-
   sideMarker: {
     position: 'absolute',
     backgroundColor: '#FF6C0A',
@@ -260,21 +309,17 @@ const styles = StyleSheet.create({
   leftMarker: {
     left: 0,
     top: '50%',
-    marginTop: -32,
     width: 6,
-    height: 64,
     borderTopRightRadius: 12,
     borderBottomRightRadius: 12,
   },
   rightMarker: {
     right: 0,
     top: '50%',
-    marginTop: -32,
     width: 6,
-    height: 64,
     borderTopLeftRadius: 12,
     borderBottomLeftRadius: 12,
   },
 });
 
-export default OverlayMask;
+export default React.memo(OverlayMask);

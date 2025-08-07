@@ -4,17 +4,16 @@ import {
   Image,
   Pressable,
   StatusBar,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
-import { Animations } from '../../components/animations/Animations';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { ThemeActions } from '../../redux/slice/theme/themeSlice';
+import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 const { width, height } = Dimensions.get('window');
 
 export const Intro = ({ navigation }) => {
@@ -41,31 +40,14 @@ export const Intro = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar backgroundColor={'#f37a22'} translucent={false} />
-      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 99 }}>
+      <View style={styles.imageContainer}>
         <Image
           source={
             isLightMode ? contentList[contentIndex]?.img?.light : contentList[contentIndex]?.img?.dark
           }
-          style={{
-            height: '100%',
-            width: '100%',
-            resizeMode: 'cover',
-          }}
+          style={styles.fullScreenImage}
         />
-        <Pressable onPress={handleThemeToggle} style={{
-          backgroundColor: '#FFF6E7',
-          width: 67,
-          height: 34.96,
-          borderRadius: 36,
-          position: 'absolute',
-          top: 16,
-          right: 16,
-          display: 'flex',
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          paddingHorizontal: 4.37,
-        }}>
+        <Pressable onPress={handleThemeToggle} style={styles.themeToggleContainer}>
           <View
             style={[styles.toggleButton, !isLightMode && styles.toggleButtonInactive]}
           >
@@ -85,16 +67,8 @@ export const Intro = ({ navigation }) => {
       <View style={styles.content}>
         <View style={[styles.contentAnimatedWrapper, !isLightMode ? styles.contentMainWrapperActive : styles.contentMainWrapperInactive]}>
           <View style={styles.contentContainer}>
-            <View style={{
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              height: '100%',
-              paddingBottom: 36
-            }}>
-              <View style={{
-                flexDirection: 'column',
-                gap: 12
-              }}>
+            <View style={styles.contentInnerWrapper}>
+              <View style={styles.contentTextWrapper}>
                 {/* content header */}
                 <Text
                   numberOfLines={2}
@@ -167,13 +141,14 @@ export const Intro = ({ navigation }) => {
     </SafeAreaView>
   );
 };
+
 const contentList = [
   {
     img: {
       light: require('../../assets/images/intro1.png'),
       dark: require('../../assets/images/intro1_dark.png'),
     },
-    header: 'Chat, Snap & Learn with AI Homework Assistant',
+    header: 'Chat, Snap & Learn with \n AI Homework Assistant',
     list: [
       'Lorem ipsum dolor sit amet, consectetur',
       'adipiscing elit. Cras ac vehicula felis.',
@@ -185,7 +160,7 @@ const contentList = [
       light: require('../../assets/images/intro2.png'),
       dark: require('../../assets/images/intro2_dark.png'),
     },
-    header: 'Unleash Your Potential With Use of Our Powerful Tools',
+    header: 'Unleash Your Potential With\n Use of Our Powerful Tools',
     list: [
       'Lorem ipsum dolor sit amet, consectetur',
       'adipiscing elit. Cras ac vehicula felis.',
@@ -197,7 +172,7 @@ const contentList = [
       light: require('../../assets/images/intro3.png'),
       dark: require('../../assets/images/intro3_dark.png'),
     },
-    header: 'Unlock New Features With Our Premium Version',
+    header: 'Unlock New Features With\n Our Premium Version',
     list: [
       'Lorem ipsum dolor sit amet, consectetur',
       'adipiscing elit. Cras ac vehicula felis.',
@@ -205,75 +180,25 @@ const contentList = [
     ],
   },
 ];
-const styles = StyleSheet.create({
+
+const styles = responsiveStyleWrapper({
   container: {
     backgroundColor: 'white',
     flex: 1,
     position: 'relative',
   },
-  curvedView: {
-    backgroundColor: '#FF7F23',
-    height: height - (height / 10),
+  imageContainer: {
     position: 'absolute',
-    zIndex: 9,
-    top: -250,
-    left: -width * 0.25,
-    width: width * 1.5,
-    borderRadius: width * 0.75,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  image: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    height: '100%',
-    position: 'absolute',
-    top: 0,
     left: 0,
+    top: 0,
     right: 0,
-    zIndex: 9,
-  },
-  mobileTemplate: {
-    height: '100%',
-    width: '48%',
-    backgroundColor: '#FBE2DD',
-    borderWidth: 1.45,
-    borderColor: 'rgba(0, 0, 0, 0.3)',
-    borderTopLeftRadius: 43.55,
-    borderTopRightRadius: 43.55,
-    position: 'absolute',
     bottom: 0,
-    left: width * 0.384,
-    right: 0,
-    top: 314,
-    zIndex: 0,
+    zIndex: 99,
   },
-  mobileInnerImageWrapper: {
-    backgroundColor: '#060405',
-    borderRadius: 36.29,
+  fullScreenImage: {
     height: '100%',
-    position: 'absolute',
-    top: 5.355,
-    left: 5.355,
-    right: 5.355,
-    bottom: 5.355,
-  },
-  imageWrapper: {
-    position: 'absolute',
-    top: 7.15,
-    left: 7.15,
-    right: 7.15,
-    bottom: 7.15,
-  },
-  mobileInnerImage: {
-    height: '57%',
     width: '100%',
-    borderRadius: 27,
-    // resizeMode: '',
+    resizeMode: 'cover',
   },
   themeToggleContainer: {
     backgroundColor: '#FFF6E7',
@@ -281,15 +206,13 @@ const styles = StyleSheet.create({
     height: 34.96,
     borderRadius: 36,
     position: 'absolute',
-    // top: 12,
-    // right: 16,
-    top: 266, right: width * 0.30,
+    top: 16,
+    right: 16,
     display: 'flex',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 4.37,
-    // gap: 4.37,
   },
   toggleButton: {
     height: 29.13,
@@ -322,19 +245,26 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   contentMainWrapperActive: {
-    //backgroundColor: '#181826',
+    backgroundColor: '#181826',
   },
   contentMainWrapperInactive: {
-    //backgroundColor: '#fff',
-  },
-  contentTopEmptyWrapper: {
-    // height: '40%',
+    backgroundColor: '#fff',
   },
   contentContainer: {
     flex: 1,
     height: '100%',
     flexDirection: 'column',
     justifyContent: 'flex-start',
+  },
+  contentInnerWrapper: {
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    height: '100%',
+    paddingBottom: 36,
+  },
+  contentTextWrapper: {
+    flexDirection: 'column',
+    gap: 12,
   },
   contentHeader: {
     fontSize: 24,
@@ -391,7 +321,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionSkipButton: {
-    width: '50%',
+    width: 145,
     height: 50,
     borderRadius: 120,
     justifyContent: 'center',
@@ -433,5 +363,55 @@ const styles = StyleSheet.create({
   actionGetStartedIconWrapper: {
     transform: [{ rotate: '-90deg' }],
     marginLeft: 4,
+  },
+  curvedView: {
+    backgroundColor: '#FF7F23',
+    height: height - (height / 10),
+    position: 'absolute',
+    zIndex: 9,
+    top: -250,
+    left: -width * 0.25,
+    width: width * 1.5,
+    borderRadius: width * 0.75,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mobileTemplate: {
+    height: '100%',
+    width: '48%',
+    backgroundColor: '#FBE2DD',
+    borderWidth: 1.45,
+    borderColor: 'rgba(0, 0, 0, 0.3)',
+    borderTopLeftRadius: 43.55,
+    borderTopRightRadius: 43.55,
+    position: 'absolute',
+    bottom: 0,
+    left: width * 0.384,
+    right: 0,
+    top: 314,
+    zIndex: 0,
+  },
+  mobileInnerImageWrapper: {
+    backgroundColor: '#060405',
+    borderRadius: 36.29,
+    height: '100%',
+    position: 'absolute',
+    top: 5.355,
+    left: 5.355,
+    right: 5.355,
+    bottom: 5.355,
+  },
+  imageWrapper: {
+    position: 'absolute',
+    top: 7.15,
+    left: 7.15,
+    right: 7.15,
+    bottom: 7.15,
+  },
+  mobileInnerImage: {
+    height: '57%',
+    width: '100%',
+    borderRadius: 27,
   },
 });

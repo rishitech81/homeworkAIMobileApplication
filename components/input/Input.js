@@ -1,17 +1,23 @@
 import { useState } from 'react';
-import { View, TextInput, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { View, TextInput, Text, Image, TouchableOpacity } from 'react-native';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { useSelector } from 'react-redux';
+import { responsiveStyleWrapper } from '../responsive/responsiveStyleWrapper';
 
 export const CustomInput = ({
   value,
   onChangeText,
+  onPress,
   placeholder = 'Input text',
   disabled = false,
   success = false,
   error = false,
   secureTextEntry = false,
   showPasswordStrength = false,
+  readOnly = false,
+  eyeOff = false,
+  inputStyle = {},
+  boxStyle = {},
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false); // Visibility toggle state
@@ -36,22 +42,25 @@ export const CustomInput = ({
             borderColor: getBorderColor(),
             opacity: disabled ? 0.6 : 1,
           },
+          boxStyle,
         ]}
       >
         <TextInput
-          style={[styles.input, isDark && styles.onlyInputDark]}
+          style={[styles.input, isDark && styles.onlyInputDark, inputStyle && inputStyle]}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={isDark ? '#85858b' : '#595963'}
           editable={!disabled}
+          readOnly={readOnly}
           secureTextEntry={secureTextEntry && !isPasswordVisible} // Toggle visibility
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
+          onPress={onPress}
         />
 
         {/* Password eye toggle */}
-        {secureTextEntry && (
+        {(secureTextEntry && !eyeOff) && (
           <TouchableOpacity onPress={() => setIsPasswordVisible(prev => !prev)}>
             <Image
               source={
@@ -82,12 +91,11 @@ export const CustomInput = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
   strengthStyle: {
     marginTop: 4,
     fontSize: 12,
-    fontFamily: 'Lexend',
-    fontWeight: '300',
+    fontFamily: 'Lexend-Light',
   },
   imgStyle: {
     width: 15,
@@ -113,23 +121,22 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontFamily: 'Montserrat',
+    fontFamily: 'Montserrat-Regular',
     fontSize: 14,
-    lineHeight: 17.66,
-    color: 'rgba(47, 47, 63, 1)',
+    color: '#595963',
   },
   success: {
     marginTop: 4,
     color: 'rgba(2, 188, 125, 1)',
     fontSize: 12,
-    fontFamily: 'Lexend',
+    fontFamily: 'Lexend-Light',
     fontWeight: '300',
   },
   error: {
     marginTop: 4,
     color: 'rgba(255, 65, 65, 1)',
     fontSize: 12,
-    fontFamily: 'Lexend',
+    fontFamily: 'Lexend-Light',
     fontWeight: '300',
   },
   passwordIconTintDark: {

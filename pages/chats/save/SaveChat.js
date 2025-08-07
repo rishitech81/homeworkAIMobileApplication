@@ -1,145 +1,200 @@
 import { useSelector } from 'react-redux';
+import { useRef, useState, Fragment } from 'react';
+import {
+    FlatList,
+    Image,
+    Pressable,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from 'react-native';
+import Markdown from 'react-native-markdown-display';
 import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
-import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Fragment, useRef } from 'react';
 import { chatStyles, markdownStyles } from '../Chat';
-import Markdown from 'react-native-markdown-display';
-import LottieView from 'lottie-react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SubjectInfo } from './subjectInfo/SubjectInfo';
+import {responsiveStyleWrapper} from '../../../components/responsive/responsiveStyleWrapper';
+
 export const SaveChat = ({ navigation, route }) => {
-    const { messages } = route?.params;
-    console.log(messages);
+    const { messages, chatId } = route?.params;
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
-    const flatListRef = useRef();
-    const renderMessage = ({ item, index }) => {
-        return (
-            <Fragment key={index}>
-                {
-                    item?.type === 'user' ? (
-                        <View style={chatStyles.userContainer}>
-                            {item?.message && (
-                                <View style={[chatStyles.userMessage, isDark && chatStyles.userMessageDark]}>
-                                    <Text style={[chatStyles.messageText, isDark && chatStyles.messageTextDark]}>
-                                        {item.message}
-                                    </Text>
-                                </View>
-                            )}
-                            {item?.img && (
-                                item?.contentType === 'image' ? (
-                                    <View style={chatStyles.userMessageImage}>
-                                        <TouchableOpacity>
-                                            <Image source={{ uri: item.img }} style={chatStyles.userMessageImageBox} />
-                                        </TouchableOpacity>
-                                    </View>
-                                ) : (
-                                    <View style={[chatStyles.userMessage, isDark && chatStyles.userMessageDark]}>
-                                        <Text style={[chatStyles.messageText, isDark && chatStyles.messageTextDark]}>
-                                            File: {item?.img?.split('/').pop()}
-                                        </Text>
-                                    </View>
-                                )
-                            )}
-                        </View>
-                    ) : (
-                        <Fragment>
-                            {item?.icon && (
-                                <View style={chatStyles.aiIcoContainer}>
-                                    <Image source={require('../../../assets/icons/assistant.png')} />
-                                    <Text style={[chatStyles.aiIcoText, isDark && chatStyles.aiIcoTextDark]}>
-                                        Assistant
-                                    </Text>
-                                </View>
-                            )}
-                            <View
-                                style={[
-                                    chatStyles.aiContainer,
-                                    {
-                                        marginBottom: (index === messages?.length - 1 || item?.message !== 'Okay Sure! give me a moment to scan it') ? 28 : 0,
-                                    },
-                                ]}>
-                                {item?.message && (
-                                    <View style={[chatStyles.aiMessage, isDark && chatStyles.aiMessageDark]}>
-                                        <Markdown
-                                            style={{
-                                                body: [chatStyles.messageText, isDark && chatStyles.aiMessageTextDark],
-                                                ...markdownStyles,
-                                            }}>
-                                            {item.message}
-                                        </Markdown>
-                                    </View>
-                                )}
-                                {item?.img && (
-                                    <View style={chatStyles.userMessageImage}>
-                                        <Image source={{ uri: item.img }} style={chatStyles.userMessageImageBox} />
-                                    </View>
-                                )}
-                            </View>
-                        </Fragment>
-                    )
-                }
+    const [isSubjectSheet, setSubjectSheet] = useState(false);
 
-                {(index === messages?.length - 1) && (
-                    <Fragment>
-                        {messages?.[messages.length - 1]?.type === 'user' && (
-                            <View style={chatStyles.aiIcoContainer}>
-                                <Image source={require('../../../assets/icons/assistant.png')} />
-                                <Text style={[chatStyles.aiIcoText, isDark && chatStyles.aiIcoTextDark]}>
-                                    Assistant
-                                </Text>
-                            </View>
-                        )}
-                    </Fragment>
-                )}
-            </Fragment>
+    const [selectionMessages, setSelectionMessages] = useState([]);
+    const flatListRef = useRef();
+
+    const toggleSelectAll = () => {
+        if (selectionMessages.length === messages?.length) {
+            setSelectionMessages([]);
+        } else {
+            const allIndexes = messages?.map((_, index) => index) || [];
+            setSelectionMessages(allIndexes);
+        }
+    };
+
+    const onSelectMessage = (index) => {
+        setSelectionMessages((prev) =>
+            prev.includes(index)
+                ? prev.filter((i) => i !== index)
+                : [...prev, index]
         );
     };
 
+    const getMessageWrapperStyle = (index) => [
+        styles.messageWrapper,
+        selectionMessages.includes(index) && styles.messageSelected,
+        (selectionMessages.includes(index) && isDark) && styles?.messageSelectedDark,
+    ];
+
+    const renderUserMessage = (item, index) => (
+        <Pressable
+            style={getMessageWrapperStyle(index)}
+            onLongPress={() => onSelectMessage(index)}
+        >
+            <View style={chatStyles.userContainer}>
+                {item?.message && (
+                    <View style={[chatStyles.userMessage, isDark && chatStyles.userMessageDark]}>
+                        <Text style={[chatStyles.messageText, isDark && chatStyles.messageTextDark]}>
+                            {item.message}
+                        </Text>
+                    </View>
+                )}
+                {item?.img && (
+                    item?.contentType === 'image' ? (
+                        <View style={chatStyles.userMessageImage}>
+                            <TouchableOpacity>
+                                <Image source={{ uri: item.img }} style={chatStyles.userMessageImageBox} />
+                            </TouchableOpacity>
+                        </View>
+                    ) : (
+                        <View style={[chatStyles.userMessage, isDark && chatStyles.userMessageDark]}>
+                            <Text style={[chatStyles.messageText, isDark && chatStyles.messageTextDark]}>
+                                File: {item?.img?.split('/').pop()}
+                            </Text>
+                        </View>
+                    )
+                )}
+            </View>
+        </Pressable>
+    );
+
+    const renderAiMessage = (item, index) => (
+        <Fragment>
+            {item?.icon && (
+                <View style={chatStyles.aiIcoContainer}>
+                    <Image source={require('../../../assets/icons/assistant.png')} />
+                    <Text style={[chatStyles.aiIcoText, isDark && chatStyles.aiIcoTextDark]}>
+                        Assistant
+                    </Text>
+                </View>
+            )}
+            <Pressable
+                style={getMessageWrapperStyle(index)}
+                onLongPress={() => onSelectMessage(index)}
+            >
+                <View style={[chatStyles.aiContainer, index === messages?.length - 1 && styles.lastMessage]}>
+                    {item?.message && (
+                        <View style={[chatStyles.aiMessage, isDark && chatStyles.aiMessageDark]}>
+                            <Markdown style={{ body: [chatStyles.messageText, isDark && chatStyles.aiMessageTextDark], ...markdownStyles }}>
+                                {item.message}
+                            </Markdown>
+                        </View>
+                    )}
+                    {item?.img && (
+                        <View style={chatStyles.userMessageImage}>
+                            <Image source={{ uri: item.img }} style={chatStyles.userMessageImageBox} />
+                        </View>
+                    )}
+                </View>
+            </Pressable>
+        </Fragment>
+    );
+
+    const renderMessage = ({ item, index }) => (
+        <Fragment key={index}>
+            {item?.type === 'user' ? renderUserMessage(item, index) : renderAiMessage(item, index)}
+            {(index === messages?.length - 1 && item?.type === 'user') && (
+                <View style={chatStyles.aiIcoContainer}>
+                    <Image source={require('../../../assets/icons/assistant.png')} />
+                    <Text style={[chatStyles.aiIcoText, isDark && chatStyles.aiIcoTextDark]}>Assistant</Text>
+                </View>
+            )}
+        </Fragment>
+    );
+
+    const allSelected = selectionMessages.length === messages?.length;
+
     return (
-        <MainWrapper isDark={isDark} style={styles.main}>
-            <View style={styles.headerContainer}>
-                <Text style={[styles?.saveChatText, isDark && styles?.saveChatTextDark]}>Save Chat</Text>
-                <TouchableOpacity onPress={() => {
-                    navigation?.goBack();
-                }}>
-                    <Image
-                        style={styles.closeImage}
-                        source={
-                            isDark
-                                ? require('../../../assets/icons/close_dark.png')
-                                : require('../../../assets/icons/close.png')
-                        }
+        <GestureHandlerRootView style={styles.conatiner}>
+            <MainWrapper isDark={isDark} style={styles.main}>
+                <View>
+                    <View style={styles.headerContainer}>
+                        <Text style={[styles.saveChatText, isDark && styles.saveChatTextDark]}>Save Chat</Text>
+                        <TouchableOpacity onPress={() => {
+                            setSelectionMessages([]);
+                            navigation?.goBack();
+                        }}>
+                            <Image
+                                style={styles.closeImage}
+                                source={isDark
+                                    ? require('../../../assets/icons/close_dark.png')
+                                    : require('../../../assets/icons/close.png')}
+                            />
+                        </TouchableOpacity>
+                    </View>
+
+                    <TouchableOpacity onPress={toggleSelectAll} style={styles.selectionContainer}>
+                        <View style={[
+                            allSelected ? styles.selectionBox : styles.unSelectionBox,
+                            isDark && (allSelected ? styles.selectionBoxDark : styles.unSelectionBoxDark),
+                        ]}>
+                            {allSelected && (
+                                <Image
+                                    style={styles.selectionIcon}
+                                    source={require('../../../assets/icons/check.png')}
+                                />
+                            )}
+                        </View>
+                        <Text style={[styles.selectionText, isDark && styles.selectionTextDark]}>
+                            Select All
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+                <View style={chatStyles.flexFullAndBetween}>
+                    <FlatList
+                        ref={flatListRef}
+                        data={messages}
+                        renderItem={renderMessage}
+                        keyExtractor={(_, index) => index.toString()}
+                        contentContainerStyle={chatStyles.messageContainer}
+                        // onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                        // onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
                     />
-                </TouchableOpacity>
-            </View>
-            <View style={styles?.selectionContainer}>
-                <TouchableOpacity style={[styles?.selectionBox, isDark && styles?.selectionBoxDark]}>
-                    <Image
-                        style={styles?.selectionIcon}
-                        source={
-                            require('../../../assets/icons/check.png')
-                        }
-                    />
-                </TouchableOpacity>
-                <Text style={[styles?.selectionText, isDark && styles?.selectionTextDark]}>Select All</Text>
-            </View>
-            <View style={chatStyles.flexFullAndBetween}>
-                <FlatList
-                    ref={flatListRef}
-                    data={messages}
-                    renderItem={renderMessage}
-                    keyExtractor={(item, index) => index.toString()}
-                    contentContainerStyle={chatStyles.messageContainer}
-                    onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-                    onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
-                    ListFooterComponent={<View style={{ height: 24 }} />}
-                />
-            </View>
-        </MainWrapper>
+                </View>
+                {selectionMessages?.length > 0 ?
+                    <View style={styles.saveButtonContainer}>
+                        <TouchableOpacity style={styles.saveButton} onPress={() => { setSubjectSheet(true); }}>
+                            <Text style={styles.saveButtonText}>Save</Text>
+                        </TouchableOpacity>
+                    </View> : null}
+            </MainWrapper>
+            <SubjectInfo
+                selectionMessages={selectionMessages?.map(index => messages[index])}
+                open={isSubjectSheet}
+                onClose={() => { setSubjectSheet(false); }}
+                chatId={chatId}
+            />
+        </GestureHandlerRootView>
     );
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
+    conatiner: {
+        flex: 1,
+    },
     main: {
         justifyContent: 'flex-start',
         paddingHorizontal: 0,
@@ -164,10 +219,10 @@ const styles = StyleSheet.create({
     closeImage: {
         height: 41,
         width: 41,
+        resizeMode:'contain',
     },
     selectionContainer: {
         paddingHorizontal: 16,
-        paddingBottom: 16,
         flexDirection: 'row',
         gap: 16,
         alignItems: 'center',
@@ -176,7 +231,6 @@ const styles = StyleSheet.create({
         height: 20,
         width: 20,
         borderRadius: 3,
-        flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: '#FF7F23',
@@ -184,9 +238,20 @@ const styles = StyleSheet.create({
     selectionBoxDark: {
         backgroundColor: '#FF9446',
     },
+    unSelectionBox: {
+        height: 20,
+        width: 20,
+        borderRadius: 3,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1.75,
+        borderColor: '#FF7F23',
+    },
+    unSelectionBoxDark: {
+        borderColor: '#FF9446',
+    },
     selectionIcon: {
-        // height: 10.2,
-        // width: 7.29,
+        resizeMode: 'contain',
     },
     selectionText: {
         fontFamily: 'Lexend-Regular',
@@ -198,4 +263,41 @@ const styles = StyleSheet.create({
     selectionTextDark: {
         color: '#FFFFFF',
     },
+    messageWrapper: {
+        backgroundColor: 'transparent',
+    },
+    messageSelected: {
+        backgroundColor: 'rgba(255, 165, 82, .05)',
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        marginHorizontal: -16,
+        marginBottom: 8,
+    },
+    messageSelectedDark: {
+        backgroundColor: 'rgba(255, 165, 82, .2)',
+    },
+    lastMessage: {
+        marginBottom: 28,
+    },
+    saveButtonContainer: {
+        height: 93,
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    saveButton: {
+        height: 50,
+        width: '60%',
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderRadius: 28,
+        backgroundColor: '#FF7F23',
+    },
+    saveButtonText: {
+        fontFamily: 'Lexend-Medium',
+        fontSize: 15,
+        color: '#fff',
+    },
 });
+

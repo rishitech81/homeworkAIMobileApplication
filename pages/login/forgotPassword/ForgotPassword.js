@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Image, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { Animations } from '../../../components/animations/Animations';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -13,6 +13,7 @@ import { authSelector } from '../../../redux/selector/authSelector';
 import { authActions } from '../../../redux/slice/auth/authSlice';
 import { CustomInput } from '../../../components/input/Input';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
+import { responsiveStyleWrapper } from '../../../components/responsive/responsiveStyleWrapper';
 
 const forgotPasswordSchema = yup.object().shape({
     email: yup.string().required('Please enter your email address').email('Please enter a valid email address'),
@@ -122,9 +123,7 @@ export const ForgotPassword = ({ navigation }) => {
                             />
                         </Fragment>
                     </Animations.fade>
-                    <View style={[formStyles.submitWrap,{
-                        marginTop:64,
-                    }]}>
+                    <View style={[formStyles.submitWrap]}>
                         <Button
                             title={authData?.isFetching ? 'Processing...' : 'Recover'}
                             onPress={handleSubmit(onSubmit)}
@@ -139,7 +138,10 @@ export const ForgotPassword = ({ navigation }) => {
         </MainWrapper>
     );
 };
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
+    submitWrap:{
+        marginTop:64,
+    },
     backButtonWrapper: {
         display: 'flex',
         marginBottom: 24,

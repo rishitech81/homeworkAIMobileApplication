@@ -1,54 +1,71 @@
-import { Dimensions, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View, ScrollView } from 'react-native';
+import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView, Pressable } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { useEffect, useState } from 'react';
-import IonIcon from 'react-native-vector-icons/FontAwesome';
+import { Fragment, useEffect, useState } from 'react';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
-import axiosClient from '../../api/axiosClient';
 import { useDispatch, useSelector } from 'react-redux';
 import { authSelector } from '../../redux/selector/authSelector';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { authActions } from '../../redux/slice/auth/authSlice';
+import { AnimatedCircularProgress } from 'react-native-circular-progress';
+import { getAccountActions } from '../../redux/slice/account/getAccountSlice';
+import { accountActions } from '../../redux/slice/account/accountSlice';
+import { getAccountSelector } from '../../redux/selector/account/getAccountSelector';
+import ImagePicker from 'react-native-image-crop-picker';
+import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 const { width } = Dimensions.get('window');
 
 export const Profile = ({ navigation, setIsLoggedIn }) => {
-    const [isSelected, setIsSelected] = useState('');
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
-    const [isFocus, setIsFocus] = useState(false);
     const authData = useSelector(authSelector);
-    const [value, setValue] = useState('');
-    const [profileCompletion, setProfileCompletion] = useState(65);
-    const dispatch = useDispatch()
+    const updatedAuthData = useSelector(getAccountSelector);
+    const [tempImg, setTempImg] = useState();
+    const [, setValue] = useState('');
+    const dispatch = useDispatch();
     const handleLogout = async () => {
         try {
+            GoogleSignin?.signOut();
             dispatch(authActions.reset());
             await AsyncStorage.removeItem('refreshToken');
             setIsLoggedIn(false);
-            GoogleSignin?.signOut();
             navigation?.navigate('intro');
         } catch (error) {
             console.log('Logout failed:');
         }
     };
     useEffect(() => {
-        if (authData?.data?.data?.accessToken) {
-            axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
-        }
-    }, [authData]);
-    useEffect(() => {
         setValue('');
-    }, []);
-    const handleNavigation = (screen) => {
-        navigation?.navigate(screen)
-    }
+        dispatch(getAccountActions.getDetails());
+    }, [dispatch]);
+    useEffect(() => {
+        if (updatedAuthData?.data?.data?.profilePic) {
+            setTempImg(updatedAuthData?.data?.data?.profilePic?.replace('admin', 'api'));
+        }
+    }, [updatedAuthData]);
+    useEffect(() => {
+        console.log(authData);
+    }, [authData]);
+    const handleImagePick = async () => {
+        const result = await ImagePicker.openPicker({
+            multiple: false,
+            mediaType: 'photo',
+            compressImageQuality: 0.5,
+        });
+        setTempImg(result?.path);
+        let obj = {
+            'uri': result?.path,
+            'type': result?.mime,
+            'name': result?.filename,
+        };
+        let fd = new FormData();
+        fd.append('profilePic', obj);
+        dispatch(accountActions.updateProfilePic(fd));
+    };
 
     return (
         <MainWrapper isDark={isDark} style={styles?.main}>
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles?.flexFullAndBetween}
-            >
+            <View style={styles?.flexFullAndBetween}>
                 <View style={styles?.headerContainer}>
                     <View style={[styles?.bannerContainer, isDark && styles?.bannerContainerDark]}>
                         <Image
@@ -56,38 +73,53 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                             style={styles?.bannerImage}
                         />
                         <View style={styles?.bannerContent}>
+                            <View style={styles?.avatarContainer} key={tempImg}>
+                                {tempImg ? (
+                                    <View style={styles?.tempImageActive}>
+                                        <Image source={{ uri: tempImg }} style={styles?.tempImageStyle} />
+                                    </View>
+                                ) : (
+                                    <Text style={[styles?.avatarText, isDark && styles?.avatarTextDark]}>
+                                        {authData?.data?.data?.name?.at(0)?.toUpperCase()}
+                                    </Text>
+                                )}
 
-                            <View style={styles?.avatarContainer}>
-
-                                <Text style={[styles?.avatarText, isDark && styles?.avatarTextDark]}>S</Text>
-                                <TouchableOpacity style={styles?.editAvatarButton}>
+                                <Pressable style={styles?.editAvatarButton} onPress={handleImagePick}>
                                     <Image
                                         source={require('../../assets/icons/edit-profile.png')}
                                         style={styles?.editIcon}
                                     />
-                                </TouchableOpacity>
+                                </Pressable>
 
+                                <AnimatedCircularProgress
+                                    size={styles?.tempImageStyle?.height + 2.75}
+                                    width={3}
+                                    fill={60}
+                                    tintColor="#4793FF"
+                                    backgroundColor="transparent"
+                                    rotation={0}
+                                    style={styles?.animatedCircle}
+                                />
                             </View>
                             <View>
-                                <Text style={styles?.userName}>Shaili Diwan</Text>
-                                <Text style={styles?.userPlan}>Pro Plan</Text>
-                                <View style={styles?.profileCompletionContainer}>
+                                <Text style={styles?.userName} numberOfLines={1} ellipsizeMode="tail">{authData?.data?.data?.name}</Text>
+                                <Text style={styles?.userPlan}>{authData?.data?.data?.useSubscription ? 'Pro Plan' : 'Free'}</Text>
+                                <TouchableOpacity onPress={() => navigation?.navigate('personalDetails')} style={styles?.profileCompletionContainer}>
                                     <Text style={styles?.profileCompletionText}>Complete Profile</Text>
                                     <Image
                                         source={require('../../assets/icons/complete-profile.png')}
                                         style={styles?.profileCompletionIcon}
                                     />
-                                </View>
+                                </TouchableOpacity>
                             </View>
                         </View>
                     </View>
                 </View>
-
                 <View style={styles?.cardContainer}>
                     <View style={[styles?.cardItem, isDark && styles?.cardItemDark]}>
                         <Image
                             source={require('../../assets/icons/coin.png')}
-                            style={styles?.cardIcon}
+                            style={[styles?.cardIcon]}
                         />
                         <View>
                             <Text style={[styles?.cardLabel, isDark && styles?.cardLabelDark]}>My tokens, Left</Text>
@@ -97,7 +129,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                     <View style={[styles?.cardItem, isDark && styles?.cardItemDark]}>
                         <Image
                             source={require('../../assets/icons/storage.png')}
-                            style={[styles?.cardIcon, { borderRadius: 0 }]}
+                            style={[styles?.cardIcon]}
                         />
                         <View>
                             <Text style={[styles?.cardLabel, isDark && styles?.cardLabelDark]}>My storage, Left</Text>
@@ -105,70 +137,87 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                         </View>
                     </View>
                 </View>
-
                 <ScrollView style={styles?.linksScrollContainer} showsVerticalScrollIndicator={false}>
                     <View style={styles?.topLinksContainer}>
                         {topLinks?.map((link, index) => (
-                            <TouchableOpacity
-                                key={index}
-                                style={[
-                                    styles?.linkItem,
-                                    isDark && styles?.linkItemDark,
-                                    index !== topLinks?.length - 1 && styles?.linkItemBorder,
-                                    isDark && index !== topLinks?.length - 1 && styles?.linkItemBorderDark
-                                ]}
-                            >
-                                <View style={styles?.linkContent}>
-                                    <View style={styles?.linkIconContainer}>
-                                        <Image
-                                            source={link?.icon}
-                                            style={styles?.linkIcon}
-                                        />
+                            <Fragment key={index}>
+                                <TouchableOpacity
+                                    onPress={() => { index === 0 && navigation?.navigate('personalDetails'); }}
+                                    key={index}
+                                    style={[
+                                        styles?.linkItem,
+                                        isDark && styles?.linkItemDark,
+                                    ]}
+                                >
+                                    <View style={styles?.linkContent}>
+                                        <View style={styles?.linkIconWrapper}>
+                                            <View style={[styles?.linkIconContainer, isDark && styles?.linkIconContainerDark]}>
+                                                <Image
+                                                    source={link?.icon}
+                                                    style={[
+                                                        styles?.linkIcon,
+                                                        link?.size,
+                                                    ]}
+                                                />
+                                            </View>
+                                        </View>
+                                        <Text style={[styles?.linkText, isDark && styles?.linkTextDark]}>{link?.text ?? ''}</Text>
                                     </View>
-                                    <Text style={[styles?.linkText, isDark && styles?.linkTextDark]}>{link?.text ?? ""}</Text>
-                                </View>
-                                <Image
-                                    source={require('../../assets/icons/colored_chevron_right.png')}
-                                    style={styles?.chevronIcon}
-                                />
-                            </TouchableOpacity>
-                        ))}
-                    </View>
-                    <View style={styles?.otherLinksContainer}>
-                        <View style={[styles?.otherLinksHeader, isDark && styles?.otherLinksHeaderDark]}>
-                            <Text style={styles?.otherLinksHeaderText}>Other Links</Text>
-                        </View>
-                        {otherLinks?.map((link, index) => (
-                            <TouchableOpacity
-                                key={index}
-                                style={[
-                                    styles?.linkItem,
-                                    isDark && styles?.linkItemDark,
-                                    index !== otherLinks?.length - 1 && styles?.linkItemBorder,
-                                    isDark && index !== otherLinks?.length - 1 && styles?.linkItemBorderDark
-                                ]}
-                                onPress={link?.text === 'Logout' ? handleLogout : null}
-                            >
-                                <View style={styles?.linkContent}>
-                                    <View style={styles?.linkIconContainer}>
-                                        <Image
-                                            source={link?.icon}
-                                            style={styles?.linkIcon}
-                                        />
-                                    </View>
-                                    <Text style={[styles?.linkText, isDark && styles?.linkTextDark]}>{link?.text ?? ""}</Text>
-                                </View>
-                                {link?.isChild && (
                                     <Image
                                         source={require('../../assets/icons/colored_chevron_right.png')}
                                         style={styles?.chevronIcon}
                                     />
-                                )}
-                            </TouchableOpacity>
+                                </TouchableOpacity>
+                                {index !== topLinks?.length - 1 && <View style={[styles?.linkItemBorder, isDark && styles?.linkItemBorderDark]} />}
+                            </Fragment>
+                        ))}
+                    </View>
+                    <View style={styles?.otherLinksContainer}>
+                        <View style={[styles?.otherLinksHeader, isDark && styles?.otherLinksHeaderDark]}>
+                            <Text style={[styles?.otherLinksHeaderText, isDark && styles?.otherLinksHeaderTextDark]}>Other Links</Text>
+                        </View>
+                        {otherLinks?.map((link, index) => (
+                            <Fragment key={index}>
+                                <TouchableOpacity
+                                    key={index}
+                                    style={[
+                                        styles?.linkItem,
+                                        isDark && styles?.linkItemDark,
+                                    ]}
+                                    onPress={
+                                        () => {
+                                            link?.text === 'Logout' ? handleLogout() : link?.link ? navigation.navigate(link?.link) : null;
+                                        }
+                                    }
+                                >
+                                    <View style={styles?.linkContent}>
+                                        <View style={styles?.linkIconWrapper}>
+                                            <View style={[styles?.linkIconContainer, isDark && styles?.linkIconContainerDark]}>
+                                                <Image
+                                                    source={link?.icon}
+                                                    style={[styles?.linkIcon, link?.size]}
+                                                />
+                                            </View>
+                                        </View>
+                                        {
+                                            link?.text === 'Logout' ?
+                                                <Text style={[styles?.linkText, isDark && styles?.linkTextDark, styles?.onlyLogOutText]}>{link?.text ?? ''}</Text> :
+                                                <Text style={[styles?.linkText, isDark && styles?.linkTextDark]}>{link?.text ?? ''}</Text>
+                                        }
+                                    </View>
+                                    {link?.isChild && (
+                                        <Image
+                                            source={require('../../assets/icons/colored_chevron_right.png')}
+                                            style={[styles?.chevronIcon]}
+                                        />
+                                    )}
+                                </TouchableOpacity>
+                                {index !== otherLinks?.length - 1 && <View style={[styles?.linkItemBorder, isDark && styles?.linkItemBorderDark]} />}
+                            </Fragment>
                         ))}
                     </View>
                 </ScrollView>
-            </KeyboardAvoidingView>
+            </View>
         </MainWrapper>
     );
 };
@@ -176,76 +225,118 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
 const topLinks = [
     {
         text: 'Personal Details',
-        icon: require('../../assets/icons/personal_details.png')
+        icon: require('../../assets/icons/personal_details.png'),
+        size: {
+            height: 16,
+            width: 16,
+        },
     },
     {
         text: 'My Plan',
-        icon: require('../../assets/icons/personal_details.png')
-    }
+        icon: require('../../assets/icons/my_plan.png'),
+        size: {
+            height: 18,
+            width: 17.46,
+        },
+    },
 ];
 
 const otherLinks = [
     {
         text: 'Help & Support',
         isChild: true,
-        icon: require('../../assets/icons/help.png')
+        icon: require('../../assets/icons/help.png'),
+        size: {
+            height: 18,
+            width: 18,
+        },
+        link:'helpAndSupport',
     },
     {
         text: 'FAQ',
         isChild: true,
-        icon: require('../../assets/icons/faq.png')
+        icon: require('../../assets/icons/faq.png'),
+        size: {
+            height: 18,
+            width: 18,
+        },
+        link:'faq',
     },
     {
         text: 'Terms of Use',
         isChild: true,
-        icon: require('../../assets/icons/terms.png')
+        icon: require('../../assets/icons/terms.png'),
+        size: {
+            height: 17.61,
+            width: 17.61,
+        },
+        link: 'termsAndCondition',
     },
     {
         text: 'Privacy Policy',
         isChild: true,
-        icon: require('../../assets/icons/privacy.png')
+        icon: require('../../assets/icons/privacy.png'),
+        size: {
+            height: 18,
+            width: 18,
+        },
+        link:'privacyPolicy',
     },
     {
         text: 'Rate Us',
         isChild: false,
-        icon: require('../../assets/icons/rate_us.png')
+        icon: require('../../assets/icons/rate_us.png'),
+        size: {
+            height: 18,
+            width: 18,
+        },
     },
     {
         text: 'Logout',
         isChild: false,
-        icon: require('../../assets/icons/logout.png')
-    }
+        icon: require('../../assets/icons/logout.png'),
+        size: {
+            height: 16,
+            width: 16,
+        },
+    },
 ];
 
 const DATA = [
     {
         img: require('../../assets/icons/library.png'),
         text: 'Library',
-        screen: undefined
+        screen: undefined,
     },
     {
         img: require('../../assets/icons/tools.png'),
         text: 'Tools',
-        screen: 'tools'
+        screen: 'tools',
     },
     {
         img: require('../../assets/icons/scan_icon_inactive.png'),
         text: 'Scan & Solve',
-        screen: 'root'
+        screen: 'root',
     },
     {
         img: require('../../assets/icons/tutor.png'),
         text: 'Tutors',
-        screen: undefined
+        screen: undefined,
     },
     {
         img: require('../../assets/icons/profile.png'),
         text: 'Profile',
-        screen: 'profile'
+        screen: 'profile',
     },
 ];
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
+    onlyLogOutText: { color: '#FF7F23' },
+    animatedCircle: { position: 'absolute', top: -1.5 },
+    tempImageActive: {
+        overflow: 'hidden', height: 56.58,
+        width: 56.58, borderRadius: '100%',
+    },
     main: {
         justifyContent: 'flex-start',
         paddingHorizontal: 0,
@@ -262,14 +353,14 @@ const styles = StyleSheet.create({
         padding: 16,
     },
     bannerContainer: {
-        backgroundColor: "#FF7F23",
-        width: "100%",
+        backgroundColor: '#FF7F23',
+        width: '100%',
+        height: 100,
         borderRadius: 16,
-        aspectRatio: 3.5 / 1,
-        position: "relative"
+        position: 'relative',
     },
     bannerContainerDark: {
-        backgroundColor: "#FF7F23",
+        backgroundColor: '#FF7F23',
     },
     bannerImage: {
         width: '100%',
@@ -278,86 +369,81 @@ const styles = StyleSheet.create({
         borderRadius: 16,
     },
     bannerContent: {
-        flexDirection: "row",
-        position: "absolute",
-        paddingLeft: 16,
-        paddingVertical: 16,
-        top: 0,
-        left: 0,
-        alignItems: "center",
-        gap: 15,
-        width: "76%",
-        height: "100%",
-        borderRadius: 16
+        flexDirection: 'row',
+        position: 'absolute',
+        alignItems: 'center',
+        gap: 16,
+        height: '100%',
+        width: '100%',
+        borderRadius: 16,
+        paddingLeft: 22,
     },
     avatarContainer: {
-        height: "100%",
-        aspectRatio: 2 / 2,
-        justifyContent: "center",
-        alignItems: "center",
-        position: "relative",
-        backgroundColor: "#FFF6E7",
-        borderRadius: 100
+        height: 56.58,
+        width: 56.58,
+        justifyContent: 'center',
+        alignItems: 'center',
+        position: 'relative',
+        backgroundColor: '#FFF6E7',
+        borderRadius: '100%',
+    },
+    tempImageStyle: {
+        height: 56.58,
+        width: 56.58,
+        borderRadius:120,
+        resizeMode: 'cover',
     },
     avatarText: {
-        color: "#292734",
-        fontWeight: "800",
+        color: '#292734',
+        fontFamily: 'Inter_24pt-ExtraBold',
         fontSize: 32,
         position: 'absolute',
-        zIndex: 1
+        zIndex: 1,
     },
     avatarTextDark: {
-        color: "#292734"
+        color: '#292734',
     },
     editAvatarButton: {
-        position: "absolute",
-        borderRadius: 100,
-        height: 28,
-        width: 28,
-        bottom: 6,
+        position: 'absolute',
+        bottom: 3,
         right: -6,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "#FCC939",
-        borderWidth: 2,
-        borderColor: "#FFFFFF",
-        zIndex: 2
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 2,
     },
     editIcon: {
-        width: 12,
-        height: 12,
-        resizeMode: 'cover',
-        borderRadius: 16,
+        height: 22,
+        width: 22,
+        resizeMode: 'contain',
     },
     userName: {
         fontSize: 20,
-        fontWeight: 800,
-        color: "#FFF",
-        fontFamily: "Inter"
+        fontFamily: 'Inter_24pt-ExtraBold',
+        color: '#FFF',
     },
     userPlan: {
         fontSize: 14,
-        fontWeight: 500,
-        color: "#FFF",
-        // fontFamily: "Lexend"
+        color: '#FFF',
+        fontFamily: 'Lexend-Medium',
+        lineHeight: 17.66,
     },
     profileCompletionContainer: {
-        flexDirection: "row",
-        gap: 10,
-        alignItems: "center",
-        marginTop: 10
+        flexDirection: 'row',
+        gap: 8,
+        alignItems: 'flex-end',
+        marginTop: 8,
     },
     profileCompletionText: {
         fontSize: 14,
         fontWeight: 400,
-        color: "#FFF",
+        color: '#FFF',
         lineHeight: 16,
-        fontFamily: "Lexend"
+        fontFamily: 'Lexend-Regular',
     },
     profileCompletionIcon: {
-        width: 16,
-        height: 16,
-        resizeMode: 'cover',
+        width: 15,
+        height: 15,
+        resizeMode: 'contain',
         borderRadius: 16,
     },
     cardContainer: {
@@ -365,126 +451,136 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: 16,
-        paddingTop: 0
+        paddingTop: 0,
     },
     cardItem: {
-        width: "48%",
-        flexDirection: "row",
+        width: '48%',
+        flexDirection: 'row',
         gap: 14,
-        alignItems: "center",
-        borderRadius: 18,
+        alignItems: 'center',
+        borderRadius: 17.48,
         padding: 14,
         borderWidth: 1,
-        borderColor: "rgba(165, 165, 165, 0.25)"
+        borderColor: 'rgba(165, 165, 165, 0.25)',
     },
     cardItemDark: {
-        backgroundColor: "#2F2F3F",
-        borderColor: "rgba(165, 165, 165, 0.1)"
+        backgroundColor: '#2F2F3F',
+        borderColor: 'rgba(165, 165, 165, 0.1)',
     },
     cardIcon: {
-        width: 30,
-        height: 30,
         resizeMode: 'contain',
-        borderRadius: 16,
+        width: 24,
+        height: 24,
     },
     cardLabel: {
-        color: "#252538",
-        fontFamily: "Lexend",
-        fontWeight: 300,
+        color: '#252538',
+        fontFamily: 'Lexend-Light',
         fontSize: 12,
-        lineHeight: 18
+        lineHeight: 18,
     },
     cardLabelDark: {
-        color: "#F2F2F2"
+        color: '#F2F2F2',
     },
     cardValue: {
-        color: "#1C1D52",
-        fontFamily: "Lexend",
-        fontWeight: 700,
-        fontSize: 14
+        color: '#1C1D52',
+        fontFamily: 'Arimo-Bold',
+        fontSize: 14,
     },
     cardValueDark: {
-        color: "#FFFFFF"
+        color: '#FFFFFF',
     },
     linksScrollContainer: {
-        flex:1,
+        flex: 1,
     },
     topLinksContainer: {
         alignItems: 'center',
-        paddingHorizontal: 16,
-        marginBottom: 6
+        paddingHorizontal: 20,
+        marginBottom: 6,
     },
     otherLinksContainer: {
         alignItems: 'center',
-        paddingHorizontal: 16,
+        paddingHorizontal: 20,
         paddingBottom: 120,
     },
     linkItem: {
-        width: "100%",
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: 6,
-        paddingVertical: 10,
+        width: '100%',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: 10,
+        paddingLeft: 0,
+        borderRadius: 16,
     },
     linkItemDark: {
-        backgroundColor: "transparent"
+        backgroundColor: 'transparent',
     },
     linkItemBorder: {
-        borderBottomWidth: 1,
-        borderColor: "#F2F2F2"
+        height: 1,
+        width: '100%',
+        backgroundColor: '#F2F2F2',
     },
     linkItemBorderDark: {
-        borderColor: "#595963"
+        backgroundColor: '#2F2F3F',
     },
     linkContent: {
         width: '80%',
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    linkIconWrapper: {
+        width: 62,
     },
     linkIconContainer: {
         height: 40,
         width: 40,
         borderRadius: 100,
-        backgroundColor: "#FFF6E7",
-        justifyContent: "center",
-        alignItems: "center"
+        backgroundColor: '#FFF6E7',
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#FFF6E7',
+    },
+    linkIconContainerDark: {
+        backgroundColor: '#2F2F3F',
+        borderColor: 'rgba(165, 165, 165, 0.25)',
     },
     linkIcon: {
-        width: 20,
-        height: 20,
         resizeMode: 'contain',
     },
     linkText: {
         fontSize: 14,
-        fontWeight: 700,
-        color: "#1C1D52"
+        fontFamily: 'Arimo-Bold',
+        color: '#1C1D52',
     },
     linkTextDark: {
-        color: "#FFFFFF"
+        color: '#F2F2F2',
     },
     chevronIcon: {
-        width: 20,
-        height: 20,
+        width: 15,
+        height: 15,
         resizeMode: 'contain',
     },
     otherLinksHeader: {
-        width: "100%",
-        backgroundColor: "#FFF6E7",
-        paddingHorizontal: 12,
-        paddingVertical: 12,
-        borderRadius: 100,
+        width: '100%',
+        backgroundColor: '#FFF6E7',
+        paddingHorizontal: 22,
+        height: 38,
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: 18,
         marginBottom: 6,
     },
     otherLinksHeaderDark: {
-        backgroundColor: "#FFF6E7",
+        backgroundColor: '#353541',
     },
     otherLinksHeaderText: {
         fontSize: 16,
-        fontWeight: 700,
+        fontFamily: 'Arimo-Bold',
         lineHeight: 18,
-        color: "#292734"
+        color: '#292734',
+    },
+    otherLinksHeaderTextDark: {
+        color: '#FFFFFF',
     },
     bottomBarContainer: {
         shadowColor: '#000',
@@ -509,7 +605,7 @@ const styles = StyleSheet.create({
     },
     bottomBarIconContainer: {
         width: 25,
-        height: 25
+        height: 25,
     },
     bottomBarIcon: {
         width: '100%',
@@ -519,12 +615,12 @@ const styles = StyleSheet.create({
     bottomBarText: {
         fontFamily: 'Lexend',
         fontSize: 12,
-        color: '#595963'
+        color: '#595963',
     },
     bottomBarTextActive: {
-        color: '#252538'
+        color: '#252538',
     },
     bottomBarTextActiveDark: {
-        color: '#fff'
+        color: '#fff',
     },
 });

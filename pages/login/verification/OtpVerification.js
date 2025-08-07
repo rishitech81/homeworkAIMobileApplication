@@ -3,7 +3,6 @@ import {
     View,
     Text,
     TextInput,
-    StyleSheet,
     TouchableOpacity,
     Keyboard,
     StatusBar,
@@ -16,6 +15,7 @@ import { authSelector } from '../../../redux/selector/authSelector';
 import { authActions } from '../../../redux/slice/auth/authSlice';
 import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
+import { responsiveStyleWrapper } from '../../../components/responsive/responsiveStyleWrapper';
 
 
 const OtpVerification = ({ navigation, route }) => {
@@ -222,9 +222,7 @@ const OtpVerification = ({ navigation, route }) => {
                     </TouchableOpacity> : null}
                 </View>
             </View>
-            <View style={[formStyles.submitWrap,{
-                marginBottom:150
-            }]}>
+            <View style={[formStyles.submitWrap]}>
                 <TouchableOpacity onPress={handleSubmit} style={[formStyles.submitButton, isDark ? formStyles.submitButtonDark : formStyles.submitButtonLight]}>
                     <Text style={formStyles.submitButtonText}>{authData?.isFetching && loadingType === 'verify' ? 'Verifying...' : 'Verify'}</Text>
                 </TouchableOpacity>
@@ -233,7 +231,10 @@ const OtpVerification = ({ navigation, route }) => {
     );
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
+    submitWrap: {
+        marginBottom: 150,
+    },
     main: {
         paddingVertical: 12,
         paddingHorizontal: 24,

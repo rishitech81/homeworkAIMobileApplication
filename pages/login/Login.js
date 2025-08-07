@@ -1,6 +1,5 @@
-/* eslint-disable no-useless-escape */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Image, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { Animations } from '../../components/animations/Animations';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -19,6 +18,8 @@ import { usernameSelector } from '../../redux/selector/auth/username/usernameSel
 import { Config } from '../../config/Config';
 import { CustomInput } from '../../components/input/Input';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
+import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
+import { useResponsive } from '../../components/responsive/useResponsive';
 
 const loginSchema = yup.object().shape({
     email: yup.string()
@@ -67,9 +68,6 @@ const signupSchema = yup.object().shape({
         .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Password must contain at least one special character'),
 });
 
-
-
-
 export const Login = ({ navigation }) => {
     const [sectionToggle, setSectionToggle] = useState(0);
     const [, setIsSubmitting] = useState(false);
@@ -79,6 +77,7 @@ export const Login = ({ navigation }) => {
     const isDark = themeMode === 'dark';
     const [isUsernameAvailable, setIsUsernameAvailable] = useState();
     const dispatch = useDispatch();
+    const responsive = useResponsive();
     const {
         control,
         handleSubmit,
@@ -105,7 +104,7 @@ export const Login = ({ navigation }) => {
 
     const animate = (index) => {
         Animated.timing(moveAnimation, {
-            toValue: index * 114,
+            toValue: index * responsive.scale(108),
             duration: 500,
             useNativeDriver: true,
         }).start();
@@ -306,7 +305,7 @@ export const Login = ({ navigation }) => {
             const savedToken = await AsyncStorage.getItem('refreshToken');
             console.log('Token saved and verified:', savedToken);
         } catch (err) {
-            //console.error('Error saving token:', err);
+            ////console.error('Error saving token:', err);
         }
     };
     const watchUsername = watch('username');
@@ -551,7 +550,7 @@ export const Login = ({ navigation }) => {
     );
 };
 
-export const formStyles = StyleSheet.create({
+export const formStyles = responsiveStyleWrapper({
     form: {
         marginVertical: 24,
         gap: 16,
@@ -692,7 +691,7 @@ export const formStyles = StyleSheet.create({
         opacity: 0.7,
     },
 });
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
     scrollViewContainer: {
         paddingBottom: 40,
         flexGrow: 1,

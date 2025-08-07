@@ -1,17 +1,51 @@
 export const URLS = {
     auth: {
         SIGN_IN: '/user/user-login',
-        REFRESH_LOGIN:'/user/refresh-login',
-        SIGN_UP:'/user/registration',
-        FORGOT_PASSWORD:'/user/forget-user-password' ,
-        RESEND_FORGOT_PASSWORD_OTP:'/user/resend-forget-password-otp',
-        CHANGE_PASSWORD:'/user/change-password',
-        VERIFY_OTP:'/user/verify-login-otp',
-        RESEND_LOGIN_OTP:'/user/resend-login-otp',
-        USERNAME_VERIFY:'/user/name',
+        REFRESH_LOGIN: '/user/refresh-login',
+        SIGN_UP: '/user/registration',
+        FORGOT_PASSWORD: '/user/forget-user-password',
+        RESEND_FORGOT_PASSWORD_OTP: '/user/resend-forget-password-otp',
+        UPDATE_PASSWORD: '/user/change-password',
+        VERIFY_OTP: '/user/verify-login-otp',
+        RESEND_LOGIN_OTP: '/user/resend-login-otp',
+        USERNAME_VERIFY: '/user/name',
     },
-    ai:{
-        AI_ASK:'/ai/ask',
-        AI_CONTINUE_ASK:'/ai/continue',
+    account: {
+        CHANGE_PASSWORD: '/user/update-password',
+        GET_DETAILS: '/user/details',
+        UPDATE_DETAILS: '/user/update',
+        UPDATE_PROFILE_PIC: '/user/update-profile-picture',
+        DELETE:'/user/delete',
+    },
+    ai: {
+        AI_ASK: '/ai/ask',
+        AI_CONTINUE_ASK: '/ai/continue',
+    },
+    subject: {
+        GET_ALL: '/subject/get-all-subjects',
+        CREATE: '/subject/add-subject',
+        GEN_IMAGE: '/ai/generate-image',
+        GET_ALL_IMAGE: '/subject/get-all-subjects-list',
+    },
+    chapter: {
+        CREATE: '/subject/add-chapter',
+        GET_ALL: '/subject/get-all-chapters',
+    },
+    notes: {
+        GET_ALL: '/subject/get-all-notes',
+        UPDATE: '/subject/update-note/',
+        BOOKMARK: '/subject/update-book-mark',
+        DELETE:'/subject/delete-note',
+    },
+    chat: {
+        SAVE: '/ai/save/chat',
+        RECENT_CHAT: '/ai/get-all-save-chat',
+        RECENT_CHAT_BY_SUBJECT: '/ai/get-all-subject-save-chat',
+    },
+    static:{
+        FAQ:'/dynamic-content/get-all',
+        HELP:'/dynamic-content/get-all',
+        POLICY:'/dynamic-content/get-all',
+        TERMS:'/dynamic-content/get-all',
     },
 };

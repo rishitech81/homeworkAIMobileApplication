@@ -14,11 +14,15 @@ const authApi = {
     forgot_password(params) {
         return axiosClient.post(URLS?.auth?.FORGOT_PASSWORD, params);
     },
+    update_forgot_password(params) {
+        console.log("calling in api....")
+        return axiosClient.put(URLS?.auth?.UPDATE_PASSWORD, params);
+    },
     resend_forgot_password(params) {
         return axiosClient.post(URLS?.auth?.RESEND_FORGOT_PASSWORD_OTP, params);
     },
     change_password(params) {
-        return axiosClient.put(URLS?.auth?.CHANGE_PASSWORD, params);
+        return axiosClient.put(URLS?.auth?.UPDATE_PASSWORD, params);
     },
     verify_otp(params) {
         return axiosClient.post(URLS?.auth?.VERIFY_OTP, params);

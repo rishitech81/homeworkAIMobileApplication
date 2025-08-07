@@ -1,3 +1,4 @@
+/* eslint-disable react-native/no-inline-styles */
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useEffect, useState } from 'react';
@@ -21,7 +22,7 @@ export const ScannedTask = ({ navigation, route }) => {
                     setImageSize({ width, height });
                 },
                 (error) => {
-                    //console.error('Failed to get image size:', error);
+                    ////console.error('Failed to get image size:', error);
                 }
             );
         }
@@ -70,7 +71,7 @@ export const ScannedTask = ({ navigation, route }) => {
                         setImageSize({ width, height });
                     },
                     (error) => {
-                        //console.error('Failed to get image size:', error);
+                        ////console.error('Failed to get image size:', error);
                     }
                 );
             })
@@ -111,7 +112,7 @@ export const ScannedTask = ({ navigation, route }) => {
                     setContainerSize({ width: width - 32, height: height - 32 });
                 }}
             >
-                <TouchableOpacity onPress={handleCrop} style={styles.innerPadding}>
+                <View style={styles.innerPadding}>
                     {scaledSize.height > 0 && (
                         <Image
                             style={{
@@ -120,16 +121,13 @@ export const ScannedTask = ({ navigation, route }) => {
                                 borderRadius: 12,
                             }}
                             source={{ uri: croppedImageUri }}
-                            resizeMode="contain"
+                            resizeMode="cover"
                         />
                     )}
-                </TouchableOpacity>
+                </View>
             </View>
 
             <View style={styles.bottomContainer}>
-                <TouchableOpacity onPress={handleCrop} style={styles.secondaryBtn}>
-                    <Text style={styles.secondaryBtnText}>Crop Image</Text>
-                </TouchableOpacity>
 
                 <TouchableOpacity onPress={handleContinue} style={styles.primaryBtn}>
                     <Text style={styles.primaryBtnText}>Continue</Text>

@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSelector } from 'react-redux';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
+import { responsiveStyleWrapper } from '../responsive/responsiveStyleWrapper';
 
 export const BackButton = ({ onPress }) => {
     const themeMode = useSelector(themeSelector);
@@ -31,7 +32,7 @@ export const BackButton = ({ onPress }) => {
     );
 };
 
-const styles = StyleSheet.create({
+const styles = responsiveStyleWrapper({
     backButton: {
         borderWidth: 1,
         borderColor: 'rgba(165, 165, 165, 0.25)',
