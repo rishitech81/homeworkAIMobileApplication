@@ -154,9 +154,10 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId }) => {
                                     <SubjectList
                                         open={isSubject}
                                         onClose={(v) => {
-                                            onChange(v?.charAt(0).toUpperCase() + v?.slice(1).toLowerCase());
+                                            onChange(v);
                                             setIsSubject(false);
                                         }}
+                                        selectedValue={watchSubject ?? ''}
                                     />
                                 </TouchableOpacity>
                             )}
@@ -191,7 +192,7 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId }) => {
                                         open={isChapter}
                                         onClose={(name, id) => {
                                             setSelectedChapterId(id);
-                                            onChange(name?.charAt(0).toUpperCase() + name?.slice(1).toLowerCase());
+                                            onChange(name);
                                             setIsChapter(false);
                                         }}
                                         defaultValue={watchSubject}
@@ -282,7 +283,7 @@ const styles = responsiveStyleWrapper({
     icon: {
         height: 21,
         width: 21,
-        resizeMode:'contain',
+        resizeMode: 'contain',
     },
     textInput: {
         height: 56,

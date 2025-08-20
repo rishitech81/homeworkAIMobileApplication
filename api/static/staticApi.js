@@ -14,4 +14,7 @@ export const staticApis = {
     policy: (params) => {
         return axiosClient.get(URLS.static.POLICY, { params });
     },
+    introGetAll:(params)=>{
+        return axiosClient.get(URLS.intro.GET_ALL,{params});
+    },
 };

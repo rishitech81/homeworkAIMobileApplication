@@ -28,6 +28,9 @@ const accountApi = {
     userDelete(params){
         return axiosClient.delete(URLS?.account?.DELETE, params);
     },
+    completion(params){
+        return axiosClient.get(URLS?.account?.COMPLETION, {params});
+    },
 };
 
 export default accountApi;

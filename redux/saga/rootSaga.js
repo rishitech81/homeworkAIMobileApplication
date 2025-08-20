@@ -6,6 +6,7 @@ import { accountSaga } from './account/accountSaga';
 import { subjectSaga } from './subject/subjectSaga';
 import {chatSaga} from './chat/chatSaga';
 import { staticSaga } from './static/staticSaga';
+import {subscriptionSaga} from './subscription/subscriptionSaga';
 
 function* rootSaga() {
     try {
@@ -17,6 +18,7 @@ function* rootSaga() {
             subjectSaga(),
             chatSaga(),
             staticSaga(),
+            subscriptionSaga(),
         ]);
     } catch (error) {
         //console.error('Saga error:', error);

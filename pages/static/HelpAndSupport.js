@@ -28,9 +28,10 @@ export const HelpAndSupport = () => {
     const [data, setData] = useState();
     const scrollRef = useRef(null);
     const [isBottomReached, setIsBottomReached] = useState(false);
+    const [isContentScrollable, setIsContentScrollable] = useState(false);
 
     useEffect(() => {
-        dispatch(staticActions.terms({ type: 'help_support' }));
+        dispatch(staticActions.terms({ type: 'help_and_support' }));
         return () => dispatch(staticActions.reset());
     }, [dispatch]);
 
@@ -47,44 +48,109 @@ export const HelpAndSupport = () => {
     const handleScrollToBottom = () => {
         scrollRef?.current?.scrollToEnd({ animated: true });
     };
+
     const handleScroll = (event) => {
         const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
-        const isBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 10; // adjust 10 for padding
+        const isBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 10;
         setIsBottomReached(isBottom);
+
+        // Check if content is scrollable
+        const isScrollable = contentSize.height > layoutMeasurement.height;
+        setIsContentScrollable(isScrollable);
     };
+
+    const handleContentSizeChange = (contentWidth, contentHeight) => {
+        // Get the height of the ScrollView container
+        scrollRef.current.measure((x, y, scrollViewWidth, scrollViewHeight) => {
+            const isScrollable = contentHeight > scrollViewHeight;
+            setIsContentScrollable(isScrollable);
+        });
+    };
+
+    // Dark mode styles
+    const darkHtmlTagsStyles = {
+        ...htmlTagsStyles,
+        h1: { ...htmlTagsStyles.h1, color: '#F2F2F2' },
+        h2: { ...htmlTagsStyles.h2, color: '#F2F2F2' },
+        h3: { ...htmlTagsStyles.h3, color: '#F2F2F2' },
+        h4: { ...htmlTagsStyles.h4, color: '#F2F2F2' },
+        h5: { ...htmlTagsStyles.h5, color: '#F2F2F2' },
+        h6: { ...htmlTagsStyles.h6, color: '#F2F2F2' },
+        p: { ...htmlTagsStyles.p, color: '#F2F2F2' },
+        strong: { ...htmlTagsStyles.strong, color: '#F2F2F2' },
+        em: { ...htmlTagsStyles.em, color: '#F2F2F2' },
+        blockquote: { ...htmlTagsStyles.blockquote, backgroundColor: '#333333', borderLeftColor: '#555' },
+        code: { ...htmlTagsStyles.code, backgroundColor: '#444', color: '#F2F2F2' },
+        pre: { ...htmlTagsStyles.pre, backgroundColor: '#444', color: '#F2F2F2' },
+        a: { ...htmlTagsStyles.a, color: '#4DABF7' },
+        li: { ...htmlTagsStyles.li, color: '#F2F2F2' },
+        ul: { ...htmlTagsStyles.ul, color: '#F2F2F2' },
+        ol: { ...htmlTagsStyles.ol, color: '#F2F2F2' },
+        hr: { ...htmlTagsStyles.hr, borderBottomColor: '#555' },
+        th: { ...htmlTagsStyles.th, color: '#F2F2F2' },
+        td: { ...htmlTagsStyles.td, color: '#F2F2F2' },
+    };
+
+    const darkFloatingButtonStyles = StyleSheet.create({
+        buttonContainer: {
+            ...floatingButtonStyles.buttonContainer,
+            backgroundColor: 'transparent',
+        },
+        button: {
+            ...floatingButtonStyles.button,
+            backgroundColor: '#2F2F3F',
+            borderColor: 'rgba(255, 127, 35, 0.25)',
+            elevation: 1,
+            shadowColor: '#f2f2f2',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.3,
+            shadowRadius: 4,
+        },
+        buttonText: {
+            ...floatingButtonStyles.buttonText,
+            color: '#F2F2F2',
+        },
+    });
+
+    const currentHtmlStyles = isDark ? darkHtmlTagsStyles : htmlTagsStyles;
+    const currentFloatingStyles = isDark ? darkFloatingButtonStyles : floatingButtonStyles;
 
     return (
         <MainWrapper isDark={isDark} style={styles?.main}>
-            <View style={styles?.headerContainer}>
-                <BackButton />
-                <Text style={styles.headerText}>Help & Support</Text>
+            <View style={[styles?.headerContainer]}>
+                <BackButton isDark={isDark} />
+                <Text style={[styles.headerText, isDark && { color: '#FFFFFF' }]}>Help & Support</Text>
             </View>
 
             <View style={{ flex: 1 }}>
                 <ScrollView
                     onScroll={handleScroll}
+                    scrollEventThrottle={16}
+                    onContentSizeChange={handleContentSizeChange}
                     ref={scrollRef}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 80 }}
                 >
                     <RenderHTML
                         contentWidth={width - 32}
-                        source={{ html: data?.concat(data) }}
-                        tagsStyles={htmlTagsStyles}
+                        source={{ html: data }}
+                        tagsStyles={currentHtmlStyles}
                         systemFonts={['Lexend-Light', 'Lexend-Medium', 'Lexend-Bold', 'Lexend-SemiBold']}
                     />
                 </ScrollView>
-                {!isBottomReached && data &&
+                {!isBottomReached && isContentScrollable && data &&
                     <LinearGradient
-                        colors={['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
-                        style={floatingButtonStyles.buttonContainer}
+                        colors={isDark
+                            ? ['rgba(24,24,38,0)', 'rgba(24,24,38,1)']
+                            : ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)']}
+                        style={currentFloatingStyles.buttonContainer}
                     >
                         <TouchableOpacity
                             onPress={handleScrollToBottom}
-                            style={floatingButtonStyles.button}
+                            style={currentFloatingStyles.button}
                             activeOpacity={0.8}
                         >
-                            <Text style={floatingButtonStyles.buttonText}>Scroll to bottom</Text>
+                            <Text style={currentFloatingStyles.buttonText}>Scroll to bottom</Text>
                         </TouchableOpacity>
                     </LinearGradient>
                 }
@@ -111,6 +177,7 @@ const styles = responsiveStyleWrapper({
         color: '#252538',
     },
 });
+
 const floatingButtonStyles = StyleSheet.create({
     buttonContainer: {
         position: 'absolute',
@@ -124,7 +191,7 @@ const floatingButtonStyles = StyleSheet.create({
         height: 393,
     },
     button: {
-        backgroundColor: '#F5F5F5',
+        backgroundColor: '#fff',
         paddingVertical: 8,
         paddingHorizontal: 17,
         borderRadius: 18,
@@ -253,4 +320,3 @@ export const htmlTagsStyles = {
         color: '#595963',
     },
 };
-

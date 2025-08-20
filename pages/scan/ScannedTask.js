@@ -4,6 +4,7 @@ import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import { useEffect, useState } from 'react';
 import { BackButton } from '../../components/button/BackButton';
 import ImagePicker from 'react-native-image-crop-picker';
+import { Coin } from '../../components/coin/Coin';
 
 export const ScannedTask = ({ navigation, route }) => {
     const { image, text, subject } = route.params;
@@ -95,13 +96,7 @@ export const ScannedTask = ({ navigation, route }) => {
                     <BackButton />
                     <Text style={styles.headerText}>Scanned Task</Text>
                 </View>
-                <TouchableOpacity style={styles.coinButton}>
-                    <Image
-                        style={{ height: 15, width: 15 }}
-                        source={require('../../assets/icons/coin.png')}
-                    />
-                    <Text style={styles.langText}>100</Text>
-                </TouchableOpacity>
+                <Coin onRequestFinished={()=>{}} />
             </View>
 
             <View

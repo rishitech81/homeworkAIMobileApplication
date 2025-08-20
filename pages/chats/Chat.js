@@ -16,6 +16,8 @@ import { chatActions } from '../../redux/slice/chat/chatSlice';
 import { Trial } from '../subscription/trial/Trial';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 import { useChat } from '../../components/ChatContext';
+import { Coin } from '../../components/coin/Coin';
+import Toast from 'react-native-toast-message';
 
 export const Chat = ({ navigation, route }) => {
     const { initialMessage, initialImage, type, contentType, userType } = route?.params;
@@ -31,6 +33,8 @@ export const Chat = ({ navigation, route }) => {
     const aiAskData = useSelector(aiAskSelector);
     const [isLoading, setIsLoading] = useState(false);
     const [currentChatId, setCurrentChatId] = useState();
+    const [chatLimitModal, setChatLimitModal] = useState();
+    const [coinRefresh, setCoinRefresh] = useState(false);
     const flatListRef = useRef(null);
     const { message } = useChat();
     useEffect(() => {
@@ -102,6 +106,7 @@ export const Chat = ({ navigation, route }) => {
         }
     }, [initialMessage, messages]);
     const onAsk = (msg, img, imageType, actionType) => {
+        console.log(msg, img, imageType, actionType);
         if (!isLoading) {
             if (inputMsg?.length > 0 || msg?.length > 0 || img) {
                 dispatch(aiAskActions?.reset());
@@ -176,38 +181,51 @@ export const Chat = ({ navigation, route }) => {
         // setIsFocus(false);
     };
     useEffect(() => {
+        console.log(aiAskData);
         if (
             isLoading &&
             aiAskData &&
-            aiAskData?.data?.status &&
             aiAskData?.data?.message
         ) {
-            let tempArr = [...messages]; // ✅ shallow copy
-            let lastUserMessage = { ...tempArr[tempArr.length - 2] }; // ✅ shallow copy of last message
+            if (aiAskData?.data?.status) {
+                let tempArr = [...messages]; // ✅ shallow copy
+                let lastUserMessage = { ...tempArr[tempArr.length - 2] }; // ✅ shallow copy of last message
 
-            if (lastUserMessage?.img) {
-                lastUserMessage.img = aiAskData?.data?.message?.fileUsed?.replace('admin', 'api');
-                tempArr[tempArr.length - 2] = lastUserMessage;
+                if (lastUserMessage?.img) {
+                    lastUserMessage.img = aiAskData?.data?.message?.fileUsed?.replace('admin', 'api');
+                    tempArr[tempArr.length - 2] = lastUserMessage;
+                }
+
+                setMessages(tempArr); // ✅ triggers re-render
+
+                setMessages(prev => {
+                    const lastMessage = prev[prev.length - 1];
+
+                    let answerObj = {
+                        type: 'ai',
+                        icon: lastMessage?.type === 'user',
+                        message: aiAskData?.data?.message?.answer?.trim(),
+                        id: aiAskData?.data?.message?.id,
+                    };
+
+                    setCurrentChatId(aiAskData?.data?.message?.id);
+
+                    return [...prev, answerObj];
+                });
+
+                setIsLoading(false);
+                setChatLimitModal();
+                setCoinRefresh(true);
+            } else {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'error',
+                    text1: aiAskData?.data?.message,
+                    visibilityTime: 2000,
+                });
+                setIsLoading(false);
+                setChatLimitModal(true);
             }
-
-            setMessages(tempArr); // ✅ triggers re-render
-
-            setMessages(prev => {
-                const lastMessage = prev[prev.length - 1];
-
-                let answerObj = {
-                    type: 'ai',
-                    icon: lastMessage?.type === 'user',
-                    message: aiAskData?.data?.message?.answer?.trim(),
-                    id: aiAskData?.data?.message?.id,
-                };
-
-                setCurrentChatId(aiAskData?.data?.message?.id);
-
-                return [...prev, answerObj];
-            });
-
-            setIsLoading(false);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [aiAskData, isLoading]);
@@ -349,21 +367,6 @@ export const Chat = ({ navigation, route }) => {
         }
         return '';
     };
-    const openGallery = () => {
-        ImageCropPicker.openPicker({
-            mediaType: 'photo',
-            cropping: false,
-        })
-            .then(image => {
-                const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
-                onAsk('Solve this problem for me', imagePath, 'image');
-            })
-            .catch(error => {
-                if (error.code !== 'E_PICKER_CANCELLED') {
-                    // //console.error('Gallery access error:', error);
-                }
-            });
-    };
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
             <View style={styles.headerContainer}>
@@ -382,44 +385,36 @@ export const Chat = ({ navigation, route }) => {
                     }} style={[styles?.saveButton]}>
                         <Text style={[styles.saveText, isDark && styles?.saveTextDark]}>Save</Text>
                     </TouchableOpacity>
-                    {/* <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
-                            <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
-                            <Image source={require('../../assets/icons/bottom_arrow.png')} />
-                        </TouchableOpacity> */}
-                    <TouchableOpacity style={[styles.coinButton, isDark && styles.logOutButtonDark]}>
-                        <Image style={{ height: 15, width: 15 }} source={require('../../assets/icons/coin.png')} />
-                        <Text style={[styles.langText, isDark && styles.langTextDark]}>100</Text>
-                    </TouchableOpacity>
+                    <Coin isRefresh={coinRefresh} onRequestFinished={() => setCoinRefresh(false)} />
                 </View>
             </View>
             <View style={styles.flexFullAndBetween}>
-                <View style={styles.flexFullAndBetween}>
-                    <FlatList
-                        ref={flatListRef}
-                        data={messages}
-                        renderItem={renderMessage}
-                        keyExtractor={(item, index) => index.toString()}
-                        contentContainerStyle={styles.messageContainer}
-                        onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-                        onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
-                        ListFooterComponent={<View style={{ height: 24 }} />}
-                    />
-                    <View>
-                        <View style={styles?.aiToolsContainer}>
-                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk('Explain it', null, null, `${getLastAIMessage()}\n\nExplain it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
-                                <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Explain it</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk('Solve it', null, null, `${getLastAIMessage()}\n\nSolve it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
-                                <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Solve it</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={() => {
-                                    navigation.navigate('scanTask');
-                                }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
-                                <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Re-Scan it</Text>
-                            </TouchableOpacity>
-                        </View>
-                        {/* <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
+                <FlatList
+                    ref={flatListRef}
+                    data={messages}
+                    renderItem={renderMessage}
+                    keyExtractor={(item, index) => index.toString()}
+                    contentContainerStyle={styles.messageContainer}
+                    onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                    onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                    ListFooterComponent={<View style={{ height: 24 }} />}
+                />
+                <View>
+                    <View style={styles?.aiToolsContainer}>
+                        <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk('Explain it', null, null, `${getLastAIMessage()}\n\nExplain it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                            <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Explain it</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity disabled={initialDisabled} onPress={() => { onAsk('Solve it', null, null, `${getLastAIMessage()}\n\nSolve it`); }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, initialDisabled ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                            <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Solve it</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={() => {
+                                navigation.navigate('scanTask');
+                            }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark]}>
+                            <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Re-Scan it</Text>
+                        </TouchableOpacity>
+                    </View>
+                    {/* <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
                             <View style={[styles.inputContainer]}>
                                 <TextInput
                                     style={[styles?.inputBox, isDark && styles?.inputBoxDark]}
@@ -478,7 +473,6 @@ export const Chat = ({ navigation, route }) => {
                                 </View>
                             </View>
                         </View> */}
-                    </View>
                 </View>
             </View>
             <ImageView
@@ -487,7 +481,7 @@ export const Chat = ({ navigation, route }) => {
                 visible={isImageViewerVisible}
                 onRequestClose={() => setIsImageViewerVisible(false)}
             />
-            {/* <Trial /> */}
+            <Trial open={chatLimitModal} onClose={() => setChatLimitModal()} />
         </MainWrapper>
     );
 };

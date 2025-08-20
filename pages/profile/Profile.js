@@ -1,4 +1,4 @@
-import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView, Pressable } from 'react-native';
+import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { Fragment, useEffect, useState } from 'react';
@@ -9,10 +9,16 @@ import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { authActions } from '../../redux/slice/auth/authSlice';
 import { AnimatedCircularProgress } from 'react-native-circular-progress';
 import { getAccountActions } from '../../redux/slice/account/getAccountSlice';
+import { accountCompletionActions } from '../../redux/slice/account/accountCompletionSlice';
 import { accountActions } from '../../redux/slice/account/accountSlice';
+import { subscriptionActions } from '../../redux/slice/subscription/subscriptionSlice';
 import { getAccountSelector } from '../../redux/selector/account/getAccountSelector';
+import { subscriptionSelector } from '../../redux/selector/subscription/subscriptionSelector';
+import { accountCompletionSelector } from '../../redux/selector/account/accountCompletionSelector';
 import ImagePicker from 'react-native-image-crop-picker';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
+import { accountSelector } from '../../redux/selector/account/accountSelector';
+import Toast from 'react-native-toast-message';
 const { width } = Dimensions.get('window');
 
 export const Profile = ({ navigation, setIsLoggedIn }) => {
@@ -20,9 +26,22 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
     const isDark = themeMode === 'dark';
     const authData = useSelector(authSelector);
     const updatedAuthData = useSelector(getAccountSelector);
+    const accountData = useSelector(accountSelector);
+    const completionData = useSelector(accountCompletionSelector);
     const [tempImg, setTempImg] = useState();
     const [, setValue] = useState('');
     const dispatch = useDispatch();
+    const subscriptionData = useSelector(subscriptionSelector);
+    const [subscriptionTokenAndMB, setSubscriptionTokenAndMB] = useState({ 'token': { 'total': 0, 'available': 0 }, 'storage': { 'total': 0, 'available': 0 } });
+    const [imageLoader, setImageLoader] = useState(false);
+    useEffect(() => {
+        console.log(subscriptionData);
+        if (subscriptionData?.data?.data) {
+            let obj = { 'token': { 'total': subscriptionData?.data?.data?.Subscription?.tokensBalance, 'available': subscriptionData?.data?.data?.tokensBalance }, 'storage': { 'total': subscriptionData?.data?.data?.Subscription?.storage, 'available': subscriptionData?.data?.data?.storage } };
+            console.log(obj);
+            setSubscriptionTokenAndMB(obj);
+        }
+    }, [subscriptionData]);
     const handleLogout = async () => {
         try {
             GoogleSignin?.signOut();
@@ -37,15 +56,33 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
     useEffect(() => {
         setValue('');
         dispatch(getAccountActions.getDetails());
+        dispatch(accountCompletionActions.getDetails());
     }, [dispatch]);
+    useEffect(() => {
+        dispatch(subscriptionActions.activePlan());
+        return () => dispatch(subscriptionActions.reset());
+    }, [dispatch]);
+    useEffect(() => {
+        if (accountData?.data?.message) {
+            dispatch(getAccountActions.getDetails());
+            Toast.show({
+                position: 'bottom',
+                type: accountData?.data?.status ? 'success' : 'error',
+                text1: accountData?.data?.message,
+                visibilityTime: 2000,
+                onHide: () => dispatch(accountActions.reset()),
+            });
+        }
+    }, [accountData, dispatch]);
     useEffect(() => {
         if (updatedAuthData?.data?.data?.profilePic) {
             setTempImg(updatedAuthData?.data?.data?.profilePic?.replace('admin', 'api'));
+            setImageLoader(false);
         }
     }, [updatedAuthData]);
     useEffect(() => {
-        console.log(authData);
-    }, [authData]);
+        console.log(completionData);
+    }, [completionData]);
     const handleImagePick = async () => {
         const result = await ImagePicker.openPicker({
             multiple: false,
@@ -61,8 +98,26 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
         let fd = new FormData();
         fd.append('profilePic', obj);
         dispatch(accountActions.updateProfilePic(fd));
+        setImageLoader(true);
     };
-
+    function formatNumber(num = 0) {
+        if (num) {
+            if (num >= 1e9) {
+                return (num / 1e9).toFixed(2).replace(/\.0$/, '') + 'B';
+            }
+            if (num >= 1e6) {
+                return (num / 1e6).toFixed(2).replace(/\.0$/, '') + 'M';
+            }
+            if (num >= 1e3) {
+                return (num / 1e3).toFixed(2).replace(/\.0$/, '') + 'k';
+            }
+        }
+        return num.toString();
+    }
+    function formatStorageSize(sizeInMB = 0) {
+        const sizeInGB = sizeInMB / 1024;
+        return sizeInGB.toFixed(2).replace(/\.0$/, '') + ' gb';
+    }
     return (
         <MainWrapper isDark={isDark} style={styles?.main}>
             <View style={styles?.flexFullAndBetween}>
@@ -74,15 +129,20 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                         />
                         <View style={styles?.bannerContent}>
                             <View style={styles?.avatarContainer} key={tempImg}>
-                                {tempImg ? (
-                                    <View style={styles?.tempImageActive}>
-                                        <Image source={{ uri: tempImg }} style={styles?.tempImageStyle} />
+                                {imageLoader ?
+                                    <View style={[styles?.tempImageActive, { justifyContent: 'center', alignItems: 'center' }]}>
+                                        <ActivityIndicator />
                                     </View>
-                                ) : (
-                                    <Text style={[styles?.avatarText, isDark && styles?.avatarTextDark]}>
-                                        {authData?.data?.data?.name?.at(0)?.toUpperCase()}
-                                    </Text>
-                                )}
+                                    :
+                                    tempImg ? (
+                                        <View style={styles?.tempImageActive}>
+                                            <Image source={{ uri: tempImg }} style={styles?.tempImageStyle} />
+                                        </View>
+                                    ) : (
+                                        <Text style={[styles?.avatarText, isDark && styles?.avatarTextDark]}>
+                                            {authData?.data?.data?.name?.at(0)?.toUpperCase()}
+                                        </Text>
+                                    )}
 
                                 <Pressable style={styles?.editAvatarButton} onPress={handleImagePick}>
                                     <Image
@@ -94,7 +154,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                                 <AnimatedCircularProgress
                                     size={styles?.tempImageStyle?.height + 2.75}
                                     width={3}
-                                    fill={60}
+                                    fill={parseInt(completionData?.data?.message?.match(/\d+/)[0], 10) < 75 ? parseInt(completionData?.data?.message?.match(/\d+/)[0], 10) : 100}
                                     tintColor="#4793FF"
                                     backgroundColor="transparent"
                                     rotation={0}
@@ -104,13 +164,13 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                             <View>
                                 <Text style={styles?.userName} numberOfLines={1} ellipsizeMode="tail">{authData?.data?.data?.name}</Text>
                                 <Text style={styles?.userPlan}>{authData?.data?.data?.useSubscription ? 'Pro Plan' : 'Free'}</Text>
-                                <TouchableOpacity onPress={() => navigation?.navigate('personalDetails')} style={styles?.profileCompletionContainer}>
+                                {parseInt(completionData?.data?.message?.match(/\d+/)[0], 10) < 75 ? <TouchableOpacity onPress={() => navigation?.navigate('personalDetails')} style={styles?.profileCompletionContainer}>
                                     <Text style={styles?.profileCompletionText}>Complete Profile</Text>
                                     <Image
                                         source={require('../../assets/icons/complete-profile.png')}
                                         style={styles?.profileCompletionIcon}
                                     />
-                                </TouchableOpacity>
+                                </TouchableOpacity> : null}
                             </View>
                         </View>
                     </View>
@@ -123,7 +183,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                         />
                         <View>
                             <Text style={[styles?.cardLabel, isDark && styles?.cardLabelDark]}>My tokens, Left</Text>
-                            <Text style={[styles?.cardValue, isDark && styles?.cardValueDark]}>10k / 200k</Text>
+                            <Text style={[styles?.cardValue, isDark && styles?.cardValueDark]}>{formatNumber(subscriptionTokenAndMB.token.available)} / {formatNumber(subscriptionTokenAndMB.token.total)}</Text>
                         </View>
                     </View>
                     <View style={[styles?.cardItem, isDark && styles?.cardItemDark]}>
@@ -133,7 +193,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                         />
                         <View>
                             <Text style={[styles?.cardLabel, isDark && styles?.cardLabelDark]}>My storage, Left</Text>
-                            <Text style={[styles?.cardValue, isDark && styles?.cardValueDark]}>10 mb / 500 mb</Text>
+                            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles?.cardValue, isDark && styles?.cardValueDark]}>{formatStorageSize(subscriptionTokenAndMB.storage.available)} / {formatStorageSize(subscriptionTokenAndMB.storage.total)}</Text>
                         </View>
                     </View>
                 </View>
@@ -142,7 +202,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                         {topLinks?.map((link, index) => (
                             <Fragment key={index}>
                                 <TouchableOpacity
-                                    onPress={() => { index === 0 && navigation?.navigate('personalDetails'); }}
+                                    onPress={() => navigation?.navigate(link?.link)}
                                     key={index}
                                     style={[
                                         styles?.linkItem,
@@ -230,6 +290,7 @@ const topLinks = [
             height: 16,
             width: 16,
         },
+        link: 'personalDetails',
     },
     {
         text: 'My Plan',
@@ -238,6 +299,7 @@ const topLinks = [
             height: 18,
             width: 17.46,
         },
+        link: 'myPlan',
     },
 ];
 
@@ -250,7 +312,7 @@ const otherLinks = [
             height: 18,
             width: 18,
         },
-        link:'helpAndSupport',
+        link: 'helpAndSupport',
     },
     {
         text: 'FAQ',
@@ -260,7 +322,7 @@ const otherLinks = [
             height: 18,
             width: 18,
         },
-        link:'faq',
+        link: 'faq',
     },
     {
         text: 'Terms of Use',
@@ -280,7 +342,7 @@ const otherLinks = [
             height: 18,
             width: 18,
         },
-        link:'privacyPolicy',
+        link: 'privacyPolicy',
     },
     {
         text: 'Rate Us',
@@ -390,7 +452,7 @@ const styles = responsiveStyleWrapper({
     tempImageStyle: {
         height: 56.58,
         width: 56.58,
-        borderRadius:120,
+        borderRadius: 120,
         resizeMode: 'cover',
     },
     avatarText: {

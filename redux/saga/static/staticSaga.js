@@ -1,6 +1,7 @@
 import { call, put, takeLatest } from 'redux-saga/effects';
 import { staticApis } from '../../../api/static/staticApi';
 import { staticActions } from '../../slice/static/staticSlice';
+import { introActions } from '../../slice/intro/introSlice';
 
 function* faq(action) {
     try {
@@ -38,12 +39,22 @@ function* policy(action) {
     }
 }
 
+function* introGetAll(action) {
+    try {
+        const response = yield call(staticApis.introGetAll, action.payload);
+        yield put(introActions.success(response));
+    } catch (error) {
+        yield put(introActions.failed(error.response?.data || error.message));
+    }
+}
+
 export function* staticSaga() {
     try {
         yield takeLatest(staticActions.faq.type, faq);
         yield takeLatest(staticActions.help.type, help);
         yield takeLatest(staticActions.terms.type, terms);
         yield takeLatest(staticActions.policy.type, policy);
+        yield takeLatest(introActions.getAll.type, introGetAll);
     } catch (error) {
         //console.error('AccountSaga error:', error);
     }

@@ -1,4 +1,4 @@
-import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView } from 'react-native';
+import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView,StyleSheet } from 'react-native';
 import { Fragment, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
@@ -8,6 +8,7 @@ import { pick } from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
+import { useChat } from '../../components/ChatContext';
 
 const { width } = Dimensions.get('window');
 
@@ -17,6 +18,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     const isDark = themeMode === 'dark';
     const authData = useSelector(authSelector);
     const [isShowMore, setShowMore] = useState(false);
+    const { onAsk } = useChat();
     useEffect(() => {
         if (authData?.data?.data?.accessToken) {
             axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
@@ -91,6 +93,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     };
 
     const navigationChatOnTextContent = (value, type) => {
+        onAsk(null,null,null);
         navigation?.navigate('chats', {
             initialMessage: value,
             userType: 'ai',
@@ -124,8 +127,8 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             style={styles.cardMask}
                         />
                         <View style={styles.topLeftCardContent}>
-                            <Text style={styles.cardTitle}>Hello!</Text>
-                            <Text style={styles.cardSubtitle}>Start a chat</Text>
+                            <Text style={styles.cardTitle} numberOfLines={1} ellipsizeMode="tail">Hello!</Text>
+                            <Text style={styles.cardSubtitle} numberOfLines={1} ellipsizeMode="tail">Start a chat</Text>
                         </View>
                     </TouchableOpacity>
                     <View style={styles.topRightCardContainer}>
@@ -137,7 +140,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     source={require('../../assets/icons/img_to_text.png')}
                                     style={styles.toolIcon}
                                 />
-                                <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Image to Text</Text>
+                                <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.toolText, isDark && styles.toolTextDark]}>Image to Text</Text>
                             </View>
                             <Image
                                 source={require('../../assets/icons/colored_chevron_right.png')}
@@ -158,7 +161,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     source={require('../../assets/icons/audio_to_text.png')}
                                     style={styles.toolIcon}
                                 />
-                                <Text style={[styles.toolText, isDark && styles.toolTextDark]}>Audio to Text</Text>
+                                <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.toolText, isDark && styles.toolTextDark]}>Audio to Text</Text>
                             </View>
                             <Image
                                 source={require('../../assets/icons/colored_chevron_right.png')}
@@ -186,7 +189,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Diagram Generator</Text>
+                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Diagram Generator</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         onPress={() => {
@@ -204,7 +207,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Paraphraser</Text>
+                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Paraphraser</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -224,7 +227,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Grader</Text>
+                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Grader</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => {
                         openGallery('', 'Scan this Document', 'import');
@@ -240,7 +243,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Import</Text>
+                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Import</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -260,7 +263,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Checker</Text>
+                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Checker</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => {
                         openGallery('ppt', 'Scan this PPT');
@@ -276,7 +279,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
-                        <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>PPT Scanner</Text>
+                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>PPT Scanner</Text>
                     </TouchableOpacity>
                 </View>
                 {isShowMore ?
@@ -297,7 +300,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View>
                                 </View>
-                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Research Paper Reviewer</Text>
+                                <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Research Paper Reviewer</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => {
@@ -314,7 +317,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View> */}
                                 </View>
-                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Test Generator</Text>
+                                <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Test Generator</Text>
                             </TouchableOpacity>
                         </View>
                         <View style={styles.gridRow}>
@@ -333,7 +336,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View> */}
                                 </View>
-                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Book Scan</Text>
+                                <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Book Scan</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => {
@@ -350,7 +353,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View>
                                 </View>
-                                <Text style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Quiz Extract</Text>
+                                <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Quiz Extract</Text>
                             </TouchableOpacity>
                         </View>
                     </View> : null
@@ -365,7 +368,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             style={[styles.showMoreIcon, { transform: isShowMore ? 'rotate(180deg)' : 'rotate(0deg)' }]}
                         />
                     </TouchableOpacity>
-                    <Text style={[styles.categoriesTitle, isDark && styles.categoriesTitleDark]}>Categories</Text>
+                    <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.categoriesTitle, isDark && styles.categoriesTitleDark]}>Categories</Text>
                 </View>
 
                 {/* Categories container */}
@@ -382,7 +385,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                             />
                                         </View>
                                         <View style={styles.categoryTextContainer}>
-                                            <Text style={[styles.categoryTitle, isDark && styles.categoryTitleDark]}>{elem?.label}</Text>
+                                            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.categoryTitle, isDark && styles.categoryTitleDark]}>{elem?.label}</Text>
                                             <View style={styles.chipListContainer}>
                                                 {elem?.items?.map((subItem, subIndex) => {
                                                     return (
@@ -390,7 +393,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                                             onPress={() => {
                                                                 navigationChatOnTextContent(subItem?.command, subItem?.type);
                                                             }} key={subIndex} style={[styles.chipItem, isDark && styles.chipItemDark]}>
-                                                            <Text style={[styles.chipText, isDark && styles.chipTextDark]}>{subItem?.label}</Text>
+                                                            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.chipText, isDark && styles.chipTextDark]}>{subItem?.label}</Text>
                                                             {subItem?.subscription && (
                                                                 <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
                                                                     <Text style={styles.proBadgeText}>PRO</Text>
@@ -508,7 +511,7 @@ const COMMANDS = {
     'essaychecker': 'Hi there! I’m your AI assistant for proofreading and reviewing essays. Paste your essay, and I’ll check it for grammar, spelling, plagiarism, clarity, and overall writing quality.',
 };
 
-const styles = responsiveStyleWrapper({
+const styles = StyleSheet.create({
     main: {
         justifyContent: 'flex-start',
         paddingHorizontal: 0,
@@ -536,7 +539,7 @@ const styles = responsiveStyleWrapper({
     },
     headerTitle: {
         fontSize: 20,
-        fontFamily:'Lexend-Medium',
+        fontFamily: 'Lexend-Medium',
         color: '#252538',
     },
     headerTitleDark: {
@@ -546,17 +549,16 @@ const styles = responsiveStyleWrapper({
     // Top Cards
     topCardContainer: {
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'stretch',
         gap: 10,
-        padding: 16,
-        paddingTop: 0,
+        paddingHorizontal: 16,
     },
     topLeftCard: {
         backgroundColor: '#FF7F23',
-        flex: 2,
+        flex: 1,
         borderRadius: 16,
-        aspectRatio: 4.8 / 3,
         position: 'relative',
+        height:114,
     },
     cardMask: {
         width: '100%',
@@ -569,36 +571,35 @@ const styles = responsiveStyleWrapper({
         top: 0,
         left: 0,
         width: '100%',
-        marginLeft: 16,
-        marginTop: 12,
+        padding: 16,
     },
     cardTitle: {
         fontSize: 24,
         fontWeight: '600',
         fontFamily: 'Lexend-SemiBold',
         color: '#FFFFFF',
-        lineHeight: 29.43,
+        lineHeight: 29,
     },
     cardSubtitle: {
         fontSize: 14,
         fontFamily: 'Lexend-Medium',
         fontWeight: '500',
         color: '#FFFFFF',
+        marginTop: 4,
     },
     topRightCardContainer: {
-        flex: 2,
-        aspectRatio: 4.9 / 3,
+        flex: 1,
         gap: 10,
         justifyContent: 'space-between',
     },
     toolCard: {
         width: '100%',
-        height: 52,
+        minHeight: 52,
         borderWidth: 1,
         borderColor: 'rgba(165, 165, 165, 0.25)',
         borderRadius: 16,
         flexDirection: 'row',
-        padding: 8,
+        padding: 12,
         justifyContent: 'space-between',
         alignItems: 'center',
     },
@@ -608,14 +609,29 @@ const styles = responsiveStyleWrapper({
     toolCardContent: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
+        gap: 12,
+        flex: 1,
     },
-    toolIconContainer: {
-        height: '100%',
-        aspectRatio: 1 / 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderRadius: 100,
+    toolIcon: {
+        width: 24,
+        height: 24,
+        resizeMode: 'contain',
+    },
+    toolText: {
+        color: '#252538',
+        fontSize: 14,
+        fontFamily: 'Lexend-Regular',
+        fontWeight: '400',
+        flex: 1,
+        flexShrink: 1,
+    },
+    toolTextDark: {
+        color: '#FFFFFF',
+    },
+    chevronIcon: {
+        width: 16,
+        height: 16,
+        resizeMode: 'contain',
     },
     orangeIcon: {
         backgroundColor: '#FF9446',
@@ -627,15 +643,16 @@ const styles = responsiveStyleWrapper({
         backgroundColor: '#4793FF',
     },
     toolIcon: {
-        height: 33,
-        width: 32,
-        resize:'cover',
+        height: 24,
+        width: 24,
+        resizeMode: 'contain',
     },
     toolText: {
         color: '#252538',
         fontSize: 13,
         fontFamily: 'Lexend-Regular',
         fontWeight: '400',
+        flexShrink: 1,
     },
     toolTextDark: {
         color: '#FFFFFF',
@@ -643,7 +660,7 @@ const styles = responsiveStyleWrapper({
     chevronIcon: {
         height: 15,
         width: 15,
-        resizeMode:'contain',
+        resizeMode: 'contain',
     },
 
     // Grid Items
@@ -656,8 +673,8 @@ const styles = responsiveStyleWrapper({
         marginTop: 10,
     },
     gridItem: {
-        width: '49%',
-        aspectRatio: 4 / 2,
+        width: '48%',
+        height: 100,
         justifyContent: 'space-between',
         borderRadius: 18,
         padding: 12,
@@ -668,29 +685,28 @@ const styles = responsiveStyleWrapper({
         backgroundColor: '#2F2F3F',
     },
     gridItemHeader: {
-        height: '55%',
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'start',
+        alignItems: 'flex-start',
     },
     gridIconContainer: {
-        height: '100%',
+        width: 40,
+        height: 40,
         padding: 8,
-        aspectRatio: 1 / 1,
         justifyContent: 'center',
         alignItems: 'center',
         borderRadius: 100,
     },
     gridIcon: {
-        height: '100%',
-        width: '100%',
+        width: 24,
+        height: 24,
         resizeMode: 'contain',
     },
     gridItemText: {
-        width: '100%',
         fontSize: 14,
         fontWeight: '400',
         color: '#252538',
+        marginTop: 8,
     },
     gridItemTextDark: {
         color: '#FFFFFF',
@@ -723,12 +739,12 @@ const styles = responsiveStyleWrapper({
     showMoreButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: 8,
         borderWidth: 1.7,
         borderColor: '#FF9446',
         borderRadius: 50,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
     },
     showMoreText: {
         fontSize: 14,
@@ -743,7 +759,7 @@ const styles = responsiveStyleWrapper({
     categoriesTitle: {
         width: '100%',
         textAlign: 'left',
-        fontSize: 15,
+        fontSize: 16,
         fontWeight: '500',
         color: '#252538',
     },
@@ -758,31 +774,32 @@ const styles = responsiveStyleWrapper({
     categoryContainer: {
         flexDirection: 'row',
         gap: 16,
+        marginBottom: 16,
     },
     categoryImageContainer: {
-        width: 96,
-        height: 96,
-        borderRadius: 15,
+        width: 80,
+        height: 80,
+        borderRadius: 12,
     },
     categoryImage: {
         height: '100%',
         width: '100%',
-        borderRadius: 15,
+        borderRadius: 12,
+        resizeMode: 'cover',
     },
     categoryTextContainer: {
-        width: width - 98 - 48,
-        gap: 12,
+        flex: 1,
+        gap: 8,
     },
     categoryTitle: {
         fontFamily: 'Lexend-Medium',
-        fontSize: 15,
+        fontSize: 16,
         color: '#252538',
     },
     categoryTitleDark: {
         color: '#FFFFFF',
     },
     chipListContainer: {
-        maxWidth: '100%',
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: 8,
@@ -790,19 +807,20 @@ const styles = responsiveStyleWrapper({
     chipItem: {
         paddingHorizontal: 12,
         paddingVertical: 6,
-        borderRadius: 25,
+        borderRadius: 20,
         borderWidth: 1,
         borderColor: '#C4C4C4',
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
+        gap: 6,
+        marginBottom: 4,
     },
     chipItemDark: {
         borderColor: 'rgba(165, 165, 165, 0.25)',
         backgroundColor: '#2F2F3F',
     },
     chipText: {
-        fontSize: 13,
+        fontSize: 12,
         fontFamily: 'Lexend-Light',
         color: '#252538',
     },
@@ -813,7 +831,7 @@ const styles = responsiveStyleWrapper({
         width: '100%',
         backgroundColor: 'rgba(165, 165, 165, 0.25)',
         height: 1,
-        marginVertical: 12,
+        marginVertical: 16,
     },
     dividerDark: {
         backgroundColor: 'rgba(165, 165, 165, 0.25)',
@@ -833,15 +851,15 @@ const styles = responsiveStyleWrapper({
         backgroundColor: '#2F2F3F',
     },
     bottomBarItem: {
-        width: width / DATA?.length,
+        flex: 1,
         height: 80,
         justifyContent: 'center',
         alignItems: 'center',
-        gap: 8,
+        gap: 6,
     },
     bottomBarIconContainer: {
-        width: 25,
-        height: 25,
+        width: 24,
+        height: 24,
     },
     bottomBarIcon: {
         width: '100%',

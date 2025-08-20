@@ -147,9 +147,9 @@ export const EditProfile = () => {
                                 </Fragment>
                             )}
                         />
-                        <TouchableOpacity style={[styles?.actionButton]}>
+                        {/* <TouchableOpacity style={[styles?.actionButton]}>
                             <Text style={[styles?.actionButtonText, isDark && styles?.actionButtonTextDark]}>Change email address</Text>
-                        </TouchableOpacity>
+                        </TouchableOpacity> */}
                     </View>
                     <View style={styles?.formContainer}>
                         <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Password</Text>
@@ -193,11 +193,11 @@ export const EditProfile = () => {
                                 </Fragment>
                             )}
                         />
-                        <TouchableOpacity style={[styles?.actionButton]}>
+                        {/* <TouchableOpacity style={[styles?.actionButton]}>
                             <Text style={[styles?.actionButtonText, isDark && styles?.actionButtonTextDark]}>
                                 Change Phone no.
                             </Text>
-                        </TouchableOpacity>
+                        </TouchableOpacity> */}
                     </View>
                     <View style={styles?.formContainer}>
                         <Controller

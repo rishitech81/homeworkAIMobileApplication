@@ -4,6 +4,9 @@ export const subjectApis = {
     getAllSubjects: (params) => {
         return axiosClient.get(URLS.subject.GET_ALL, { params });
     },
+    getAllAdminSubjects: (params) => {
+        return axiosClient.get(URLS.subject.GET_ALL_ADMIN_SUBJECTS, { params });
+    },
     getAllChapters: (params) => {
         return axiosClient.get(URLS.chapter.GET_ALL, { params });
     },

@@ -3,6 +3,7 @@ import { call, put, takeLatest } from 'redux-saga/effects';
 import accountApi from '../../../api/account/accountApi';
 import { accountActions } from '../../slice/account/accountSlice';
 import { getAccountActions } from '../../slice/account/getAccountSlice';
+import { accountCompletionActions } from '../../slice/account/accountCompletionSlice';
 
 
 function* change_password(action) {
@@ -40,6 +41,14 @@ function* getDetails(action) {
         yield put(getAccountActions.failed(error.response?.data || error.message));
     }
 }
+function* getDetailsCompletion(action) {
+    try {
+        const response = yield call(accountApi.completion, action.payload);
+        yield put(accountCompletionActions.success(response));
+    } catch (error) {
+        yield put(accountCompletionActions.failed(error.response?.data || error.message));
+    }
+}
 
 function* userDelete(action) {
     try {
@@ -57,6 +66,7 @@ export function* accountSaga() {
         yield takeLatest(accountActions.updateProfilePic.type, updateProfilePic);
         yield takeLatest(accountActions.userDelete.type, userDelete);
         yield takeLatest(getAccountActions.getDetails.type, getDetails);
+        yield takeLatest(accountCompletionActions.getDetails.type, getDetailsCompletion);
     } catch (error) {
         //console.error('AccountSaga error:', error);
     }

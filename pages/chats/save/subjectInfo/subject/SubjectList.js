@@ -1,7 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { Dimensions, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import RBSheet from 'react-native-raw-bottom-sheet';
 import { useDispatch, useSelector } from 'react-redux';
 import { themeSelector } from '../../../../../redux/selector/theme/themeSelector';
@@ -36,6 +36,7 @@ export const SubjectList = ({ open, onClose, defaultValue = '', selectedValue = 
     useEffect(() => {
         if (subjectData?.data?.rows) {
             setAllSubjects(subjectData?.data?.rows);
+            console.log(subjectData?.data?.rows);
             setSelectedSubject(selectedValue);
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps

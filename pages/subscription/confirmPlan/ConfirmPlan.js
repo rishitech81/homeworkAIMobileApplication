@@ -1,6 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
 import React, { useEffect, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import {
     Dimensions,
     StyleSheet,
@@ -16,6 +16,9 @@ import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { BackButton } from '../../../components/button/BackButton';
 import { useNavigation } from '@react-navigation/native';
+import { subscriptionSelector } from '../../../redux/selector/subscription/subscriptionSelector';
+import { subscriptionActions } from '../../../redux/slice/subscription/subscriptionSlice';
+import Toast from 'react-native-toast-message';
 
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -24,6 +27,15 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 const { width } = Dimensions.get('window');
 
+const getFrequencyLabel = (frequency) => {
+    switch (frequency) {
+        case 'monthly': return 'month';
+        case 'quarterly': return '3 months';
+        case 'half-yearly': return '6 months';
+        case 'yearly': return 'year';
+        default: return frequency;
+    }
+};
 
 const Card = React.memo(({ data, onPress, isDark }) => {
     const [isExpanded] = useState(false);
@@ -58,26 +70,26 @@ const Card = React.memo(({ data, onPress, isDark }) => {
             <View style={styles.cardHeader}>
                 <View style={styles.cardContent}>
                     <View style={styles.cardTitleRow}>
-                        <Text style={[styles.cardTitle, isDark && { color: '#fff' }]}>{data.name}</Text>
+                        <Text style={[styles.cardTitle, isDark && { color: '#fff' }]}>{data?.title}</Text>
                     </View>
 
                     <View style={styles.priceContainer}>
-                        <Text style={[styles.priceText, isDark && { color: '#fff' }]}>₹{data.price}</Text>
+                        <Text style={[styles.priceText, isDark && { color: '#fff' }]}>₹{data?.price}</Text>
                         <Text style={[styles.pricePeriod, isDark && { color: '#fff' }]}>
-                            /{data.type.includes('month') ? 'month' : 'year'}
+                            /{getFrequencyLabel(data?.frequency)}
                         </Text>
                     </View>
 
                     <Text
                         style={[styles.cardDesc, isDark && { color: '#F2F2F2' }]}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
+                    // numberOfLines={1}
+                    // ellipsizeMode="tail"
                     >
-                        {data.desc}
+                        {data?.description}
                     </Text>
 
                     <Animated.View style={[styles.featuresContainer, { height: 'auto' }, isDark && { backgroundColor: '#2F2F3F' }]}>
-                        {data.features.map((feature, index) => (
+                        {data?.features?.map((feature, index) => (
                             <View key={`feature-${index}`} style={styles.featureItem}>
                                 <Image
                                     style={styles.featureIcon}
@@ -106,20 +118,37 @@ export const ConfirmPlan = ({ route }) => {
     const [activeTab] = useState('Monthly');
     const translateX = useRef(new Animated.Value(0)).current;
     const navigation = useNavigation();
-
     const tabWidth = (width * 0.65) / 2 + 1;
-
-    // Filter plans based on active tab
+    const dispatch = useDispatch();
+    const subscriptionData = useSelector(subscriptionSelector);
+    const onPurchase = () => {
+        dispatch(subscriptionActions.purchase({ 'subscriptionId': data?.id }));
+        console.log({ 'subscriptionId': data?.id });
+    };
 
     useEffect(() => {
-        const toValue = activeTab === 'Monthly' ? 3 : tabWidth;
-        Animated.spring(translateX, {
-            toValue,
-            useNativeDriver: true,
-            bounciness: 0,
-        }).start();
-    }, [activeTab, tabWidth, translateX]);
-
+        console.log(subscriptionData);
+        if (subscriptionData?.data?.message && !subscriptionData?.data?.rows) {
+            if (subscriptionData?.data?.status) {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'error',
+                    text1: subscriptionData?.data?.message,
+                    visibilityTime: 2000,
+                    onHide: () => navigation.navigate('paymentSuccess', { 'data': data }),
+                });
+                dispatch(subscriptionActions.reset());
+            } else {
+                Toast.show({
+                    position: 'bottom',
+                    type: 'error',
+                    text1: subscriptionData?.data?.message,
+                    visibilityTime: 2000,
+                });
+                dispatch(subscriptionActions.reset());
+            }
+        }
+    }, [data, dispatch, navigation, subscriptionData]);
 
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
@@ -129,15 +158,15 @@ export const ConfirmPlan = ({ route }) => {
             </View>
             <View style={{ flex: 1, marginTop: 6 }}>
                 <Card data={data} isDark={isDark} />
-                <View style={{ borderWidth: 1, borderColor: isDark ? '#FF9446' : '#FF7F23', backgroundColor: isDark ? '#2F2F3F' : '#FFFFFF', borderRadius: 25, paddingTop: 16,marginHorizontal:12 }}>
+                <View style={{ borderWidth: 1, borderColor: isDark ? '#FF9446' : '#FF7F23', backgroundColor: isDark ? '#2F2F3F' : '#FFFFFF', borderRadius: 25, paddingTop: 16, marginHorizontal: 12 }}>
                     <View style={{ paddingHorizontal: 21, paddingBottom: 16 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                             <View>
                                 <Text style={{ color: isDark ? '#FFFFFF' : '#000000', fontFamily: 'Lexend-SemiBold', fontSize: 14 }}>Total Billing</Text>
-                                <Text style={{ color: isDark ? '#F2F2F2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>₹120/month</Text>
+                                <Text style={{ color: isDark ? '#F2F2F2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>₹{data?.price}/{getFrequencyLabel(data?.frequency)}</Text>
                             </View>
                             <View style={{ flexDirection: 'column', alignItems: 'flex-end' }}>
-                                <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 24, color: isDark ? '#FFFFFF' : '#000000' }}>₹1350</Text>
+                                <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 24, color: isDark ? '#FFFFFF' : '#000000' }}>₹{data?.price}</Text>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                                     <Image style={{ height: 11, width: 11, resizeMode: 'cover' }} source={isDark ? require('../../../assets/icons/info_dark.png') : require('../../../assets/icons/info.png')} />
                                     <Text style={{ color: isDark ? '#F2F2F2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 12 }}>view summary</Text>
@@ -158,7 +187,7 @@ export const ConfirmPlan = ({ route }) => {
                 </View>
             </View>
             <View style={{ backgroundColor: isDark ? '#181826' : '#fff', position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 64, paddingVertical: 32, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-                <TouchableOpacity onPress={() => navigation.navigate('paymentSuccess', { 'data': data })} style={{ height: 50, width: width / 2, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#FF9446' : '#FF7F23', borderRadius: 28 }}>
+                <TouchableOpacity onPress={onPurchase} style={{ height: 50, width: width / 2, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#FF9446' : '#FF7F23', borderRadius: 28 }}>
                     <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 15, color: '#FFFFFF' }}>Continue</Text>
                 </TouchableOpacity>
             </View>

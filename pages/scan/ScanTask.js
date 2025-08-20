@@ -6,12 +6,12 @@ import {
 } from 'react-native';
 import { Camera, useCameraDevice, useCameraFormat, useCameraPermission } from 'react-native-vision-camera';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
-import OverlayMask from '../../components/scanner/OverlayMask';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import Toast from 'react-native-toast-message';
 import { BackButton } from '../../components/button/BackButton';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
-import RNPhotoManipulator from 'react-native-photo-manipulator';
+import { adminSubjectSelector } from '../../redux/selector/subject/adminSubjectSelector';
+import { useSelector } from 'react-redux';
 
 export default function ScanTaskScreen({ navigation, route }) {
     const previousData = route?.params;
@@ -20,6 +20,8 @@ export default function ScanTaskScreen({ navigation, route }) {
         { photoResolution: { width: 1280, height: 720 } },
     ]);
     const { hasPermission, requestPermission } = useCameraPermission();
+    const [adminSubjectData, setAdminSubjectData] = useState([]);
+    const adminSubjectSelectData = useSelector(adminSubjectSelector);
     const cameraRef = useRef(null);
     const [frameLayout, setFrameLayout] = useState({
         x: 36,
@@ -35,12 +37,12 @@ export default function ScanTaskScreen({ navigation, route }) {
     );
     const scrollViewRef = useRef(null);
     const chipRefs = useRef([]);
-    const subjects = ['Chemistry', 'Physics', 'Accounting', 'Programming'];
 
-    // Get screen dimensions
-    const screen = Dimensions.get('window');
-    const screenWidth = screen.width;
-    const screenHeight = screen.height;
+    useEffect(() => {
+        if (adminSubjectSelectData?.data?.rows && adminSubjectSelectData?.data?.rows instanceof Array && adminSubjectSelectData?.data?.rows?.length > 0) {
+            setAdminSubjectData(adminSubjectSelectData?.data?.rows?.map(e => e?.subject));
+        }
+    }, [adminSubjectSelectData]);
 
     useEffect(() => {
         requestPermission();
@@ -51,14 +53,21 @@ export default function ScanTaskScreen({ navigation, route }) {
         };
 
         Dimensions.addEventListener('change', orientationHandler);
+
+        // return () => {
+        //     Dimensions.removeEventListener('change', orientationHandler);
+        // };
     }, [requestPermission]);
+    useEffect(() => {
+        console.log(`screenOrientation : ${screenOrientation}`);
+    }, [screenOrientation]);
 
     useEffect(() => {
         if (previousData?.initialSelectedSubject) {
             const subject = previousData.initialSelectedSubject;
             setSelectedSubject(subject);
             setTimeout(() => {
-                const index = subjects.findIndex((s) => s === subject);
+                const index = adminSubjectData.findIndex((s) => s === subject);
                 if (index !== -1) {
                     chipRefs.current[index]?.measure((x, y, width, height, pageX) => {
                         scrollViewRef.current?.scrollTo({ x: pageX - 100, animated: true });
@@ -66,108 +75,71 @@ export default function ScanTaskScreen({ navigation, route }) {
                 }
             }, 50);
         }
-    }, [previousData?.initialSelectedSubject]);
+    }, [previousData?.initialSelectedSubject, adminSubjectData]);
 
     const toggleFlash = useCallback(() => {
         setFlashMode(prev => (prev === 'off' ? 'on' : 'off'));
     }, []);
-
     const takePicture = async () => {
-        // if (!selectedSubject) {
-        //     Toast.show({
-        //         position: 'bottom',
-        //         type: 'error',
-        //         text1: 'Please select a subject before scanning.',
-        //         visibilityTime: 2000,
-        //     });
-        //     return;
-        // }
         if (!cameraRef.current) { return; }
-
         setIsProcessing(true);
 
         try {
-            const photo = await cameraRef.current.takePhoto({ flash: flashMode });
-            await new Promise(resolve => setTimeout(resolve, 100)); // Wait for file to save
+            const photo = await cameraRef.current.takePhoto({
+                flash: flashMode,
+                skipMetadata: true,
+            });
+            const imagePath = Platform.OS === 'android' ? `file://${photo.path}` : photo.path;
+            const cropped = await ImageCropPicker.openCropper({
+                path: imagePath,
+                freeStyleCropEnabled: true,
+                mediaType: 'photo',
+                cropping: true,
+                showCropFrame: false,
+                showCropGuidelines: false,
+                enableRotationGesture: true,
+            });
 
-            // Get image dimensions with orientation consideration
-            const { width, height, isLandscape } = await getImageSizeWithOrientation(photo.path);
-
-            // Always treat as portrait for consistent cropping
-            const widthRatio = width / screenWidth;
-            const heightRatio = height / screenHeight;
-
-            const cropCoordinates = {
-                x: Math.round(frameLayout.x * widthRatio),
-                y: Math.round(frameLayout.y * heightRatio),
-                width: Math.round(frameLayout.width * widthRatio),
-                height: Math.round(frameLayout.height * heightRatio),
-            };
-
-            // Perform the crop (force portrait orientation)
-            const croppedPath = await RNPhotoManipulator.crop(
-                Platform.OS === 'android' ? `file://${photo.path}` : photo.path,
-                cropCoordinates
-            );
+            const croppedPath = Platform.OS === 'android' ? cropped.path : cropped.sourceURL || cropped.path;
 
             navigation.navigate('scannedTask', {
-                image: croppedPath,
-                text: selectedSubject ? `Solve this ${selectedSubject.toLowerCase()} problem for me` : 'Solve this problem for me',
+                image: { uri: croppedPath },
+                text: selectedSubject
+                    ? `Solve this ${selectedSubject.toLowerCase()} problem for me`
+                    : 'Solve this problem for me',
                 subject: selectedSubject ?? '',
             });
+
         } catch (error) {
             console.log('Capture error:', error);
-            Toast.show({
-                type: 'error',
-                text1: 'Failed to capture image',
-                text2: error.message,
-            });
+            if (error.code !== 'E_PICKER_CANCELLED') {
+                Toast.show({
+                    type: 'error',
+                    text1: 'Failed to capture image',
+                    text2: error.message,
+                });
+            }
         } finally {
             setIsProcessing(false);
         }
     };
 
-    // Improved image size detection with orientation handling
-    const getImageSizeWithOrientation = (imagePath) => {
-        return new Promise((resolve, reject) => {
-            Image.getSize(
-                Platform.OS === 'android' ? `file://${imagePath}` : imagePath,
-                (width, height) => {
-                    // Force portrait orientation (height > width)
-                    const isLandscape = width > height;
-                    resolve({
-                        width: isLandscape ? height : width,
-                        height: isLandscape ? width : height,
-                        isLandscape,
-                    });
-                },
-                (error) => reject(error)
-            );
-        });
-    };
-
     const openGallery = () => {
-        if (!selectedSubject) {
-            Toast.show({
-                position: 'bottom',
-                type: 'error',
-                text1: 'Please select a subject before scanning.',
-                visibilityTime: 2000,
-                swipeable: false,
-            });
-            return;
-        }
-
         ImageCropPicker.openPicker({
+            freeStyleCropEnabled: true,
             mediaType: 'photo',
             cropping: true,
-            freeStyleCropEnabled: true,
+            showCropFrame: false,
+            showCropGuidelines: false,
+            enableRotationGesture: true,
         }).then(image => {
             const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
             navigation.navigate('scannedTask', {
                 image: { uri: imagePath },
-                text: selectedSubject ? `Solve this ${selectedSubject.toLowerCase()} problem for me` : '',
-                subject: selectedSubject,
+                text: selectedSubject
+                    ? `Solve this ${selectedSubject.toLowerCase()} problem for me`
+                    : 'Solve this problem for me',
+                subject: selectedSubject ?? '',
             });
         }).catch(error => {
             if (error.code !== 'E_PICKER_CANCELLED') {
@@ -212,16 +184,6 @@ export default function ScanTaskScreen({ navigation, route }) {
                 />
             </View>
 
-            <View style={styles.overlayContainer}>
-                <OverlayMask
-                    setFrameLayout={setFrameLayout}
-                    initialWidth={frameLayout?.width}
-                    initialHeight={frameLayout?.height}
-                    initialY={frameLayout?.y}
-                    screenOrientation={screenOrientation}
-                />
-            </View>
-
             <View style={styles.positionAbsoluteTop}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <BackButton />
@@ -232,7 +194,7 @@ export default function ScanTaskScreen({ navigation, route }) {
             <View style={styles.bottomControls}>
                 <ScrollView horizontal ref={scrollViewRef} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
                     <View style={styles.subjectContainer}>
-                        {subjects.map((elem, index) => (
+                        {adminSubjectData?.map((elem, index) => (
                             <TouchableOpacity
                                 key={index}
                                 ref={(ref) => (chipRefs.current[index] = ref)}
@@ -396,6 +358,7 @@ const styles = responsiveStyleWrapper({
         fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         color: '#252538',
+        textTransform: 'capitalize',
     },
     subjectChipTextDark: {
         color: '#F2F2F2',

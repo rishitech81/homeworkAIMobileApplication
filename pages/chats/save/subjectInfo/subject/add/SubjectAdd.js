@@ -65,8 +65,14 @@ export const SubjectAdd = () => {
             'subject': data?.subject?.trim(),
             'chapterName': data?.chapterName?.trim(),
         }));
+        console.log({
+            ...data,
+            'subject': data?.subject?.trim(),
+            'chapterName': data?.chapterName?.trim(),
+        });
     };
     useEffect(() => {
+        console.log(subjectData);
         if (subjectData?.data?.message && !subjectData?.data?.rows) {
             if (subjectData?.data?.status) {
                 Toast.show({

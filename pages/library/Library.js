@@ -41,10 +41,12 @@ export const Library = () => {
     const [recentChatData, setRecentChatData] = useState([]);
     const navigation = useNavigation();
 
-    useEffect(() => {
-        dispatch(subjectActions.getAllSubjectsImage());
-        return () => dispatch(subjectActions.reset());
-    }, [dispatch]);
+    useFocusEffect(
+        useCallback(() => {
+            dispatch(subjectActions.getAllSubjectsImage());
+            return () => dispatch(subjectActions.reset());
+        }, [dispatch])
+    );
 
     useFocusEffect(
         useCallback(() => {
@@ -68,8 +70,8 @@ export const Library = () => {
                     hour12: false,
                 });
                 return {
-                    subject: e?.subjectData?.subject?.charAt(0).toUpperCase() + e?.subjectData?.subject?.slice(1).toLowerCase(),
-                    chapterName: e?.subjectData?.chapterName?.charAt(0).toUpperCase() + e?.subjectData?.chapterName?.slice(1).toLowerCase(),
+                    subject: e?.subjectData?.subject,
+                    chapterName: e?.subjectData?.chapterName,
                     message: combinedMessages,
                     date: formattedDate,
                 };
@@ -84,7 +86,7 @@ export const Library = () => {
         if (subjectData?.data?.rows) {
             const formattedSubjects = subjectData?.data?.rows?.map(e => ({
                 ...e,
-                subject: e.subject.charAt(0).toUpperCase() + e.subject.slice(1).toLowerCase(),
+                subject: e.subject,
             })) || [];
 
             setAllSubjects(formattedSubjects);
@@ -211,12 +213,12 @@ export const Library = () => {
                             open={subjectModal}
                             onClose={(v) => {
                                 if (v) {
-                                    setSelectedSubject(allSubjects?.find(e => e?.subject === (v?.charAt(0).toUpperCase() + v?.slice(1).toLowerCase()))?.subject);
-                                    carouselRef.current?.scrollTo({ index: allSubjects?.findIndex(e => e?.subject === (v?.charAt(0).toUpperCase() + v?.slice(1).toLowerCase())), animated: true });
+                                    setSelectedSubject(allSubjects?.find(e => e?.subject === v)?.subject);
+                                    carouselRef.current?.scrollTo({ index: allSubjects?.findIndex(e => e?.subject === v), animated: true });
                                     setSubjectModal(false);
                                 }
                             }}
-                            selectedValue={selectedSubject?.toLowerCase()}
+                            selectedValue={selectedSubject}
                         />
                         {/* <DropdownListModal
                             headerText={'Select a Subject'}
@@ -310,7 +312,7 @@ const CarouselCard = ({ item, isActive }) => {
 
     return (
         <Animated.View style={[styles.carouselItem, animatedStyle]}>
-            <Image source={{ uri: item?.subjectImage }} style={styles.itemImage} />
+            <Image source={{ uri: item?.subjectImage?.replace('admin', 'api') }} style={styles.itemImage} />
             <Text style={[
                 styles.itemTitle,
                 isDark && styles.itemTitleDark,
@@ -399,7 +401,7 @@ const styles = responsiveStyleWrapper({
         height: 110,
         width: '100%',
         borderRadius: 10,
-        resizeMode: 'contain',
+        resizeMode: 'cover',
     },
     itemTitle: {
         textAlign: 'center',

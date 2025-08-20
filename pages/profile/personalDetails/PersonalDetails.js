@@ -213,8 +213,12 @@ const TopRightMenu = ({ children, visible, toggleMenu, closeMenu }) => {
     const navigation = useNavigation();
     const dispatch = useDispatch();
     const accountData = useSelector(accountSelector);
+    const [isDeletedRequest, setIsDeletedRequest] = useState(false);
     useEffect(() => {
-        if (accountData?.data?.status) {
+        setIsDeletedRequest(false);
+    }, []);
+    useEffect(() => {
+        if (accountData?.data?.status && isDeletedRequest) {
             Toast.show({
                 position: 'bottom',
                 type: 'success',
@@ -223,7 +227,7 @@ const TopRightMenu = ({ children, visible, toggleMenu, closeMenu }) => {
                 onHide: () => dispatch(authActions.reset()),
             });
         }
-    }, [accountData, dispatch]);
+    }, [accountData, dispatch, isDeletedRequest]);
 
     return (
         <View style={stylesDropdown.wrapper}>
@@ -250,7 +254,10 @@ const TopRightMenu = ({ children, visible, toggleMenu, closeMenu }) => {
                                         <View style={[stylesDropdown.divider, isDark && stylesDropdown?.dividerDark]} />
                                         <TouchableOpacity
                                             style={stylesDropdown.menuItem}
-                                            onPress={() => dispatch(accountActions.userDelete())}
+                                            onPress={() => {
+                                                dispatch(accountActions.userDelete());
+                                                setIsDeletedRequest(true);
+                                            }}
                                         >
                                             <Text style={[stylesDropdown.menuText, isDark && stylesDropdown?.menuTextDark]}>Delete Account</Text>
                                         </TouchableOpacity>

@@ -540,8 +540,8 @@ export const Login = ({ navigation }) => {
                         >
                             By signing up you agree to{' '}
                             <Text style={formStyles.termAndCond400}>AI Homework</Text> Assistant{' '}
-                            <Text style={formStyles.termAndCondCapitalizeAndUnderline}>terms & conditions</Text> and Our{' '}
-                            <Text style={formStyles.termAndCondCapitalizeAndUnderline}>Privacy Policy</Text>
+                            <Text onPress={()=>navigation.navigate('termsAndCondition')} style={formStyles.termAndCondCapitalizeAndUnderline}>terms & conditions</Text> and Our{' '}
+                            <Text onPress={()=>navigation.navigate('privacyPolicy')} style={formStyles.termAndCondCapitalizeAndUnderline}>Privacy Policy</Text>
                         </Text>
                     )}
                 </View>

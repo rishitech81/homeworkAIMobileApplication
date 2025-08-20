@@ -1,0 +1,3 @@
+<resources>
+    <dimen name="ucrop_default_crop_rect_min_size">10dp</dimen>
+</resources>

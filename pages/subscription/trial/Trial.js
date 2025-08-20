@@ -5,18 +5,19 @@ import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { Image, Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
-export const Trial = () => {
+export const Trial = ({ open, onClose }) => {
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
     const bottomSheetRef = useRef(null);
     const navigation = useNavigation();
 
     useEffect(() => {
-        bottomSheetRef.current?.open();
-    }, []);
-
-    const onClose = () => {
-    };
+        if (open) {
+            bottomSheetRef.current?.open();
+        } else {
+            bottomSheetRef.current?.close();
+        }
+    }, [open]);
 
     // Combine base styles with dark mode styles conditionally
     const getStyle = (baseStyle, darkStyle) => [
@@ -28,15 +29,13 @@ export const Trial = () => {
         <Fragment>
             <RBSheet
                 ref={bottomSheetRef}
-                closeOnPressBack
-                closeOnPressMask
-                dragOnContent={false}
+                closeOnPressBack={false}
+                closeOnPressMask={false}
                 draggable
                 customStyles={{
                     container: getStyle(sheetStyles.container, sheetStyles.containerDark),
                     draggableIcon: sheetStyles.draggableIcon,
                 }}
-                onClose={onClose}
             >
                 <View style={getStyle(styles.container, styles.containerDark)}>
                     <View style={styles.textContainer}>
@@ -61,10 +60,18 @@ export const Trial = () => {
                         </Text>
                     </View>
                     <View style={styles.buttonContainer}>
-                        <TouchableOpacity style={getStyle(styles.cancelButton, styles?.cancelButtonDark)}>
+                        <TouchableOpacity onPress={() => {
+                            bottomSheetRef.current?.close();
+                            onClose();
+                            navigation.navigate('root');
+                        }} style={getStyle(styles.cancelButton, styles?.cancelButtonDark)}>
                             <Text style={getStyle(styles.cancelButtonText, styles?.cancelButtonTextDark)}>Cancel</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={()=>navigation.navigate('plans')} style={getStyle(styles.actionButton,styles.actionButtonDark)}>
+                        <TouchableOpacity onPress={() => {
+                            bottomSheetRef.current?.close();
+                            onClose();
+                            navigation.navigate('plans');
+                        }} style={getStyle(styles.actionButton, styles.actionButtonDark)}>
                             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.actionButtonText}>Select a Plan</Text>
                         </TouchableOpacity>
                     </View>
@@ -189,8 +196,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         flexDirection: 'row',
     },
-    actionButtonDark:{
-        backgroundColor:'#FF9446',
+    actionButtonDark: {
+        backgroundColor: '#FF9446',
     },
     actionButtonText: {
         fontFamily: 'Lexend-Medium',

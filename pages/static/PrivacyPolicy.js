@@ -28,6 +28,8 @@ export const PrivacyPolicy = () => {
     const [data, setData] = useState();
     const scrollRef = useRef(null);
     const [isBottomReached, setIsBottomReached] = useState(false);
+    const [contentHeight, setContentHeight] = useState(0);
+    const [containerHeight, setContainerHeight] = useState(0);
 
     useEffect(() => {
         dispatch(staticActions.terms({ type: 'privacy_policy' }));
@@ -47,11 +49,22 @@ export const PrivacyPolicy = () => {
     const handleScrollToBottom = () => {
         scrollRef?.current?.scrollToEnd({ animated: true });
     };
+
     const handleScroll = (event) => {
         const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
         const isBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 10;
         setIsBottomReached(isBottom);
     };
+
+    const handleContentSizeChange = (contentWidth, ch) => {
+        setContentHeight(ch);
+    };
+
+    const handleContainerLayout = (event) => {
+        setContainerHeight(event.nativeEvent.layout.height);
+    };
+
+    const showScrollButton = !isBottomReached && data && contentHeight > containerHeight;
 
     // Dark mode styles
     const darkHtmlTagsStyles = {
@@ -103,17 +116,21 @@ export const PrivacyPolicy = () => {
 
     return (
         <MainWrapper isDark={isDark} style={styles?.main}>
-            <View style={[styles?.headerContainer, isDark && { backgroundColor: '#121212' }]}>
+            <View style={[styles?.headerContainer]}>
                 <BackButton isDark={isDark} />
                 <Text style={[styles.headerText, isDark && { color: '#FFFFFF' }]}>Privacy Policy</Text>
             </View>
 
-            <View style={{ flex: 1, backgroundColor: isDark ? '#121212' : '#FFFFFF' }}>
+            <View
+                style={{ flex: 1, backgroundColor: isDark ? '#181826' : '#FFFFFF' }}
+                onLayout={handleContainerLayout}
+            >
                 <ScrollView
                     onScroll={handleScroll}
                     ref={scrollRef}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 80 }}
+                    onContentSizeChange={handleContentSizeChange}
                 >
                     <RenderHTML
                         contentWidth={width - 32}
@@ -122,11 +139,11 @@ export const PrivacyPolicy = () => {
                         systemFonts={['Lexend-Light', 'Lexend-Medium', 'Lexend-Bold', 'Lexend-SemiBold']}
                     />
                 </ScrollView>
-                {!isBottomReached && data &&
+                {showScrollButton &&
                     <LinearGradient
                         colors={isDark
-                            ? ['rgba(18,18,18,0)', 'rgba(18,18,18,1)']
-                            : ['rgba(255,255,255,0)', 'rgba(255,255,255,1)']}
+                            ? ['rgba(24,24,38,0)', 'rgba(24,24,38,1)']
+                            : ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)']}
                         style={currentFloatingStyles.buttonContainer}
                     >
                         <TouchableOpacity

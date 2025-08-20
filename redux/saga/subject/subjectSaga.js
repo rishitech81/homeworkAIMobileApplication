@@ -2,6 +2,7 @@
 import { call, put, takeLatest } from 'redux-saga/effects';
 import { subjectApis } from '../../../api/subjects/subjectApis';
 import { subjectActions } from '../../slice/subject/subjectSlice';
+import { adminSubjectActions } from '../../slice/subject/adminSubjectSlice';
 import { chapterActions } from '../../slice/subject/chapter/chapterSlice';
 import { genImageActions } from '../../slice/image/imageSlice';
 import { noteActions } from '../../slice/subject/chapter/notes/noteSlice';
@@ -13,6 +14,14 @@ function* getAllSubjects(action) {
         yield put(subjectActions.success(response));
     } catch (error) {
         yield put(subjectActions.failed(error.response?.data || error.message));
+    }
+}
+function* getAllAdminSubjects(action) {
+    try {
+        const response = yield call(subjectApis.getAllAdminSubjects, action.payload);
+        yield put(adminSubjectActions.success(response));
+    } catch (error) {
+        yield put(adminSubjectActions.failed(error.response?.data || error.message));
     }
 }
 function* getAllSubjectsImage(action) {
@@ -90,6 +99,7 @@ function* bookmark(action) {
 export function* subjectSaga() {
     try {
         yield takeLatest(subjectActions.getAllSubjects.type, getAllSubjects);
+        yield takeLatest(adminSubjectActions.getAllSubjects.type, getAllAdminSubjects);
         yield takeLatest(subjectActions.getAllSubjectsImage.type, getAllSubjectsImage);
         yield takeLatest(chapterActions.getAllChapters.type, getAllChapters);
         yield takeLatest(subjectActions.createSubject.type, createSubject);

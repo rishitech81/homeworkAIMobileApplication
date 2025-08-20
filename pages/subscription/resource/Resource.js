@@ -1,21 +1,37 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import RBSheet from 'react-native-raw-bottom-sheet';
 import { useSelector } from 'react-redux';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { Image, Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const Resource = () => {
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
     const bottomSheetRef = useRef(null);
     const navigation = useNavigation();
+    const [showSheet, setShowSheet] = useState(false);
 
     useEffect(() => {
-        bottomSheetRef.current?.open();
+        const checkFirstTimeUser = async () => {
+            try {
+                const hasSeenSheet = await AsyncStorage.getItem('@hasSeenResourceSheet');
+                if (!hasSeenSheet) {
+                    setShowSheet(true);
+                    bottomSheetRef.current?.open();
+                    await AsyncStorage.setItem('@hasSeenResourceSheet', 'true');
+                }
+            } catch (error) {
+                console.error('Error checking first time user:', error);
+            }
+        };
+
+        checkFirstTimeUser();
     }, []);
 
     const onClose = () => {
+        setShowSheet(false);
     };
 
     // Combine base styles with dark mode styles conditionally
@@ -23,6 +39,8 @@ export const Resource = () => {
         baseStyle,
         isDark && darkStyle,
     ];
+
+    if (!showSheet) {return null;}
 
     return (
         <Fragment>
@@ -42,30 +60,40 @@ export const Resource = () => {
                     <View style={styles.textContainer}>
                         <View style={styles.textWrapper}>
                             <Text style={getStyle(styles.infoText, styles.infoTextDark)}>
-                                Sorry! Your trial tokens have exhausted
+                                Current Plan
                             </Text>
                         </View>
                     </View>
-                    <View style={getStyle(styles.iconContainer, styles?.iconContainerDark)}>
-                        <Image
-                            source={isDark ? require('../../../assets/icons/face_down_dark.png') : require('../../../assets/icons/face_down.png')}
-                            style={styles.icon}
-                        />
-                    </View>
-                    <View style={styles.titleContainer}>
-                        <Text style={getStyle(styles.title, styles.titleDark)}>
-                            Unlock all features
-                        </Text>
-                        <Text style={getStyle(styles.subtitle, styles.subtitleDark)}>
-                            Select a plan to continue
-                        </Text>
+                    <TouchableOpacity style={{ borderWidth: 1.25, borderColor: '#FF7F23', height: 50, borderRadius: 27, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginHorizontal: 'auto', width: '40%' }}>
+                        <Text style={{ color: '#FF7F23', fontFamily: 'Lexend-Medium', fontSize: 15 }}>Pro</Text>
+                        <Image source={require('../../../assets/icons/star.png')} style={{ height: 30, width: 30 }} />
+                    </TouchableOpacity>
+                    <View style={{ backgroundColor: isDark ? '#2F2F3F' : 'rgba(255, 246, 231, 0.5)', borderRadius: 18, borderWidth: 1, borderColor: isDark ? 'rgba(165, 165, 165, 0.25)' : 'transparent', padding: 19, flexDirection: 'column', gap: 12, marginVertical: 16 }}>
+                        <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ color: isDark ? '#F2F2F2' : '#312F34', fontSize: 13, fontFamily: 'Lexend-Light', lineHeight: 24 }}>Tokens Balance</Text>
+                            <Text style={{ color: isDark ? '#F2F2F2' : '#312F34', fontFamily: 'Lexend-Medium', fontSize: 14, lineHeight: 24 }}>100k/285k</Text>
+                        </View>
+                        <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ color: isDark ? '#F2F2F2' : '#312F34', fontSize: 13, fontFamily: 'Lexend-Light', lineHeight: 24 }}>Storage</Text>
+                            <Text style={{ color: isDark ? '#F2F2F2' : '#312F34', fontFamily: 'Lexend-Medium', fontSize: 14, lineHeight: 24 }}>50mb/500mb</Text>
+                        </View>
+                        <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ color: isDark ? '#F2F2F2' : '#312F34', fontSize: 13, fontFamily: 'Lexend-Light', lineHeight: 24 }}>Features</Text>
+                            <Text style={{ color: isDark ? '#F2F2F2' : '#312F34', fontFamily: 'Lexend-Medium', fontSize: 14, lineHeight: 24 }}>PPT Scan, Book Scan</Text>
+                        </View>
                     </View>
                     <View style={styles.buttonContainer}>
-                        <TouchableOpacity style={getStyle(styles.cancelButton, styles?.cancelButtonDark)}>
-                            <Text style={getStyle(styles.cancelButtonText, styles?.cancelButtonTextDark)}>Cancel</Text>
+                        <TouchableOpacity onPress={() => {
+                            bottomSheetRef.current?.close();
+                            navigation.navigate('myPlan');
+                        }} style={getStyle(styles.cancelButton, styles?.cancelButtonDark)}>
+                            <Text style={getStyle(styles.cancelButtonText, styles?.cancelButtonTextDark)}>View Plan</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={()=>navigation.navigate('plans')} style={getStyle(styles.actionButton,styles.actionButtonDark)}>
-                            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.actionButtonText}>Select a Plan</Text>
+                        <TouchableOpacity onPress={() => {
+                            bottomSheetRef.current?.close();
+                            navigation.navigate('plans');
+                        }} style={getStyle(styles.actionButton, styles.actionButtonDark)}>
+                            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.actionButtonText}>Upgrade Plan</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -79,8 +107,9 @@ const styles = StyleSheet.create({
     // Container styles
     container: {
         padding: 24,
+        paddingTop: 12,
         flexDirection: 'column',
-        gap: 24,
+        gap: 12,
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: '#fff',
@@ -99,13 +128,13 @@ const styles = StyleSheet.create({
     },
     infoText: {
         textAlign: 'center',
-        fontFamily: 'Lexend-Medium',
-        fontSize: 14,
+        fontFamily: 'Lexend-Light',
+        fontSize: 12,
         lineHeight: 18,
-        color: '#292929',
+        color: '#312F34',
     },
     infoTextDark: {
-        color: '#F2F2F2',
+        color: '#FFFFFF',
     },
 
     // Icon styles
@@ -155,10 +184,10 @@ const styles = StyleSheet.create({
     // Button styles
     buttonContainer: {
         flexDirection: 'row',
-        gap: 12,
+        gap: 16,
         justifyContent: 'center',
         alignItems: 'center',
-        marginHorizontal: 27, // 51 - 24
+        marginHorizontal: 27,
     },
     cancelButton: {
         backgroundColor: '#FFF6E7',
@@ -176,6 +205,7 @@ const styles = StyleSheet.create({
         fontFamily: 'Lexend-Medium',
         fontSize: 15,
         color: '#FF7F23',
+        lineHeight: 29.43,
     },
     cancelButtonTextDark: {
         color: '#FF9446',
@@ -189,13 +219,14 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         flexDirection: 'row',
     },
-    actionButtonDark:{
-        backgroundColor:'#FF9446',
+    actionButtonDark: {
+        backgroundColor: '#FF9446',
     },
     actionButtonText: {
         fontFamily: 'Lexend-Medium',
         fontSize: 15,
         color: '#fff',
+        lineHeight: 29.43,
     },
 });
 

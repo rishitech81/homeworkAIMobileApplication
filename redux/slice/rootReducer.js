@@ -12,6 +12,11 @@ import { chatReducers } from './chat/chatSlice';
 import { noteReducers } from './subject/chapter/notes/noteSlice';
 import { bookmarkReducers } from './subject/chapter/notes/bookmarkSlice';
 import { staticReducers } from './static/staticSlice';
+import { adminSubjectReducers } from './subject/adminSubjectSlice';
+import { introReducers } from './intro/introSlice';
+import { subscriptionReducers } from './subscription/subscriptionSlice';
+import { coinReducers } from './coins/coinSlice';
+import { accountCompletionReducers } from './account/accountCompletionSlice';
 export const rootReducer = combineReducers({
     auth:authReducers,
     ai_ask:aiAskReducers,
@@ -26,4 +31,9 @@ export const rootReducer = combineReducers({
     note:noteReducers,
     bookmark:bookmarkReducers,
     static:staticReducers,
+    admin_subject:adminSubjectReducers,
+    intro:introReducers,
+    subscription:subscriptionReducers,
+    coins:coinReducers,
+    account_completion:accountCompletionReducers,
 });

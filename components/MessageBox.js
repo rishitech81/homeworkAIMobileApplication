@@ -1,7 +1,7 @@
 // components/MessageBox.js
 
 import React, { useState } from 'react';
-import { Image, Platform, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, Platform, TextInput, TouchableOpacity, View } from 'react-native';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { useSelector } from 'react-redux';
 import { authSelector } from '../redux/selector/authSelector';
@@ -9,6 +9,7 @@ import { themeSelector } from '../redux/selector/theme/themeSelector';
 import { responsiveStyleWrapper } from './responsive/responsiveStyleWrapper';
 import axiosClient from '../api/axiosClient';
 import { useChat } from './ChatContext';
+import Calculator from './CustomCalculator';
 
 export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
   const themeMode = useSelector(themeSelector);
@@ -17,6 +18,7 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
   const [value, setValue] = useState('');
   const [isFocus, setIsFocus] = useState(false);
   const { onAsk } = useChat();
+  const [showCalculator, setShowCalculator] = useState(false);
 
   const openGallery = () => {
     ImageCropPicker.openPicker({
@@ -31,7 +33,7 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
             initialImage: imagePath,
             contentType: 'image',
           });
-        }else{
+        } else {
           onAsk('Solve this problem for me', imagePath, 'image');
         }
       })
@@ -56,9 +58,23 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
       setValue('');
     }
   };
-
   return (
     <View style={[styles.inputMain, isDark && styles.inputMainDark]}>
+      <Modal
+        visible={showCalculator}
+        transparent={false}
+        animationType="slide"
+        onRequestClose={()=>{setShowCalculator(false);}}
+      >
+        <Calculator
+          onResult={(result) => {
+            // setValue(result);
+            setShowCalculator(false);
+          }}
+          isDark={isDark}
+          onClose={() => setShowCalculator(false)}
+        />
+      </Modal>
       <View style={styles.inputContainer}>
         <TextInput
           style={[styles.inputBox, isDark && styles.inputBoxDark]}
@@ -94,7 +110,7 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
               />
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowCalculator(true)}>
               <Image
                 source={
                   isDark
@@ -228,6 +244,7 @@ const styles = responsiveStyleWrapper({
   inputMain: {
     marginBottom: 78,
     padding: 20,
+    backgroundColor: '#fff',
   },
   inputMainDark: {
     backgroundColor: '#2F2F3F',

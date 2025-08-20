@@ -18,7 +18,7 @@ import { BackButton } from '../../components/button/BackButton';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 import LinearGradient from 'react-native-linear-gradient';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 
 export const TermsAndCondition = () => {
     const themeMode = useSelector(themeSelector);
@@ -28,6 +28,7 @@ export const TermsAndCondition = () => {
     const [data, setData] = useState();
     const scrollRef = useRef(null);
     const [isBottomReached, setIsBottomReached] = useState(false);
+    const [isContentScrollable, setIsContentScrollable] = useState(false);
 
     useEffect(() => {
         dispatch(staticActions.terms({ type: 'terms_of_use' }));
@@ -47,10 +48,15 @@ export const TermsAndCondition = () => {
     const handleScrollToBottom = () => {
         scrollRef?.current?.scrollToEnd({ animated: true });
     };
+
     const handleScroll = (event) => {
         const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
         const isBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 10;
         setIsBottomReached(isBottom);
+
+        // Check if content is scrollable
+        const scrollable = contentSize.height > layoutMeasurement.height;
+        setIsContentScrollable(scrollable);
     };
 
     // Dark mode styles
@@ -103,7 +109,7 @@ export const TermsAndCondition = () => {
 
     return (
         <MainWrapper isDark={isDark} style={styles?.main}>
-            <View style={[styles?.headerContainer, isDark && { backgroundColor: '#121212' }]}>
+            <View style={[styles?.headerContainer]}>
                 <BackButton isDark={isDark} />
                 <Text style={[styles.headerText, isDark && { color: '#FFFFFF' }]}>Terms of use</Text>
             </View>
@@ -114,6 +120,10 @@ export const TermsAndCondition = () => {
                     ref={scrollRef}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 80 }}
+                    scrollEventThrottle={16}
+                    onContentSizeChange={(contentWidth, contentHeight) => {
+                        setIsContentScrollable(contentHeight > height);
+                    }}
                 >
                     <RenderHTML
                         contentWidth={width - 32}
@@ -122,11 +132,11 @@ export const TermsAndCondition = () => {
                         systemFonts={['Lexend-Light', 'Lexend-Medium', 'Lexend-Bold', 'Lexend-SemiBold']}
                     />
                 </ScrollView>
-                {!isBottomReached && data &&
+                {!isBottomReached && data && isContentScrollable &&
                     <LinearGradient
                         colors={isDark
-                            ? ['rgba(18,18,18,0)', 'rgba(18,18,18,1)']
-                            : ['rgba(24, 24, 38, 0)', 'rgba(24, 24, 38, 1)']}
+                            ? ['rgba(24,24,38,0)', 'rgba(24,24,38,1)']
+                            : ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)']}
                         style={currentFloatingStyles.buttonContainer}
                     >
                         <TouchableOpacity

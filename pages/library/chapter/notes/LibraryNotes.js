@@ -45,7 +45,7 @@ export const LibraryNotes = ({ navigation, route }) => {
     });
     useFocusEffect(
         useCallback(() => {
-            dispatch(noteActions.getAll({ 'subject': data?.data?.subject?.toLowerCase(), 'chapterName': watchChapter ? watchChapter?.toLowerCase() : data?.data?.chapterName?.toLowerCase(), 'search': searchQuery }));
+            dispatch(noteActions.getAll({ 'subject': data?.data?.subject, 'chapterName': watchChapter ? watchChapter : data?.data?.chapterName, 'search': searchQuery }));
             return () => {
                 dispatch(noteActions.reset());
                 dispatch(bookmarkActions.reset());
@@ -61,7 +61,7 @@ export const LibraryNotes = ({ navigation, route }) => {
                     text1: bookmarkData?.data?.message,
                     visibilityTime: 2000,
                     onHide: () => {
-                        dispatch(noteActions.getAll({ 'subject': data?.data?.subject?.toLowerCase(), 'chapterName': watchChapter ? watchChapter?.toLowerCase() : data?.data?.chapterName?.toLowerCase(), 'search': searchQuery }));
+                        dispatch(noteActions.getAll({ 'subject': data?.data?.subject, 'chapterName': watchChapter ? watchChapter : data?.data?.chapterName, 'search': searchQuery }));
                     },
                 });
             } else {
@@ -71,7 +71,7 @@ export const LibraryNotes = ({ navigation, route }) => {
                     text1: bookmarkData?.data?.message,
                     visibilityTime: 2000,
                     onHide: () => {
-                        dispatch(noteActions.getAll({ 'subject': data?.data?.subject?.toLowerCase(), 'chapterName': watchChapter ? watchChapter?.toLowerCase() : data?.data?.chapterName?.toLowerCase(), 'search': searchQuery }));
+                        dispatch(noteActions.getAll({ 'subject': data?.data?.subject, 'chapterName': watchChapter ? watchChapter : data?.data?.chapterName, 'search': searchQuery }));
                     },
                 });
             }
@@ -94,8 +94,8 @@ export const LibraryNotes = ({ navigation, route }) => {
                 });
                 return {
                     ...e,
-                    subject: e?.subjectData?.subject?.charAt(0).toUpperCase() + e?.subjectData?.subject?.slice(1).toLowerCase(),
-                    chapterName: e?.subjectData?.chapterName?.charAt(0).toUpperCase() + e?.subjectData?.chapterName?.slice(1).toLowerCase(),
+                    subject: e?.subjectData?.subject,
+                    chapterName: e?.subjectData?.chapterName,
                     message: combinedMessages,
                     date: formattedDate,
                     notes: e?.notes,
@@ -141,7 +141,7 @@ export const LibraryNotes = ({ navigation, route }) => {
             const startDate = new Date(selected?.startDate);
             const endDate = new Date(selected?.endDate);
             onCloseSheet();
-            dispatch(noteActions.getAll({ 'subject': data?.data?.subject?.toLowerCase(), 'chapterName': watchChapter ? watchChapter?.toLowerCase() : data?.data?.chapterName?.toLowerCase(), 'search': searchQuery, 'startDate': formatDateLocal(startDate), 'endDate': formatDateLocal(endDate) }));
+            dispatch(noteActions.getAll({ 'subject': data?.data?.subject, 'chapterName': watchChapter ? watchChapter : data?.data?.chapterName, 'search': searchQuery, 'startDate': formatDateLocal(startDate), 'endDate': formatDateLocal(endDate) }));
         }
     };
     const onOpenSheet = () => {
@@ -207,11 +207,11 @@ export const LibraryNotes = ({ navigation, route }) => {
                             <ChapterList
                                 open={isChapter}
                                 onClose={(name) => {
-                                    onChange(name?.charAt(0).toUpperCase() + name?.slice(1).toLowerCase());
+                                    onChange(name);
                                     setIsChapter(false);
                                 }}
-                                defaultValue={data?.data?.subject?.toLowerCase()}
-                                selectedValue={watchChapter || data?.data?.chapterName?.toLowerCase()}
+                                defaultValue={data?.data?.subject}
+                                selectedValue={watchChapter || data?.data?.chapterName}
                             />
                         </TouchableOpacity>
                     )}

@@ -1,6 +1,7 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-native/no-inline-styles */
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import {
     Dimensions,
     StyleSheet,
@@ -19,6 +20,8 @@ import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { BackButton } from '../../../components/button/BackButton';
 import { useNavigation } from '@react-navigation/native';
+import { subscriptionSelector } from '../../../redux/selector/subscription/subscriptionSelector';
+import { subscriptionActions } from '../../../redux/slice/subscription/subscriptionSlice';
 
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -26,79 +29,6 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 const { width } = Dimensions.get('window');
-
-const CARD_ITEMS = [
-    {
-        id: '1',
-        name: 'Pro Plan',
-        offer: '',
-        type: 'monthly',
-        price: '120',
-        desc: 'This is an example text.',
-        features: [
-            'Lorem ipsum dolor sit amet',
-            'Consectetur adipiscing elit',
-            'Cras ac vehicula felis',
-            'Fusce ac mi vitae diam',
-        ],
-    },
-    {
-        id: '2',
-        name: 'Premium Plan',
-        offer: 'Popular',
-        type: 'monthly',
-        price: '180',
-        desc: 'Premium features included.',
-        features: [
-            'All Basic features',
-            'Priority support',
-            'Advanced analytics',
-            'Exclusive content',
-        ],
-    },
-    {
-        id: '4',
-        name: 'Pro Plan',
-        offer: 'Best offer',
-        type: 'monthly',
-        price: '120',
-        desc: 'This is an example text.',
-        features: [
-            'Lorem ipsum dolor sit amet',
-            'Consectetur adipiscing elit',
-            'Cras ac vehicula felis',
-            'Fusce ac mi vitae diam',
-        ],
-    },
-    {
-        id: '5',
-        name: 'Premium Plan',
-        offer: 'Popular',
-        type: 'monthly',
-        price: '180',
-        desc: 'Premium features included.',
-        features: [
-            'All Basic features',
-            'Priority support',
-            'Advanced analytics',
-            'Exclusive content',
-        ],
-    },
-    {
-        id: '3',
-        name: 'Business Plan',
-        offer: 'Best value',
-        type: 'yearly',
-        price: '1100',
-        desc: 'Perfect for businesses.',
-        features: [
-            'All Premium features',
-            'Team management',
-            'API access',
-            'Custom branding',
-        ],
-    },
-];
 
 const Card = React.memo(({ data, onPress, selected = false, isDark }) => {
     const [isExpanded, setIsExpanded] = useState(false);
@@ -134,6 +64,15 @@ const Card = React.memo(({ data, onPress, selected = false, isDark }) => {
         setIsExpanded(!isExpanded);
     };
 
+    // Determine offer text based on frequency
+    const offerText = useMemo(() => {
+        if (data.frequency === 'yearly') {return 'Best value';}
+        if (data.frequency === 'quarterly') {return 'Save 15%';}
+        if (data.frequency === 'half-yearly') {return 'Save 25%';}
+        if (data.title === 'Pro') {return 'Popular';}
+        return '';
+    }, [data.frequency, data.title]);
+
     return (
         <Pressable
             onPress={onPress}
@@ -155,19 +94,18 @@ const Card = React.memo(({ data, onPress, selected = false, isDark }) => {
                 ]}>
                     {selected && <View style={[styles.radioButtonInner, isDark && { backgroundColor: '#FF9446' }]} />}
                 </View>
-
                 <View style={styles.cardContent}>
                     <View style={styles.cardTitleRow}>
-                        <Text style={[styles.cardTitle, isDark && { color: '#fff' }]}>{data.name}</Text>
-                        {data?.offer && <View style={[styles.offerBadge, isDark && { backgroundColor: '#FF9446' }]}>
-                            <Text style={styles.offerText}>{data.offer}</Text>
+                        <Text style={[styles.cardTitle, isDark && { color: '#fff' }]}>{data.title}</Text>
+                        {offerText && <View style={[styles.offerBadge, isDark && { backgroundColor: '#FF9446' }]}>
+                            <Text style={styles.offerText}>{offerText}</Text>
                         </View>}
                     </View>
 
                     <View style={styles.priceContainer}>
                         <Text style={[styles.priceText, isDark && { color: '#fff' }]}>₹{data.price}</Text>
                         <Text style={[styles.pricePeriod, isDark && { color: '#fff' }]}>
-                            /{data.type.includes('month') ? 'month' : 'year'}
+                            /{getFrequencyLabel(data.frequency)}
                         </Text>
                     </View>
 
@@ -176,7 +114,7 @@ const Card = React.memo(({ data, onPress, selected = false, isDark }) => {
                         numberOfLines={1}
                         ellipsizeMode="tail"
                     >
-                        {data.desc}
+                        {data.description}
                     </Text>
 
                     <Animated.View style={[styles.featuresContainer, { height: contentHeight }]}>
@@ -218,6 +156,16 @@ const Card = React.memo(({ data, onPress, selected = false, isDark }) => {
     );
 });
 
+const getFrequencyLabel = (frequency) => {
+    switch (frequency) {
+        case 'monthly': return 'month';
+        case 'quarterly': return '3 months';
+        case 'half-yearly': return '6 months';
+        case 'yearly': return 'year';
+        default: return frequency;
+    }
+};
+
 export const Plans = () => {
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
@@ -225,30 +173,50 @@ export const Plans = () => {
     const [selectedPlan, setSelectedPlan] = useState(null);
     const translateX = useRef(new Animated.Value(0)).current;
     const navigation = useNavigation();
+    const dispatch = useDispatch();
+    const subscriptionData = useSelector(subscriptionSelector);
 
-    const tabs = ['Monthly', 'Yearly'];
-    const tabWidth = (width * 0.65) / 2 + 1;
+    const tabs = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly'];
+    const tabWidth = (width / tabs.length) - 8;
 
     // Filter plans based on active tab
     const filteredPlans = useMemo(() => {
-        return CARD_ITEMS.filter(plan =>
-            activeTab === 'Monthly' ? plan.type === 'monthly' : plan.type === 'yearly'
-        );
-    }, [activeTab]);
+        if (!subscriptionData?.data?.rows) {return [];}
+
+        return subscriptionData?.data?.rows?.filter(plan => {
+            if (!plan.isActive) {return false;}
+
+            switch (activeTab) {
+                case 'Monthly': return plan.frequency === 'monthly';
+                case 'Quarterly': return plan.frequency === 'quarterly';
+                case 'Half Yearly': return plan.frequency === 'half-yearly';
+                case 'Yearly': return plan.frequency === 'yearly';
+                default: return false;
+            }
+        });
+    }, [activeTab, subscriptionData]);
 
     useEffect(() => {
-        const toValue = activeTab === 'Monthly' ? 3 : tabWidth;
+        // Calculate the translateX value based on active tab index
+        const tabIndex = tabs.indexOf(activeTab);
+        const toValue = tabIndex * tabWidth;
+
         Animated.spring(translateX, {
             toValue,
             useNativeDriver: true,
             bounciness: 0,
         }).start();
-    }, [activeTab, tabWidth, translateX]);
+    }, [activeTab, tabWidth, tabs, translateX]);
 
-    const handlePlanSelect = (index) => {
+    const handlePlanSelect = (id) => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.spring);
-        setSelectedPlan(index);
+        setSelectedPlan(id);
     };
+
+    useEffect(() => {
+        dispatch(subscriptionActions.getAll({ 'page': 1, 'limit': 100 }));
+        return () => dispatch(subscriptionActions.reset());
+    }, [dispatch]);
 
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
@@ -273,13 +241,16 @@ export const Plans = () => {
                         style={[
                             styles.activeTabIndicator,
                             isDark && { backgroundColor: 'rgba(255,255,255,0.25)' },
-                            { transform: [{ translateX }] },
+                            {
+                                width: tabWidth - 6,
+                                transform: [{ translateX }],
+                            },
                         ]}
                     />
                     {tabs.map((tab) => (
                         <TouchableOpacity
                             key={tab}
-                            style={styles.tabButton}
+                            style={[styles.tabButton, { width: tabWidth }]}
                             onPress={() => {
                                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                                 setActiveTab(tab);
@@ -304,23 +275,47 @@ export const Plans = () => {
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContainer}
             >
-                {filteredPlans.map((plan, index) => (
+                {filteredPlans.map((plan) => (
                     <Card
                         key={plan.id}
                         data={plan}
-                        onPress={() => handlePlanSelect(plan?.id)}
-                        selected={selectedPlan === plan?.id}
+                        onPress={() => handlePlanSelect(plan.id)}
+                        selected={selectedPlan === plan.id}
                         isDark={isDark}
                     />
                 ))}
             </ScrollView>
-            <View style={{ backgroundColor: isDark ? '#181826' : '#fff', position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 64, paddingVertical: 32, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-                <TouchableOpacity onPress={() => navigation.navigate('confirmPlan', { 'data': filteredPlans?.find(e => e?.id === selectedPlan) })} style={{ height: 50, width: width / 2, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#FF9446' : '#FF7F23', borderRadius: 28 }}>
+            <View style={{
+                backgroundColor: isDark ? '#181826' : '#fff',
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                paddingHorizontal: 64,
+                paddingVertical: 32,
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 16,
+            }}>
+                <TouchableOpacity
+                    onPress={() => navigation.navigate('confirmPlan', { 'data': filteredPlans?.find(e => e?.id === selectedPlan) })}
+                    style={{
+                        height: 50,
+                        width: width / 2,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        backgroundColor: isDark ? '#FF9446' : '#FF7F23',
+                        borderRadius: 28,
+                        opacity: selectedPlan ? 1 : 0.5,
+                    }}
+                    disabled={!selectedPlan}
+                >
                     <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 15, color: '#FFFFFF' }}>Select This Plan</Text>
                 </TouchableOpacity>
                 <View style={{ width: width / 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: 'Lexend-Light', fontSize: 12, color: isDark ? '#F2F2F2' : '#595963', lineHeight: 18 }}>Checkout </Text>
-                    <TouchableOpacity>
+                    <TouchableOpacity onPress={()=>navigation.navigate('termsAndCondition')}>
                         <Text style={{ fontFamily: 'Lexend-Light', fontSize: 12, color: isDark ? '#F2F2F2' : '#595963', lineHeight: 18, textDecorationLine: 'underline' }}>Terms of Use</Text>
                     </TouchableOpacity>
                 </View>
@@ -362,11 +357,10 @@ const styles = StyleSheet.create({
     },
     tabContainer: {
         flexDirection: 'row',
-        justifyContent: 'center',
         paddingBottom: 12,
     },
     tabBar: {
-        width: width * 0.65,
+        width: width - 32,
         height: 41,
         padding: 3,
         borderRadius: 21,
@@ -377,26 +371,26 @@ const styles = StyleSheet.create({
     },
     activeTabIndicator: {
         position: 'absolute',
-        width: (width * 0.65) / 2 - 6,
         height: 35,
         backgroundColor: '#FFFFFF',
         borderRadius: 18,
+        marginLeft: 3,
     },
     tabButton: {
-        width: (width * 0.65) / 2,
         height: 35,
         justifyContent: 'center',
         alignItems: 'center',
         zIndex: 2,
     },
     tabText: {
-        fontFamily: 'Montserrat-Regular',
-        fontSize: 14,
+        fontFamily: 'Lexend-Regular',
+        fontSize: 12,
         marginTop: 0,
         color: '#252538',
     },
     activeTabText: {
         fontFamily: 'Lexend-Medium',
+        fontSize:12,
         color: '#FF7F23',
     },
     scrollContainer: {

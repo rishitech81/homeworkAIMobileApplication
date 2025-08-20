@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -13,14 +13,28 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { ThemeActions } from '../../redux/slice/theme/themeSlice';
+import { introActions } from '../../redux/slice/intro/introSlice';
+import { introSelector } from '../../redux/selector/intro/introSelector';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 const { width, height } = Dimensions.get('window');
 
 export const Intro = ({ navigation }) => {
   const dispatch = useDispatch();
+  const introData = useSelector(introSelector);
   const themeMode = useSelector(themeSelector);
   const isLightMode = themeMode === 'light';
   const [contentIndex, setContentIndex] = useState(0);
+  const [data, setData] = useState([]);
+  useEffect(() => {
+    dispatch(introActions.getAll({ 'type': 'intro' }));
+    return () => dispatch(introActions.reset());
+  }, [dispatch]);
+  useEffect(() => {
+    console.log(introData?.data);
+    if (introData?.data?.data && introData?.data?.data instanceof Array && introData?.data?.data?.length > 0) {
+      setData(introData?.data?.data);
+    }
+  }, [introData]);
   const handleGetStarted = () => {
     if (contentIndex < contentList.length - 1) {
       setContentIndex((prev) => prev + 1);
@@ -43,8 +57,10 @@ export const Intro = ({ navigation }) => {
       <View style={styles.imageContainer}>
         <Image
           source={
-            isLightMode ? contentList[contentIndex]?.img?.light : contentList[contentIndex]?.img?.dark
-          }
+            {
+              uri:
+                isLightMode ? data[contentIndex]?.lightImage?.replace('admin', 'api') : data[contentIndex]?.darkImage?.replace('admin', 'api')
+            }}
           style={styles.fullScreenImage}
         />
         <Pressable onPress={handleThemeToggle} style={styles.themeToggleContainer}>
@@ -70,31 +86,27 @@ export const Intro = ({ navigation }) => {
             <View style={styles.contentInnerWrapper}>
               <View style={styles.contentTextWrapper}>
                 {/* content header */}
-                <Text
-                  numberOfLines={2}
-                  ellipsizeMode="clip"
-                  style={[styles.contentHeader, isLightMode ? styles.contentHeaderLight : styles.contentHeaderDark]}>
-                  {contentList[contentIndex].header}
-                </Text>
-                <View>
+                <View style={{ width: '80%', margin: 'auto' }}>
+                  <Text
+                    numberOfLines={2}
+                    ellipsizeMode="clip"
+                    style={[styles.contentHeader, isLightMode ? styles.contentHeaderLight : styles.contentHeaderDark]}>
+                    {data[contentIndex]?.title}
+                  </Text>
+                </View>
+                <View style={{ width: '80%', margin: 'auto' }}>
                   {/* content para */}
                   <Text
+                    numberOfLines={2}
+                    ellipsizeMode="tail"
                     style={[styles.contentPara, isLightMode ? styles.contentParaLight : styles.contentParaDark]}>
-                    {contentList[contentIndex].list[0]}
-                  </Text>
-                  <Text
-                    style={[styles.contentPara, isLightMode ? styles.contentParaLight : styles.contentParaDark]}>
-                    {contentList[contentIndex].list[1]}
-                  </Text>
-                  <Text
-                    style={[styles.contentPara, isLightMode ? styles.contentParaLight : styles.contentParaDark]}>
-                    {contentList[contentIndex].list[2]}
+                    {data[contentIndex]?.description}
                   </Text>
                 </View>
               </View>
               <View
                 style={styles.slideStatusBarWrapper}>
-                {contentList.map((e, i) => {
+                {data?.map((e, i) => {
                   return (
                     <View
                       key={i}
@@ -106,7 +118,7 @@ export const Intro = ({ navigation }) => {
               <View>
                 <View
                   style={styles.actionButtonWrapper}>
-                  {contentList?.length - 1 !== contentIndex ?
+                  {data?.length - 1 !== contentIndex ?
                     <TouchableOpacity
                       onPress={handleSkip}
                       style={[styles.actionSkipButton, !isLightMode ? styles.actionSkipDark : styles.actionSkipLight]}>

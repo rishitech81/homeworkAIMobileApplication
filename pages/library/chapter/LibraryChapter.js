@@ -25,35 +25,39 @@ export const LibraryChapter = ({ navigation, route }) => {
     const chatData = useSelector(chatSelector);
 
     useEffect(() => {
-        const subject = data?.data?.subject?.toLowerCase();
+        const subject = data?.data?.subject;
         dispatch(chatActions.recentChatsBySubject({ subject }));
         return () => dispatch(chatActions.reset());
     }, [dispatch, data]);
 
     const recentChatData = useMemo(() => {
+        console.log(chatData);
         if (!chatData?.data?.rows) { return []; }
+        let tempArr = [];
+        chatData.data.rows.filter((e) => {
+            if (e?.subjectData?.subject) {
+                const message = (e?.chatData || [])
+                    .map((item) => item.message)
+                    .join(' ')
+                    .slice(0, 100);
 
-        return chatData.data.rows.map((e) => {
-            const message = (e?.chatData || [])
-                .map((item) => item.message)
-                .join(' ')
-                .slice(0, 100);
+                const date = new Date(e?.createdAt).toLocaleString('en-GB', {
+                    day: '2-digit',
+                    month: 'long',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                });
 
-            const date = new Date(e?.createdAt).toLocaleString('en-GB', {
-                day: '2-digit',
-                month: 'long',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false,
-            });
-
-            return {
-                subject: capitalize(e?.subjectData?.subject),
-                chapterName: capitalize(e?.subjectData?.chapterName),
-                message,
-                date,
-            };
+                tempArr.push({
+                    subject: e?.subjectData?.subject,
+                    chapterName: e?.subjectData?.chapterName,
+                    message,
+                    date,
+                });
+            }
         });
+        return tempArr;
     }, [chatData]);
 
     const cardThemes = useMemo(
@@ -157,7 +161,7 @@ export const LibraryChapter = ({ navigation, route }) => {
 
             <View style={styles.chapterSection}>
                 <Image
-                    source={{ uri: data?.data?.subjectImage }}
+                    source={{ uri: data?.data?.subjectImage?.replace('admin', 'api') }}
                     style={styles.chapterImage}
                 />
                 <View style={styles.buttonsView}>
@@ -218,7 +222,7 @@ export const LibraryChapter = ({ navigation, route }) => {
 };
 
 // Capitalize helper
-const capitalize = (str = '') => str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+const capitalize = (str = '') => str;
 
 const styles = responsiveStyleWrapper({
     whiteIconActive: { width: 16, height: 16 },
@@ -264,7 +268,7 @@ const styles = responsiveStyleWrapper({
     chapterImage: {
         height: '100%',
         width: width / 2 - 12,
-        resizeMode: 'contain',
+        resizeMode: 'cover',
         borderRadius: 10,
     },
     chapterCircleImage: {

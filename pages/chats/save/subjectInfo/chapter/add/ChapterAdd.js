@@ -45,7 +45,7 @@ export const ChapterAdd = () => {
     });
     const onSubmit = (data) => {
         dispatch(chapterActions.createChapter({
-            'subject': data?.subject?.toLowerCase(),
+            'subject': data?.subject,
             'chapterName': data?.chapterName?.trim(),
         }));
     };
@@ -54,8 +54,8 @@ export const ChapterAdd = () => {
             let arr = [];
             subjectData?.data?.rows?.forEach(element => {
                 let obj = {
-                    'label': element?.subject?.charAt(0).toUpperCase() + element?.subject?.slice(1).toLowerCase(),
-                    'value': element?.subject?.charAt(0).toUpperCase() + element?.subject?.slice(1).toLowerCase(),
+                    'label': element?.subject,
+                    'value': element?.subject,
                 };
                 arr.push(obj);
             });
