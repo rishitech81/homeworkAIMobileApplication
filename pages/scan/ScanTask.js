@@ -105,7 +105,7 @@ export default function ScanTaskScreen({ navigation, route }) {
             navigation.navigate('scannedTask', {
                 image: { uri: croppedPath },
                 text: selectedSubject
-                    ? `Solve this ${selectedSubject.toLowerCase()} problem for me`
+                    ? `Solve this ${selectedSubject} problem for me`
                     : 'Solve this problem for me',
                 subject: selectedSubject ?? '',
             });
@@ -137,7 +137,7 @@ export default function ScanTaskScreen({ navigation, route }) {
             navigation.navigate('scannedTask', {
                 image: { uri: imagePath },
                 text: selectedSubject
-                    ? `Solve this ${selectedSubject.toLowerCase()} problem for me`
+                    ? `Solve this ${selectedSubject} problem for me`
                     : 'Solve this problem for me',
                 subject: selectedSubject ?? '',
             });

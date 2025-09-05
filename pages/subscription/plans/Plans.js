@@ -68,7 +68,7 @@ const Card = React.memo(({ data, onPress, selected = false, isDark }) => {
     const offerText = useMemo(() => {
         if (data.frequency === 'yearly') {return 'Best value';}
         if (data.frequency === 'quarterly') {return 'Save 15%';}
-        if (data.frequency === 'half-yearly') {return 'Save 25%';}
+        if (data.frequency === 'half_yearly') {return 'Save 25%';}
         if (data.title === 'Pro') {return 'Popular';}
         return '';
     }, [data.frequency, data.title]);
@@ -160,7 +160,7 @@ const getFrequencyLabel = (frequency) => {
     switch (frequency) {
         case 'monthly': return 'month';
         case 'quarterly': return '3 months';
-        case 'half-yearly': return '6 months';
+        case 'half_yearly': return '6 months';
         case 'yearly': return 'year';
         default: return frequency;
     }
@@ -189,7 +189,7 @@ export const Plans = () => {
             switch (activeTab) {
                 case 'Monthly': return plan.frequency === 'monthly';
                 case 'Quarterly': return plan.frequency === 'quarterly';
-                case 'Half Yearly': return plan.frequency === 'half-yearly';
+                case 'Half Yearly': return plan.frequency === 'half_yearly';
                 case 'Yearly': return plan.frequency === 'yearly';
                 default: return false;
             }

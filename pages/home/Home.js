@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: '#292929',
     lineHeight: 18,
-    textTransform: 'capitalize',
+    // textTransform: 'capitalize',
   },
   subjectChipTextDark: {
     color: '#F2F2F2',

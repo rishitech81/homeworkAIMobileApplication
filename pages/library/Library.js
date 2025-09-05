@@ -1,3 +1,4 @@
+/* eslint-disable react-native/no-inline-styles */
 import { useState, useEffect, useRef, Fragment, useCallback } from 'react';
 import {
     View,
@@ -84,12 +85,14 @@ export const Library = () => {
     useEffect(() => {
         console.log(subjectData);
         if (subjectData?.data?.rows) {
-            const formattedSubjects = subjectData?.data?.rows?.map(e => ({
-                ...e,
-                subject: e.subject,
-            })) || [];
+            if (subjectData?.data?.rows?.filter(e => e?.subjectImage)?.length > 0) {
+                const formattedSubjects = subjectData?.data?.rows?.map(e => ({
+                    ...e,
+                    subject: e.subject,
+                })) || [];
 
-            setAllSubjects(formattedSubjects);
+                setAllSubjects(formattedSubjects);
+            }
         }
     }, [subjectData]);
 
@@ -186,41 +189,61 @@ export const Library = () => {
 
     return (
         <MainWrapper style={styles.main} isDark={isDark}>
-            {allSubjects?.length > 0 ?
+            {(chatData?.data?.rows?.length === 0 || subjectData?.data?.rows?.length === 0) && (!chatData?.isFetching || !subjectData?.isFetching) ?
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text style={[
+                        styles.savedHeader,
+                        isDark && styles.savedHeaderDark,
+                        {
+                            fontFamily: 'Lexend-Regular',
+                        },
+                    ]}>
+                        Please save atleast one chat to view Library.
+                    </Text>
+                    <TouchableOpacity
+                        onPress={() => navigation.navigate('root')}
+                        style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 24, backgroundColor: isDark ? '#FF9446' : '#FF7F23', borderRadius: 8 }}
+                    >
+                        <Text style={{ color: '#FFFFFF', fontFamily: 'Lexend-Regular', textAlign: 'center' }}>Save Chat</Text>
+                    </TouchableOpacity>
+                </View>
+                :
                 <Fragment>
-                    <View style={styles.headerTextContainer}>
-                        <Text style={[
-                            styles.headerText,
-                            isDark && styles.headerTextDark,
-                        ]}>
-                            Select Subject
-                        </Text>
-                        <TouchableOpacity
-                            style={styles.selectedButton}
-                            onPress={() => { setSubjectModal(true); }}
-                        >
-                            <Text style={styles.selectedText}>{selectedSubject}</Text>
-                            <Image
-                                source={
-                                    isDark
-                                        ? require('../../assets/icons/chevron_down_circle_dark.png')
-                                        : require('../../assets/icons/chevron_down_circle.png')
-                                }
-                                style={styles.chevronIcon}
-                            />
-                        </TouchableOpacity>
-                        <SubjectList
-                            open={subjectModal}
-                            onClose={(v) => {
-                                if (v) {
-                                    setSelectedSubject(allSubjects?.find(e => e?.subject === v)?.subject);
-                                    carouselRef.current?.scrollTo({ index: allSubjects?.findIndex(e => e?.subject === v), animated: true });
-                                    setSubjectModal(false);
-                                }
-                            }}
-                            selectedValue={selectedSubject}
-                        />
-                        {/* <DropdownListModal
+                    {allSubjects?.length > 0 ?
+                        <Fragment>
+                            <View style={styles.headerTextContainer}>
+                                <Text style={[
+                                    styles.headerText,
+                                    isDark && styles.headerTextDark,
+                                ]}>
+                                    Select Subject
+                                </Text>
+                                <TouchableOpacity
+                                    style={styles.selectedButton}
+                                    onPress={() => { setSubjectModal(true); }}
+                                >
+                                    <Text style={styles.selectedText}>{selectedSubject}</Text>
+                                    <Image
+                                        source={
+                                            isDark
+                                                ? require('../../assets/icons/chevron_down_circle_dark.png')
+                                                : require('../../assets/icons/chevron_down_circle.png')
+                                        }
+                                        style={styles.chevronIcon}
+                                    />
+                                </TouchableOpacity>
+                                <SubjectList
+                                    open={subjectModal}
+                                    onClose={(v) => {
+                                        if (v) {
+                                            setSelectedSubject(allSubjects?.find(e => e?.subject === v)?.subject);
+                                            carouselRef.current?.scrollTo({ index: allSubjects?.findIndex(e => e?.subject === v), animated: true });
+                                            setSubjectModal(false);
+                                        }
+                                    }}
+                                    selectedValue={selectedSubject}
+                                />
+                                {/* <DropdownListModal
                             headerText={'Select a Subject'}
                             visible={subjectModal}
                             onClose={() => setSubjectModal(false)}
@@ -234,59 +257,61 @@ export const Library = () => {
                                 return ({ 'label': e?.subject, 'value': e?.subject });
                             })}
                         /> */}
-                    </View>
-                    <View style={styles.container}>
-                        <Carousel
-                            ref={carouselRef}
-                            width={screenWidth}
-                            height={340}
-                            autoPlay={false}
-                            data={allSubjects}
-                            onSnapToItem={setActiveIndex}
-                            modeConfig={{
-                                parallaxScrollingScale: 1,
-                                parallaxAdjacentItemScale: 1,
-                                parallaxScrollingOffset: 156,
-                            }}
-                            renderItem={({ item, index }) => (
-                                <TouchableOpacity
-                                    activeOpacity={0.9}
-                                    onPress={() => {
-                                        if (index !== activeIndex) {
-                                            carouselRef.current?.scrollTo({ index, animated: true });
-                                        }
-                                        navigation?.navigate('libraryChapter', { 'data': item });
+                            </View>
+                            <View style={styles.container}>
+                                <Carousel
+                                    ref={carouselRef}
+                                    width={screenWidth}
+                                    height={340}
+                                    autoPlay={false}
+                                    data={allSubjects}
+                                    onSnapToItem={setActiveIndex}
+                                    modeConfig={{
+                                        parallaxScrollingScale: 1,
+                                        parallaxAdjacentItemScale: 1,
+                                        parallaxScrollingOffset: 156,
                                     }}
-                                >
-                                    <CarouselCard item={item} isActive={activeIndex === index} />
-                                </TouchableOpacity>
-                            )}
-                            style={styles.carousel}
-                            mode="parallax"
-                            pagingEnabled
-                            loop
-                        />
-                    </View>
-                    <Pagination data={allSubjects} activeIndex={activeIndex} />
+                                    renderItem={({ item, index }) => (
+                                        <TouchableOpacity
+                                            activeOpacity={0.9}
+                                            onPress={() => {
+                                                if (index !== activeIndex) {
+                                                    carouselRef.current?.scrollTo({ index, animated: true });
+                                                }
+                                                navigation?.navigate('libraryChapter', { 'data': item });
+                                            }}
+                                        >
+                                            <CarouselCard item={item} isActive={activeIndex === index} />
+                                        </TouchableOpacity>
+                                    )}
+                                    style={styles.carousel}
+                                    mode="parallax"
+                                    pagingEnabled
+                                    loop
+                                />
+                            </View>
+                            <Pagination data={allSubjects} activeIndex={activeIndex} />
+                        </Fragment>
+                        : null}
+                    {recentChatData?.length > 0 ?
+                        <View style={styles.savedWrapper}>
+                            <Text style={[
+                                styles.savedHeader,
+                                isDark && styles.savedHeaderDark,
+                            ]}>
+                                Recently Saved Chats
+                            </Text>
+                            <FlatList
+                                data={recentChatData}
+                                renderItem={renderSavedItem}
+                                keyExtractor={(_, index) => index.toString()}
+                                numColumns={2}
+                                contentContainerStyle={styles.savedList}
+                                showsVerticalScrollIndicator={false}
+                            />
+                        </View> : null}
                 </Fragment>
-                : null}
-            {recentChatData?.length > 0 ?
-                <View style={styles.savedWrapper}>
-                    <Text style={[
-                        styles.savedHeader,
-                        isDark && styles.savedHeaderDark,
-                    ]}>
-                        Recently Saved Chats
-                    </Text>
-                    <FlatList
-                        data={recentChatData}
-                        renderItem={renderSavedItem}
-                        keyExtractor={(_, index) => index.toString()}
-                        numColumns={2}
-                        contentContainerStyle={styles.savedList}
-                        showsVerticalScrollIndicator={false}
-                    />
-                </View> : null}
+            }
         </MainWrapper>
     );
 };
@@ -320,7 +345,7 @@ const CarouselCard = ({ item, isActive }) => {
                 {item?.subject}
             </Text>
             <View style={styles.metaRow}>
-                <MetaItem icon={require('../../assets/icons/chapter.png')} label={`${item?.chapterCount} Chapters`} />
+                <MetaItem icon={require('../../assets/icons/chapter.png')} label={`${item?.chapterCount ?? '0'} Chapters`} />
                 <MetaItem icon={require('../../assets/icons/quiz.png')} label={`${item?.quizCount ?? '0'} Quizzes`} />
             </View>
         </Animated.View>

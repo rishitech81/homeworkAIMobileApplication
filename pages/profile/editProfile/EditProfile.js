@@ -25,7 +25,9 @@ const { width } = Dimensions.get('window');
 const validationSchema = Yup.object().shape({
     userName: Yup.string(),
     email: Yup.string().email('Invalid email format').required('Email is required'),
-    contactNumber: Yup.string(),
+    contactNumber: Yup.string().required('Contact number is required')
+        .matches(/^[0-9]+$/, 'Only digits are allowed')
+        .length(10, 'Contact number must be 10 digits'),
     grade: Yup.string(),
     state: Yup.string(),
 });
@@ -45,9 +47,9 @@ export const EditProfile = () => {
             dispatch(getAccountActions.getDetails());
         }, [dispatch])
     );
-    useEffect(()=>{
+    useEffect(() => {
         dispatch(accountActions.reset());
-    },[dispatch]);
+    }, [dispatch]);
     const {
         control,
         handleSubmit,
@@ -61,6 +63,7 @@ export const EditProfile = () => {
             grade: authData?.data?.data?.grade ?? '',
             state: authData?.data?.data?.state ?? '',
         },
+        mode: 'onChange',
     });
     const onSubmit = (data) => {
         let temp = { ...data, 'contactNumber': `${selected?.value || '+91'} ${data?.contactNumber}` };
@@ -78,6 +81,7 @@ export const EditProfile = () => {
                     visibilityTime: 2000,
                     onHide: () => {
                         dispatch(accountActions?.reset());
+                        navigation.goBack();
                     },
                 });
             } else if (updatedData?.data?.message || updatedData?.data?.status === false) {
@@ -102,7 +106,7 @@ export const EditProfile = () => {
                 });
             }
         }
-    }, [dispatch, updatedData]);
+    }, [dispatch, navigation, updatedData]);
     return (
         <MainWrapper isDark={isDark} style={styles?.main}>
             <View style={styles.headerContainer}>
@@ -155,10 +159,9 @@ export const EditProfile = () => {
                         <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Password</Text>
                         <CustomInput
                             placeholder="Password"
-                            secureTextEntry
                             eyeOff
                             readOnly
-                            value={authData?.data?.data?.password ?? 'Abcdef@1234'}
+                            value={authData?.data?.data?.password ?? 'N/A'}
                         />
                         <TouchableOpacity onPress={() => {
                             navigation?.navigate('changePassword');
@@ -516,7 +519,7 @@ const dropdownStyles = responsiveStyleWrapper({
     modalCloseIcon: {
         width: 24,
         height: 24,
-        resizeMode:'contain',
+        resizeMode: 'contain',
     },
     modalHeaderDark: {
         borderBottomColor: 'rgba(165, 165, 165, 0.5)',

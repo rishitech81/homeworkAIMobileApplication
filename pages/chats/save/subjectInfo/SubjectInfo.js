@@ -2,7 +2,6 @@
 import { useRef, useEffect, useState, Fragment } from 'react';
 import {
     Image,
-    StyleSheet,
     Text,
     TouchableOpacity,
     View,
@@ -28,7 +27,7 @@ const schema = yup.object().shape({
     title: yup.string().required('Please enter a title'),
 });
 
-export const SubjectInfo = ({ open, onClose, selectionMessages, chatId }) => {
+export const SubjectInfo = ({ open, onClose, selectionMessages, chatId, subject }) => {
     const [isSubject, setIsSubject] = useState(false);
     const [isChapter, setIsChapter] = useState(false);
     const themeMode = useSelector(themeSelector);
@@ -46,31 +45,48 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId }) => {
         resetField,
         reset,
         formState: { errors },
+        setValue,
     } = useForm({
         resolver: yupResolver(schema),
         defaultValues: {
-            subject: '',
+            subject: subject || '',
             chapterName: '',
+            title: '',
         },
+        reValidateMode: 'onChange',
     });
 
     const watchSubject = watch('subject');
+
     useEffect(() => {
         if (watchSubject) {
             resetField('chapterName');
         }
+        console.log(`watchSubject : ${watchSubject}`);
     }, [resetField, watchSubject]);
+
+    // Update form value when subject prop changes
+    useEffect(() => {
+        if (subject) {
+            setValue('subject', subject);
+        }
+    }, [subject, setValue]);
 
     useEffect(() => {
         if (!bottomSheetRef.current) { return; }
-        reset();
-        dispatch(chatActions.reset());
+
         if (open) {
+            // Only reset chapterName and title, keep the subject value
+            reset({
+                subject: watchSubject || subject || '',
+                chapterName: '',
+                title: '',
+            });
             bottomSheetRef.current.open();
         } else if (!open) {
             bottomSheetRef.current.close();
         }
-    }, [dispatch, open, reset]);
+    }, [dispatch, open, reset, subject, watchSubject]);
 
     const onSaveChat = (data) => {
         let obj = {
@@ -81,6 +97,7 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId }) => {
         };
         dispatch(chatActions.save(obj));
     };
+
     useEffect(() => {
         if (chatData?.data?.message) {
             if (chatData?.data?.status) {
@@ -97,6 +114,7 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId }) => {
             }
         }
     }, [chatData, navigation, onClose]);
+
     const onError = (data) => {
         console.log(data);
     };
@@ -157,7 +175,7 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId }) => {
                                             onChange(v);
                                             setIsSubject(false);
                                         }}
-                                        selectedValue={watchSubject ?? ''}
+                                        selectedValue={value}
                                     />
                                 </TouchableOpacity>
                             )}

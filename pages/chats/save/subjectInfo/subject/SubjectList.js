@@ -36,11 +36,11 @@ export const SubjectList = ({ open, onClose, defaultValue = '', selectedValue = 
     useEffect(() => {
         if (subjectData?.data?.rows) {
             setAllSubjects(subjectData?.data?.rows);
-            console.log(subjectData?.data?.rows);
-            setSelectedSubject(selectedValue);
+            if (selectedValue) {
+                setSelectedSubject(selectedValue);
+            }
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [subjectData]);
+    }, [subjectData, selectedValue]);
     useEffect(() => {
         if (searchQuery.trim() === '') {
             setFilteredSubjects(allSubjects);

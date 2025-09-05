@@ -86,6 +86,7 @@ export const ScannedTask = ({ navigation, route }) => {
             initialMessage: text,
             initialImage: croppedImageUri,
             contentType: 'image',
+            subject:subject,
         });
     };
 

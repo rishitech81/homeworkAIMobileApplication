@@ -17,13 +17,14 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
   const authData = useSelector(authSelector);
   const [value, setValue] = useState('');
   const [isFocus, setIsFocus] = useState(false);
-  const { onAsk } = useChat();
+  const { onAsk, isAnswerLoading } = useChat();
   const [showCalculator, setShowCalculator] = useState(false);
 
   const openGallery = () => {
     ImageCropPicker.openPicker({
       mediaType: 'photo',
       cropping: false,
+      compressImageQuality:0.5,
     })
       .then(image => {
         const imagePath = Platform.OS === 'android' ? image.path : image.sourceURL || image.path;
@@ -64,7 +65,7 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
         visible={showCalculator}
         transparent={false}
         animationType="slide"
-        onRequestClose={()=>{setShowCalculator(false);}}
+        onRequestClose={() => { setShowCalculator(false); }}
       >
         <Calculator
           onResult={(result) => {
@@ -102,7 +103,7 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
           </TouchableOpacity>
 
           {isFocus && value?.length > 0 ? (
-            <TouchableOpacity onPress={handleSend}>
+            <TouchableOpacity onPress={handleSend} disabled={isAnswerLoading}>
               <Image
                 source={require('../assets/icons/send.png')}
                 style={[styles.inputButtonIcon, styles.inputButtonIconSend]}
@@ -265,7 +266,8 @@ const styles = responsiveStyleWrapper({
   inputBox: {
     paddingHorizontal: 16,
     width: '80%',
-    height: 46,
+    minHeight: 46,          // default height
+    maxHeight: 150,         // prevent unlimited growth (optional)
     color: '#000',
   },
   inputBoxDark: {
@@ -276,7 +278,8 @@ const styles = responsiveStyleWrapper({
     gap: 8,
     width: '20%',
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-end',
+    paddingBottom:12,
   },
   inputButtonIcon: {
     width: 24, height: 22,

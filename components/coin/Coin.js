@@ -4,19 +4,25 @@ import { useDispatch, useSelector } from 'react-redux';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { subscriptionSelector } from '../../redux/selector/subscription/subscriptionSelector';
 import { subscriptionActions } from '../../redux/slice/subscription/subscriptionSlice';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
+import { authSelector } from '../../redux/selector/authSelector';
+import axiosClient from '../../api/axiosClient';
 
 export const Coin = ({ isRefresh = false, onRequestFinished }) => {
   const themeMode = useSelector(themeSelector);
   const isDark = themeMode === 'dark';
   const dispatch = useDispatch();
   const coinData = useSelector(subscriptionSelector);
+  const authData = useSelector(authSelector);
   useFocusEffect(
     useCallback(() => {
+      if (authData?.data?.data?.accessToken) {
+        axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
+      }
       dispatch(subscriptionActions.activePlan());
       onRequestFinished(true);
-    }, [dispatch, isRefresh])
+    }, [dispatch, isRefresh, authData])
   );
   function formatNumber(num = 0) {
     if (num) {
@@ -66,6 +72,6 @@ const styles = StyleSheet.create({
   coinImage: {
     height: 15,
     width: 15,
-    resizeMode:'contain',
+    resizeMode: 'contain',
   },
 });

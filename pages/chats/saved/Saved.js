@@ -11,6 +11,7 @@ export const ChatSaved = () => {
     useEffect(() => {
         const timer = setTimeout(() => {
             navigation.goBack();
+            navigation.goBack();
         }, 2200);
 
         return () => clearTimeout(timer);

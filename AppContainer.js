@@ -196,7 +196,7 @@ export default function AppContainer() {
           }}
         >
           <Stack.Navigator
-            screenOptions={{ headerShown: false, animation: 'slide_from_right',presentation:'transparentModal' }}
+            screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
           >
             {isLoggedIn ? (
               <Fragment>
@@ -268,7 +268,7 @@ export default function AppContainer() {
   );
 }
 
-const PROTECTED_TAB_BAR_SCREENS = ['root', 'chats', 'tools', 'profile', 'library','tutors'];
+const PROTECTED_TAB_BAR_SCREENS = ['root', 'chats', 'tools', 'profile', 'library'];
 
 const BOTTOM_NAV_DATA = [
   {
@@ -298,7 +298,7 @@ const BOTTOM_NAV_DATA = [
     darkInactive: require('./assets/icons/tutor_dark_inactive.png'),
     inactive: require('./assets/icons/tutor_inactive.png'),
     text: 'Tutors',
-    screen: 'tutors',
+    screen: '',
   },
   {
     active: require('./assets/icons/profile.png'),

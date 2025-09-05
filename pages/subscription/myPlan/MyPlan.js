@@ -1,5 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     Dimensions,
@@ -64,8 +64,7 @@ export const MyPlan = ({ route }) => {
     }
 
     function formatStorageSize(sizeInMB = 0) {
-        const sizeInGB = sizeInMB / 1024;
-        return sizeInGB.toFixed(2).replace(/\.0$/, '') + ' gb';
+        return sizeInMB + 'gb';
     }
 
     return (
@@ -79,8 +78,8 @@ export const MyPlan = ({ route }) => {
                 <>
                     <View style={{ marginVertical: 24, gap: 12, flexDirection: 'column' }}>
                         <Text style={{ fontFamily: 'Lexend-SemiBold', fontSize: 24, color: isDark ? '#fff' : '#252538', textAlign: 'center' }}>Current Plan</Text>
-                        <TouchableOpacity style={{ borderWidth: 1.25, borderColor: '#FF7F23', height: 50, borderRadius: 27, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginHorizontal: 'auto', width: '40%' }}>
-                            <Text style={{ color: '#FF7F23', fontFamily: 'Lexend-Medium', fontSize: 15 }}>{subscriptionDetails?.title}</Text>
+                        <TouchableOpacity style={{ borderWidth: 1.25, borderColor: '#FF7F23', height: 50, borderRadius: 27, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginHorizontal: 'auto', gap: 12, paddingHorizontal: 12 }}>
+                            <Text style={{ color: '#FF7F23', fontFamily: 'Lexend-Medium', fontSize: 15, maxWidth: '80%' }} numberOfLines={1} ellipsizeMode="tail">{subscriptionDetails?.title}</Text>
                             <Image source={require('../../../assets/icons/star.png')} style={{ height: 30, width: 30 }} />
                         </TouchableOpacity>
                         <Text style={{ textAlign: 'center', fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>
@@ -96,9 +95,25 @@ export const MyPlan = ({ route }) => {
                             <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Storage</Text>
                             <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14, color: isDark ? '#F2F2F2' : '#312F34' }}>{formatStorageSize(currentSubscription?.storage)}/{formatStorageSize(subscriptionDetails?.storage)}</Text>
                         </View>
-                        {subscriptionDetails?.features ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        {subscriptionDetails?.features ? <View style={{ flexDirection: 'column', gap: 6 }}>
                             <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Features</Text>
-                            <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14, color: isDark ? '#F2F2F2' : '#312F34' }} numberOfLines={1} ellipsizeMode="tail">{subscriptionDetails?.features?.join(', ')}</Text>
+                            <View style={{flexDirection:'column',gap:4}}>
+                                {subscriptionDetails?.features?.map((e, i) => {
+                                    return (
+                                        <View key={i} style={{
+                                            flexDirection: 'row',
+                                            gap: 8,
+                                            alignItems: 'center',
+                                        }}>
+                                            <Image
+                                                style={styles.featureIcon}
+                                                source={isDark ? require('../../../assets/icons/subscription_feature_dark.png') : require('../../../assets/icons/subscription_feature.png')}
+                                            />
+                                            <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 12, color: isDark ? '#F2F2F2' : '#312F34' }} numberOfLines={1} ellipsizeMode="tail">{e}</Text>
+                                        </View>
+                                    );
+                                })}
+                            </View>
                         </View> : null}
                     </View>
                     <View style={{ flex: 1, marginTop: 16 }}>

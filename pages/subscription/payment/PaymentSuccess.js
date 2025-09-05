@@ -7,19 +7,45 @@ import {
     Image,
     Text,
     ScrollView,
+    BackHandler,
 } from 'react-native';
 import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { useNavigation } from '@react-navigation/native';
+import { useEffect } from 'react';
 
 export const PaymentSuccess = ({ route }) => {
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
     const navigation = useNavigation();
+    const handleNavigationReset = () => {
+        navigation.reset({
+            index: 0,
+            routes: [{ name: 'root' }],
+        });
+    };
+
+    // Handle back button press
+    useEffect(() => {
+        const backHandler = BackHandler.addEventListener(
+            'hardwareBackPress',
+            () => {
+                handleNavigationReset();
+                return true; // Prevent default back behavior
+            }
+        );
+
+        // Clean up the event listener
+        return () => backHandler.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [navigation]);
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
             <View style={styles.rightContainer}>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
+                <TouchableOpacity onPress={() => navigation.reset({
+                    index: 0,
+                    routes: [{ name: 'root' }],
+                })}>
                     <Image source={isDark ? require('../../../assets/icons/close_dark.png') : require('../../../assets/icons/close.png')} style={{ height: 41, width: 41, resizeMode: 'cover' }} />
                 </TouchableOpacity>
             </View>
@@ -64,8 +90,8 @@ export const PaymentSuccess = ({ route }) => {
                 </View>
             </ScrollView>
             <View style={{ backgroundColor: isDark ? '#181826' : '#fff', position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 64, paddingVertical: 32, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-                <TouchableOpacity style={{ height: 50, width: '90%',flexDirection:'row',gap:9, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#FF9446' : '#FF7F23', borderRadius: 28 }}>
-                    <Image source={require('../../../assets/icons/download.png')} style={{width:14,height:13.99,resizeMode:'cover'}} />
+                <TouchableOpacity style={{ height: 50, width: '90%', flexDirection: 'row', gap: 9, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#FF9446' : '#FF7F23', borderRadius: 28 }}>
+                    <Image source={require('../../../assets/icons/download.png')} style={{ width: 14, height: 13.99, resizeMode: 'cover' }} />
                     <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 15, color: '#FFFFFF' }}>Download Invoice</Text>
                 </TouchableOpacity>
             </View>

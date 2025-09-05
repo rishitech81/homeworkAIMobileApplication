@@ -1,10 +1,11 @@
+/* eslint-disable react-native/no-inline-styles */
 import { useSelector } from 'react-redux';
 import { useRef, useState, Fragment } from 'react';
 import {
+    Dimensions,
     FlatList,
     Image,
     Pressable,
-    StyleSheet,
     Text,
     TouchableOpacity,
     View,
@@ -15,10 +16,10 @@ import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { chatStyles, markdownStyles } from '../Chat';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SubjectInfo } from './subjectInfo/SubjectInfo';
-import {responsiveStyleWrapper} from '../../../components/responsive/responsiveStyleWrapper';
+import { responsiveStyleWrapper } from '../../../components/responsive/responsiveStyleWrapper';
 
 export const SaveChat = ({ navigation, route }) => {
-    const { messages, chatId } = route?.params;
+    const { messages, chatId, subject } = route?.params;
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
     const [isSubjectSheet, setSubjectSheet] = useState(false);
@@ -108,6 +109,22 @@ export const SaveChat = ({ navigation, route }) => {
                             <Image source={{ uri: item.img }} style={chatStyles.userMessageImageBox} />
                         </View>
                     )}
+                    {
+                        item?.answerImage &&
+                        <View>
+                            {item?.answerImage && (
+                                <Image
+                                    source={{ uri: item?.answerImage }}
+                                    style={{
+                                        width: Dimensions.get('window').width * 0.7,    // 70% of screen width
+                                        height: Dimensions.get('window').width * 0.7,   // keep it square (adjust as needed)
+                                        borderRadius: 12,
+                                    }}
+                                    resizeMode="contain"  // or "cover" depending on your need
+                                />
+                            )}
+                        </View>
+                    }
                 </View>
             </Pressable>
         </Fragment>
@@ -170,8 +187,8 @@ export const SaveChat = ({ navigation, route }) => {
                         renderItem={renderMessage}
                         keyExtractor={(_, index) => index.toString()}
                         contentContainerStyle={chatStyles.messageContainer}
-                        // onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-                        // onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                    // onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                    // onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
                     />
                 </View>
                 {selectionMessages?.length > 0 ?
@@ -186,6 +203,7 @@ export const SaveChat = ({ navigation, route }) => {
                 open={isSubjectSheet}
                 onClose={() => { setSubjectSheet(false); }}
                 chatId={chatId}
+                subject={subject}
             />
         </GestureHandlerRootView>
     );
@@ -219,7 +237,7 @@ const styles = responsiveStyleWrapper({
     closeImage: {
         height: 41,
         width: 41,
-        resizeMode:'contain',
+        resizeMode: 'contain',
     },
     selectionContainer: {
         paddingHorizontal: 16,

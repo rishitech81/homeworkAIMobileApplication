@@ -3,6 +3,7 @@ import { createSlice } from '@reduxjs/toolkit';
 const initialState = {
     isFetching: false,
     data: {},
+    message:{},
 };
 
 export const AccountSlice = createSlice({

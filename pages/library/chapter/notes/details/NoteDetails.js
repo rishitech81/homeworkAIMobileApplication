@@ -49,6 +49,7 @@ export const NoteDetails = ({ route }) => {
     });
 
     useEffect(() => {
+        console.log(data?.chatData);
         const unprocessed = data?.chatData?.filter((_, index) => !imageSizes[index]);
         unprocessed?.forEach((elem, index) => {
             if (elem?.img) {
@@ -90,6 +91,16 @@ export const NoteDetails = ({ route }) => {
 
     const openImage = (img) => setSelectedImg(img);
     const closeImage = () => setSelectedImg('');
+    function checkInputType(input) {
+        // Regex to check if input is an image URL
+        const imageRegex = /(https?:\/\/[^\s]+?\.(png|jpg|jpeg|gif|webp)(\?[^\s]*)?)$/i;
+
+        if (imageRegex.test(input.trim())) {
+            return 'image';
+        } else {
+            return 'text';
+        }
+    }
 
     return (
         <MainWrapper style={styles.main} isDark={isDark}>
@@ -197,6 +208,24 @@ export const NoteDetails = ({ route }) => {
                                 />
                             </TouchableOpacity>
                         )}
+                        {
+                            elem?.answerImage &&
+                            <View style={{marginTop:12,marginBottom:6}}>
+                                <TouchableOpacity onPress={() => openImage(elem?.answerImage)} style={styles.imageWrapper}>
+                                {elem?.answerImage && (
+                                    <Image
+                                        source={{ uri: elem?.answerImage }}
+                                        style={{
+                                            width: Dimensions.get('window').width * 0.7,    // 70% of screen width
+                                            height: Dimensions.get('window').width * 0.7,   // keep it square (adjust as needed)
+                                            borderRadius: 12,
+                                        }}
+                                        resizeMode="contain"  // or "cover" depending on your need
+                                    />
+                                )}
+                                </TouchableOpacity>
+                            </View>
+                        }
                     </View>
                 ))}
             </ScrollView>

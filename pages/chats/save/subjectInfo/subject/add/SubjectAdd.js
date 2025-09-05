@@ -15,7 +15,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorMessage } from '../../../../../../components/error/ErrorMessage';
 import Toast from 'react-native-toast-message';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { responsiveStyleWrapper } from '../../../../../../components/responsive/responsiveStyleWrapper';
 
 const schema = yup.object().shape({
@@ -31,12 +31,16 @@ export const SubjectAdd = () => {
     const imageData = useSelector(genImageSelector);
     const subjectData = useSelector(subjectSelector);
     const [selectedImage, setSelectedImage] = useState(null);
+    const navigation = useNavigation();
+    const [isRegenerate, setIsRegenerate] = useState(false);
+    const [generateDisabled, setGenerateDisabled] = useState(false);
 
     const {
         control,
         handleSubmit,
         watch,
         formState: { errors },
+        setValue,
     } = useForm({
         resolver: yupResolver(schema),
         defaultValues: {
@@ -50,7 +54,9 @@ export const SubjectAdd = () => {
 
     const handleGenerate = () => {
         if (subjectNameValue) {
+            setGenerateDisabled(true);
             dispatch(genImageActions.genImage({ subject: subjectNameValue }));
+            setIsRegenerate(true);
         }
     };
 
@@ -72,7 +78,6 @@ export const SubjectAdd = () => {
         });
     };
     useEffect(() => {
-        console.log(subjectData);
         if (subjectData?.data?.message && !subjectData?.data?.rows) {
             if (subjectData?.data?.status) {
                 Toast.show({
@@ -80,6 +85,7 @@ export const SubjectAdd = () => {
                     type: 'success',
                     text1: subjectData?.data?.message,
                     visibilityTime: 2000,
+                    onHide: () => navigation.goBack(),
                 });
             } else {
                 Toast.show({
@@ -91,13 +97,22 @@ export const SubjectAdd = () => {
             }
         }
         console.log(subjectData);
-    }, [subjectData]);
+    }, [navigation, subjectData]);
     useFocusEffect(
         useCallback(() => {
             dispatch(subjectActions.reset());
             dispatch(genImageActions.reset());
         }, [dispatch])
     );
+    useEffect(() => {
+        if (imageData?.data?.status === true || imageData?.data?.status === false) {
+            setGenerateDisabled(false);
+            if (imageData?.data?.message) {
+                setSelectedImage(imageData?.data?.message);
+                setValue('subjectImage', imageData?.data?.message, { shouldValidate: true });
+            }
+        }
+    }, [imageData, setValue]);
 
     const renderImageItem = ({ item }) => (
         <Controller
@@ -151,8 +166,9 @@ export const SubjectAdd = () => {
                                     <TouchableOpacity
                                         style={[styles.generateButton, isDark && styles.generateButtonDark]}
                                         onPress={handleGenerate}
+                                        disabled={generateDisabled}
                                     >
-                                        <Text style={styles.generateButtonText}>Generate Image</Text>
+                                        <Text style={styles.generateButtonText}>{isRegenerate ? 'ReGenerate' : 'Generate'} Image</Text>
                                     </TouchableOpacity>
                                 </View>
                             </View>
@@ -166,7 +182,7 @@ export const SubjectAdd = () => {
                             imageData?.data?.message?.length > 0 && (
                                 <FlatList
                                     horizontal
-                                    data={imageData?.data?.message}
+                                    data={[imageData?.data?.message]}
                                     keyExtractor={(item, index) => `${item}-${index}`}
                                     renderItem={renderImageItem}
                                     showsHorizontalScrollIndicator={false}

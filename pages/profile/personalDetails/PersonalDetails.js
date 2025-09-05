@@ -60,7 +60,7 @@ export const PersonalDetails = () => {
                     <View style={styles?.formContainer}>
                         <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Password</Text>
                         <View style={[styles?.formInputContainer, isDark && styles?.formInputContainerDark]}>
-                            <TextInput style={[styles?.formInputBox, isDark && styles?.formInputBoxDark]} secureTextEntry editable={false} value={authData?.data?.data?.password ?? 'Abcdef@1234'} />
+                            <TextInput style={[styles?.formInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={'N/A'} />
                         </View>
                     </View>
                     <View style={styles?.formContainer}>
@@ -70,19 +70,19 @@ export const PersonalDetails = () => {
                                 <Text style={[styles?.formDropdownText, isDark && styles?.formInputBoxDark]}>{authData?.data?.data?.contactNumber?.split(' ')[0] ?? '+91'}</Text>
                                 <Image style={[styles?.formDropdownImage]} source={require('../../../assets/icons/chevron_down.png')} />
                             </TouchableOpacity>
-                            <TextInput style={[styles?.formDropdownInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={authData?.data?.data?.contactNumber?.split(' ')[1] ?? 'N/A'} />
+                            <TextInput style={[styles?.formDropdownInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={authData?.data?.data?.contactNumber?.split(' ')[1] ? authData?.data?.data?.contactNumber?.split(' ')[1]?.length > 0 ? authData?.data?.data?.contactNumber?.split(' ')[1] : 'N/A' : 'N/A'} />
                         </View>
                     </View>
                     <View style={styles?.formContainer}>
                         <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>State</Text>
                         <View style={[styles?.formInputContainer, isDark && styles?.formInputContainerDark]}>
-                            <TextInput style={[styles?.formInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={authData?.data?.data?.state ?? 'N/A'} />
+                            <TextInput style={[styles?.formInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={authData?.data?.data?.state ? authData?.data?.data?.state?.length > 0 ? authData?.data?.data?.state : 'N/A' : 'N/A'} />
                         </View>
                     </View>
                     <View style={styles?.formContainer}>
                         <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Grade You Belong To</Text>
                         <View style={[styles?.formInputContainer, isDark && styles?.formInputContainerDark]}>
-                            <TextInput style={[styles?.formInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={authData?.data?.data?.grade ?? 'N/A'} />
+                            <TextInput style={[styles?.formInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={authData?.data?.data?.grade ? authData?.data?.data?.grade?.length > 0 ? authData?.data?.data?.grade : 'N/A' : 'N/A'} />
                         </View>
                     </View>
                 </View>

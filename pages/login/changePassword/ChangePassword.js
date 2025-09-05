@@ -13,7 +13,6 @@ import { Button } from '../../../components/button/Button';
 import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 import { CustomInput } from '../../../components/input/Input';
 import { formStyles } from '../Login';
-import { authActions } from '../../../redux/slice/auth/authSlice';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { accountActions } from '../../../redux/slice/account/accountSlice';
 import { accountSelector } from '../../../redux/selector/account/accountSelector';
@@ -40,13 +39,20 @@ export const ChangePassword = ({ navigation, route }) => {
     mode: 'onChange',
   });
 
+  const oldPasswordValue = useWatch({ control, name: 'oldPassword' });
   const newPasswordValue = useWatch({ control, name: 'newPassword' });
   const confirmPasswordValue = useWatch({ control, name: 'confirmPassword' });
 
   const passwordSchema = useMemo(() => yup.object().shape({
     oldPassword: yup
       .string()
-      .required('Please enter your current password'),
+      .required('Please enter a current password')
+      .min(6, 'Password must be at least 6 characters')
+      .max(20, 'Password cannot exceed 20 characters')
+      .matches(/[A-Z]/, 'Must contain at least one uppercase letter')
+      .matches(/[a-z]/, 'Must contain at least one lowercase letter')
+      .matches(/[0-9]/, 'Must contain at least one number')
+      .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Must include one special character'),
     newPassword: yup
       .string()
       .required('Please enter a new password')
@@ -55,18 +61,23 @@ export const ChangePassword = ({ navigation, route }) => {
       .matches(/[A-Z]/, 'Must contain at least one uppercase letter')
       .matches(/[a-z]/, 'Must contain at least one lowercase letter')
       .matches(/[0-9]/, 'Must contain at least one number')
-      .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Must include one special character'),
+      .matches(/[@$!%*?&#^()_+\-=[\]{};':"\\|,.<>/?]+/, 'Must include one special character')
+      .notOneOf([oldPasswordValue], 'New password must be different from old password'),
     confirmPassword: yup
       .string()
       .required('Please confirm your password')
       .oneOf([newPasswordValue], 'Passwords must match'),
-  }), [newPasswordValue]);
+  }), [newPasswordValue, oldPasswordValue]);
 
   useEffect(() => {
     if (confirmPasswordValue?.length > 0) {
       trigger('confirmPassword');
     }
   }, [confirmPasswordValue?.length, newPasswordValue, trigger]);
+
+  useEffect(() => {
+    dispatch(accountActions.reset());
+  }, [dispatch]);
 
   const onSubmit = async (data) => {
     const payload = {
@@ -89,15 +100,14 @@ export const ChangePassword = ({ navigation, route }) => {
   };
 
   useEffect(() => {
-
-    if (accountData?.message?.isPasswordUpdate || accountData?.data?.isPasswordUpdate) {
+    console.log(accountData);
+    if (accountData?.message?.message && accountData?.message?.isPasswordUpdate) {
       if (accountData?.data?.status) {
         Toast.show({
           position: 'bottom',
           type: 'success',
-          text1: accountData?.data?.message,
+          text1: accountData?.message?.message,
           visibilityTime: 2000,
-          // onHide: () => navigation.navigate('login'),
         });
       } else {
         Toast.show({
@@ -107,9 +117,8 @@ export const ChangePassword = ({ navigation, route }) => {
           visibilityTime: 2000,
         });
       }
-      dispatch(authActions.reset());
     }
-  }, [accountData, dispatch, navigation]);
+  }, [accountData]);
 
   return (
     <MainWrapper isDark={isDark}>

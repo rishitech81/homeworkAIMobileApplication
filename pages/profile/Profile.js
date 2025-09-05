@@ -35,10 +35,8 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
     const [subscriptionTokenAndMB, setSubscriptionTokenAndMB] = useState({ 'token': { 'total': 0, 'available': 0 }, 'storage': { 'total': 0, 'available': 0 } });
     const [imageLoader, setImageLoader] = useState(false);
     useEffect(() => {
-        console.log(subscriptionData);
         if (subscriptionData?.data?.data) {
             let obj = { 'token': { 'total': subscriptionData?.data?.data?.Subscription?.tokensBalance, 'available': subscriptionData?.data?.data?.tokensBalance }, 'storage': { 'total': subscriptionData?.data?.data?.Subscription?.storage, 'available': subscriptionData?.data?.data?.storage } };
-            console.log(obj);
             setSubscriptionTokenAndMB(obj);
         }
     }, [subscriptionData]);
@@ -48,6 +46,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
             dispatch(authActions.reset());
             await AsyncStorage.removeItem('refreshToken');
             setIsLoggedIn(false);
+            setTempImg('');
             navigation?.navigate('intro');
         } catch (error) {
             console.log('Logout failed:');
@@ -78,16 +77,15 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
         if (updatedAuthData?.data?.data?.profilePic) {
             setTempImg(updatedAuthData?.data?.data?.profilePic?.replace('admin', 'api'));
             setImageLoader(false);
+        } else{
+            setTempImg('');
         }
     }, [updatedAuthData]);
-    useEffect(() => {
-        console.log(completionData);
-    }, [completionData]);
     const handleImagePick = async () => {
         const result = await ImagePicker.openPicker({
             multiple: false,
             mediaType: 'photo',
-            compressImageQuality: 0.5,
+            compressImageQuality: 0.2,
         });
         setTempImg(result?.path);
         let obj = {
@@ -115,8 +113,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
         return num.toString();
     }
     function formatStorageSize(sizeInMB = 0) {
-        const sizeInGB = sizeInMB / 1024;
-        return sizeInGB.toFixed(2).replace(/\.0$/, '') + ' gb';
+        return sizeInMB + 'gb';
     }
     return (
         <MainWrapper isDark={isDark} style={styles?.main}>

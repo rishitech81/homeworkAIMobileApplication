@@ -1,10 +1,10 @@
-import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView,StyleSheet } from 'react-native';
+import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView, StyleSheet } from 'react-native';
 import { Fragment, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
 import { authSelector } from '../../redux/selector/authSelector';
-import { pick } from '@react-native-documents/picker';
+import { pick, types } from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
@@ -58,7 +58,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
 
             const result = await pick({
                 allowMultiSelection: false,
-                type: uniqueMimeTypes,
+                type: docTypes === 'audio' ? types.audio : uniqueMimeTypes,
             });
 
             if (result && result.length > 0) {
@@ -93,7 +93,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     };
 
     const navigationChatOnTextContent = (value, type) => {
-        onAsk(null,null,null);
+        onAsk(null, null, null);
         navigation?.navigate('chats', {
             initialMessage: value,
             userType: 'ai',
@@ -203,7 +203,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                            <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -223,7 +223,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                            <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -239,7 +239,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                            <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -259,7 +259,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                            <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -275,7 +275,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                     style={styles.gridIcon}
                                 />
                             </View>
-                            <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                            <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                 <Text style={styles.proBadgeText}>PRO</Text>
                             </View>
                         </View>
@@ -296,7 +296,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                             style={styles.gridIcon}
                                         />
                                     </View>
-                                    <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                                    <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View>
                                 </View>
@@ -349,7 +349,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                             style={styles.gridIcon}
                                         />
                                     </View>
-                                    <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                                    <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                         <Text style={styles.proBadgeText}>PRO</Text>
                                     </View>
                                 </View>
@@ -395,7 +395,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                                             }} key={subIndex} style={[styles.chipItem, isDark && styles.chipItemDark]}>
                                                             <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.chipText, isDark && styles.chipTextDark]}>{subItem?.label}</Text>
                                                             {subItem?.subscription && (
-                                                                <View style={[styles.proBadge,isDark && styles?.proBadgeDark]}>
+                                                                <View style={[styles.proBadge, isDark && styles?.proBadgeDark]}>
                                                                     <Text style={styles.proBadgeText}>PRO</Text>
                                                                 </View>
                                                             )}
@@ -424,7 +424,7 @@ const chipList = [
             { label: 'Ask', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to answer your questions on any subject. Just ask me anything — from facts and definitions to advice and explanations.', 'type': '' },
             { label: 'Explain', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you understand any topic. Ask me to explain concepts, solve problems step-by-step, or summarize key points', 'type': 'explain' },
             { label: 'Rewrite', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you rewrite or simplify your study notes, explanations, or textbook passages to make learning easier and clearer', 'type': 'rewrite' },
-            { label: 'Guides', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant-designed to help students create, customize, and review study guides on various topics.', 'type': 'guides' },
+            { label: 'Guides', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant — designed to help students create, customize, and review study guides on various topics.', 'type': 'guides' },
         ],
     },
     {
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
         flex: 1,
         borderRadius: 16,
         position: 'relative',
-        height:114,
+        height: 114,
     },
     cardMask: {
         width: '100%',
