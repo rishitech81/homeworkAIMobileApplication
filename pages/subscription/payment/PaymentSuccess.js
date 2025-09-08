@@ -37,7 +37,7 @@ export const PaymentSuccess = ({ route }) => {
 
         // Clean up the event listener
         return () => backHandler.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navigation]);
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
@@ -90,9 +90,9 @@ export const PaymentSuccess = ({ route }) => {
                 </View>
             </ScrollView>
             <View style={{ backgroundColor: isDark ? '#181826' : '#fff', position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 64, paddingVertical: 32, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-                <TouchableOpacity style={{ height: 50, width: '90%', flexDirection: 'row', gap: 9, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#FF9446' : '#FF7F23', borderRadius: 28 }}>
+                <TouchableOpacity disabled={true} style={[styles?.buttonDisabled, isDark && styles.buttonDisabledDark]}>
                     <Image source={require('../../../assets/icons/download.png')} style={{ width: 14, height: 13.99, resizeMode: 'cover' }} />
-                    <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 15, color: '#FFFFFF' }}>Download Invoice</Text>
+                    <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 15, color: '#ccc' }}>Download Invoice</Text>
                 </TouchableOpacity>
             </View>
         </MainWrapper>
@@ -109,5 +109,31 @@ const styles = StyleSheet.create({
         gap: 16,
         alignItems: 'center',
         justifyContent: 'flex-end',
+    },
+    buttonBox: {
+        height: 50,
+        width: '90%',
+        flexDirection: 'row',
+        gap: 9,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#FF7F23',
+        borderRadius: 28,
+    },
+    buttonDisabled: {
+        backgroundColor: '#f2f2f2',
+        height: 50,
+        width: '90%',
+        flexDirection: 'row',
+        gap: 9,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderRadius: 28,
+    },
+    buttonDisabledDark: {
+        backgroundColor: '#666',
+    },
+    buttonDark: {
+        backgroundColor: '#FF9446',
     },
 });

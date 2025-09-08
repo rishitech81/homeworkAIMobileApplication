@@ -20,6 +20,8 @@ import { chatActions } from '../../../../redux/slice/chat/chatSlice';
 import Toast from 'react-native-toast-message';
 import { useNavigation } from '@react-navigation/native';
 import { responsiveStyleWrapper } from '../../../../components/responsive/responsiveStyleWrapper';
+import { subjectActions } from '../../../../redux/slice/subject/subjectSlice';
+import { subjectSelector } from '../../../../redux/selector/subject/subjectSelector';
 
 const schema = yup.object().shape({
     subject: yup.string().required('Please select a subject'),
@@ -35,6 +37,8 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId, subject 
     const isDark = themeMode === 'dark';
     const bottomSheetRef = useRef(null);
     const [selectdChapterId, setSelectedChapterId] = useState();
+    const subjectData = useSelector(subjectSelector);
+    const [defaultSelectedSubject, setDefaultSelectedSubject] = useState();
     const dispatch = useDispatch();
     const navigation = useNavigation();
 
@@ -57,7 +61,9 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId, subject 
     });
 
     const watchSubject = watch('subject');
-
+    useEffect(() => {
+        dispatch(subjectActions.getAllSubjects());
+    }, [dispatch]);
     useEffect(() => {
         if (watchSubject) {
             resetField('chapterName');
@@ -67,10 +73,14 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId, subject 
 
     // Update form value when subject prop changes
     useEffect(() => {
-        if (subject) {
-            setValue('subject', subject);
+        if (subjectData?.data?.rows && subject) {
+            let findSubject = subjectData?.data?.rows?.filter(e => e?.subject === subject);
+            if (findSubject?.length > 0) {
+                setDefaultSelectedSubject(subject);
+                setValue('subject', subject);
+            }
         }
-    }, [subject, setValue]);
+    }, [subject, setValue, subjectData, setDefaultSelectedSubject]);
 
     useEffect(() => {
         if (!bottomSheetRef.current) { return; }
@@ -78,7 +88,7 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId, subject 
         if (open) {
             // Only reset chapterName and title, keep the subject value
             reset({
-                subject: watchSubject || subject || '',
+                subject: watchSubject || defaultSelectedSubject || '',
                 chapterName: '',
                 title: '',
             });
@@ -86,7 +96,7 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId, subject 
         } else if (!open) {
             bottomSheetRef.current.close();
         }
-    }, [dispatch, open, reset, subject, watchSubject]);
+    }, [dispatch, open, reset, subject, watchSubject, defaultSelectedSubject]);
 
     const onSaveChat = (data) => {
         let obj = {
@@ -102,6 +112,7 @@ export const SubjectInfo = ({ open, onClose, selectionMessages, chatId, subject 
         if (chatData?.data?.message) {
             if (chatData?.data?.status) {
                 onClose();
+                dispatch(chatActions.reset());
                 navigation?.navigate('chatSaved');
             } else {
                 onClose();

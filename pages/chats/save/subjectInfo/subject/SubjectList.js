@@ -222,7 +222,7 @@ const styles = responsiveStyleWrapper({
         fontFamily: 'Lexend-Regular',
         fontSize: 14,
         color: '#252538',
-        textTransform: 'capitalize',
+        // textTransform: 'capitalize',
     },
     subjectTextDark: {
         color: '#F2F2F2',
@@ -231,7 +231,7 @@ const styles = responsiveStyleWrapper({
         fontFamily: 'Lexend-Regular',
         fontSize: 14,
         color: '#595963',
-        textTransform: 'capitalize',
+        // textTransform: 'capitalize',
     },
     subjectTextSelectedDark: {
         fontFamily: 'Lexend-Regular',

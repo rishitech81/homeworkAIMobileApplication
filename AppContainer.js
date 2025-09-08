@@ -60,6 +60,9 @@ import { MessageBox } from './components/MessageBox';
 import { ChatProvider } from './components/ChatContext';
 import { MyPlan } from './pages/subscription/myPlan/MyPlan';
 import { Tutors } from './pages/tutors/Tutors';
+import { Trial } from './pages/subscription/trial/Trial';
+import { subscriptionActions } from './redux/slice/subscription/subscriptionSlice';
+import { subscriptionSelector } from './redux/selector/subscription/subscriptionSelector';
 
 export const navigationRef = createNavigationContainerRef();
 const Stack = createNativeStackNavigator();
@@ -207,7 +210,7 @@ export default function AppContainer() {
                 <Stack.Screen name="chats" component={Chat} />
                 <Stack.Screen name="scanTask" component={ScanTaskScreen} />
                 <Stack.Screen name="scannedTask" component={ScannedTask} />
-                <Stack.Screen name="saveChat" component={SaveChat} options={{ animation: 'slide_from_bottom', animationDuration: 250, animationTypeForReplace: 'push' }} />
+                <Stack.Screen name="saveChat" component={SaveChat} />
                 <Stack.Screen name="personalDetails" component={PersonalDetails} />
                 <Stack.Screen name="editProfile" component={EditProfile} />
                 <Stack.Screen name="changePassword" component={ChangePassword} />
@@ -310,46 +313,70 @@ const BOTTOM_NAV_DATA = [
 ];
 
 const BottomTabBar = ({ isSelected = 'root', handleNavigation, isDark }) => {
+  const authData = useSelector(authSelector);
+  const [chatLimitModal, setChatLimitModal] = useState({ 'status': false, 'message': '' });
+  const dispatch = useDispatch();
+  const subscriptionData = useSelector(subscriptionSelector);
+  useEffect(() => {
+    dispatch(subscriptionActions.activePlan());
+    return () => dispatch(subscriptionActions.reset());
+  }, [dispatch]);
+  const onToolsClick = (screen) => {
+    if (!subscriptionData?.data?.data?.type) {
+      setChatLimitModal({ 'status': true, 'message': 'You need to be a Subscribed user to use these features' });
+    } else {
+      setChatLimitModal({ 'status': false, 'message': '' });
+      handleNavigation(screen);
+    }
+  };
   return (
-    <View
-      style={[styles.bottomBarContainer, isDark && styles.bottomBarContainerDark]}
-    >
-      {BOTTOM_NAV_DATA.map((elem, index) => (
-        <TouchableOpacity
-          key={index}
-          style={styles.bottomBarItem}
-          disabled={!elem?.screen}
-          onPress={() => handleNavigation(elem.screen)}
-        >
-          <View style={styles.bottomBarIconContainer}>
-            <Animations.scale key={isSelected} duration={500} fromValue={1} toValue={isSelected === elem?.screen ? 1.2 : 1}>
-              <Image
-                source={
-                  (isSelected === elem?.screen) ?
-                    (isDark && elem?.dark) ? elem?.dark : elem?.active :
-                    (isDark && elem?.darkInactive) ? elem?.darkInactive : elem?.inactive
-                }
-                style={[
-                  styles.bottomBarIcon,
-                ]}
-              />
-            </Animations.scale>
-          </View>
-          <Text
-            style={[
-              styles.bottomBarText,
-
-              isSelected === elem?.screen && {
-                color: isDark ? '#fff' : '#252538',
-              },
-            ]}
-            numberOfLines={1}
+    <Fragment>
+      <View
+        style={[styles.bottomBarContainer, isDark && styles.bottomBarContainerDark]}
+      >
+        {BOTTOM_NAV_DATA.map((elem, index) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.bottomBarItem}
+            disabled={!elem?.screen}
+            onPress={() => {
+              if (elem?.screen === 'tools') {
+                onToolsClick(elem.screen);
+              } else {
+                handleNavigation(elem.screen);
+              }
+            }}
           >
-            {elem.text}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
+            <View style={styles.bottomBarIconContainer}>
+              <Animations.scale key={isSelected} duration={500} fromValue={1} toValue={isSelected === elem?.screen ? 1.2 : 1}>
+                <Image
+                  source={
+                    (isSelected === elem?.screen) ?
+                      (isDark && elem?.dark) ? elem?.dark : elem?.active :
+                      (isDark && elem?.darkInactive) ? elem?.darkInactive : elem?.inactive
+                  }
+                  style={[
+                    styles.bottomBarIcon,
+                  ]}
+                />
+              </Animations.scale>
+            </View>
+            <Text
+              style={[
+                styles.bottomBarText,
+                isSelected === elem?.screen && {
+                  color: isDark ? '#fff' : '#252538',
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {elem.text}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <Trial notRedirected={true} open={chatLimitModal?.status} line1={chatLimitModal?.message} onClose={() => setChatLimitModal({ 'status': false, 'message': '' })} />
+    </Fragment>
   );
 };
 

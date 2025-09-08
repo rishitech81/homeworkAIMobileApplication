@@ -10,6 +10,7 @@ import {
     Image,
     Platform,
     UIManager,
+    ScrollView,
 } from 'react-native';
 import { MainWrapper } from '../../../components/mainWrapper/MainWrapper';
 import { themeSelector } from '../../../redux/selector/theme/themeSelector';
@@ -75,79 +76,81 @@ export const MyPlan = ({ route }) => {
             </View>
 
             {currentSubscription ? (
-                <>
-                    <View style={{ marginVertical: 24, gap: 12, flexDirection: 'column' }}>
-                        <Text style={{ fontFamily: 'Lexend-SemiBold', fontSize: 24, color: isDark ? '#fff' : '#252538', textAlign: 'center' }}>Current Plan</Text>
-                        <TouchableOpacity style={{ borderWidth: 1.25, borderColor: '#FF7F23', height: 50, borderRadius: 27, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginHorizontal: 'auto', gap: 12, paddingHorizontal: 12 }}>
-                            <Text style={{ color: '#FF7F23', fontFamily: 'Lexend-Medium', fontSize: 15, maxWidth: '80%' }} numberOfLines={1} ellipsizeMode="tail">{subscriptionDetails?.title}</Text>
-                            <Image source={require('../../../assets/icons/star.png')} style={{ height: 30, width: 30 }} />
-                        </TouchableOpacity>
-                        <Text style={{ textAlign: 'center', fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>
-                            Plan is expiring on <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14 }}>{new Date(currentSubscription?.expireDate).toLocaleDateString('en-GB').split('/').map((v, i) => i === 2 ? v.slice(-2) : v).join('/')}</Text>
-                        </Text>
-                    </View>
-                    <View style={{ backgroundColor: isDark ? '#2F2F3F' : 'rgba(255, 246, 231, 0.5)', borderRadius: 18, borderWidth: 1, borderColor: isDark ? 'rgba(165, 165, 165, 0.25)' : 'transparent', padding: 19, flexDirection: 'column', gap: 12 }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Tokens Balance</Text>
-                            <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14, color: isDark ? '#F2F2F2' : '#312F34' }}>{formatNumber(currentSubscription?.tokensBalance)}/{formatNumber(subscriptionDetails?.tokensBalance)}</Text>
+                <View style={{ flex: 1 }}>
+                    <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 200, flexGrow: 1 }}>
+                        <View style={{ marginVertical: 24, gap: 12, flexDirection: 'column' }}>
+                            <Text style={{ fontFamily: 'Lexend-SemiBold', fontSize: 24, color: isDark ? '#fff' : '#252538', textAlign: 'center' }}>Current Plan</Text>
+                            <TouchableOpacity style={{ borderWidth: 1.25, borderColor: '#FF7F23', height: 50, borderRadius: 27, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginHorizontal: 'auto', gap: 12, paddingHorizontal: 12 }}>
+                                <Text style={{ color: '#FF7F23', fontFamily: 'Lexend-Medium', fontSize: 15, maxWidth: '80%' }} numberOfLines={1} ellipsizeMode="tail">{subscriptionDetails?.title}</Text>
+                                <Image source={require('../../../assets/icons/star.png')} style={{ height: 30, width: 30 }} />
+                            </TouchableOpacity>
+                            <Text style={{ textAlign: 'center', fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>
+                                Plan is expiring on <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14 }}>{new Date(currentSubscription?.expireDate).toLocaleDateString('en-GB').split('/').map((v, i) => i === 2 ? v.slice(-2) : v).join('/')}</Text>
+                            </Text>
                         </View>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Storage</Text>
-                            <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14, color: isDark ? '#F2F2F2' : '#312F34' }}>{formatStorageSize(currentSubscription?.storage)}/{formatStorageSize(subscriptionDetails?.storage)}</Text>
+                        <View style={{ backgroundColor: isDark ? '#2F2F3F' : 'rgba(255, 246, 231, 0.5)', borderRadius: 18, borderWidth: 1, borderColor: isDark ? 'rgba(165, 165, 165, 0.25)' : 'transparent', padding: 19, flexDirection: 'column', gap: 12 }}>
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Tokens Balance</Text>
+                                <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14, color: isDark ? '#F2F2F2' : '#312F34' }}>{formatNumber(currentSubscription?.tokensBalance)}/{formatNumber(subscriptionDetails?.tokensBalance)}</Text>
+                            </View>
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Storage</Text>
+                                <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 14, color: isDark ? '#F2F2F2' : '#312F34' }}>{formatStorageSize(currentSubscription?.storage)}/{formatStorageSize(subscriptionDetails?.storage)}</Text>
+                            </View>
+                            {subscriptionDetails?.features ? <View style={{ flexDirection: 'column', gap: 6 }}>
+                                <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Features</Text>
+                                <View style={{ flexDirection: 'column', gap: 4 }}>
+                                    {subscriptionDetails?.features?.map((e, i) => {
+                                        return (
+                                            <View key={i} style={{
+                                                flexDirection: 'row',
+                                                gap: 8,
+                                                alignItems: 'center',
+                                            }}>
+                                                <Image
+                                                    style={styles.featureIcon}
+                                                    source={isDark ? require('../../../assets/icons/subscription_feature_dark.png') : require('../../../assets/icons/subscription_feature.png')}
+                                                />
+                                                <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 12, color: isDark ? '#F2F2F2' : '#312F34' }} numberOfLines={1} ellipsizeMode="tail">{e}</Text>
+                                            </View>
+                                        );
+                                    })}
+                                </View>
+                            </View> : null}
                         </View>
-                        {subscriptionDetails?.features ? <View style={{ flexDirection: 'column', gap: 6 }}>
-                            <Text style={{ fontFamily: 'Lexend-Light', fontSize: 13, color: isDark ? '#F2F2F2' : '#312F34' }}>Features</Text>
-                            <View style={{flexDirection:'column',gap:4}}>
-                                {subscriptionDetails?.features?.map((e, i) => {
-                                    return (
-                                        <View key={i} style={{
-                                            flexDirection: 'row',
-                                            gap: 8,
-                                            alignItems: 'center',
-                                        }}>
-                                            <Image
-                                                style={styles.featureIcon}
-                                                source={isDark ? require('../../../assets/icons/subscription_feature_dark.png') : require('../../../assets/icons/subscription_feature.png')}
-                                            />
-                                            <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 12, color: isDark ? '#F2F2F2' : '#312F34' }} numberOfLines={1} ellipsizeMode="tail">{e}</Text>
-                                        </View>
-                                    );
-                                })}
-                            </View>
-                        </View> : null}
-                    </View>
-                    <View style={{ flex: 1, marginTop: 16 }}>
-                        <View style={{ borderWidth: 1, borderColor: isDark ? '#FF9446' : '#FF7F23', backgroundColor: isDark ? '#2F2F3F' : '#FFFFFF', borderRadius: 25, paddingTop: 16 }}>
-                            <View style={{ paddingHorizontal: 21, paddingBottom: 16 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <Text style={{ color: isDark ? '#FFFFFF' : '#000000', fontFamily: 'Lexend-SemiBold', fontSize: 14 }}>Total Billing</Text>
-                                    <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 24, color: isDark ? '#FFFFFF' : '#000000' }}>
-                                        ₹{subscriptionDetails?.price}
-                                    </Text>
+                        <View style={{ flex: 1, marginTop: 16 }}>
+                            <View style={{ borderWidth: 1, borderColor: isDark ? '#FF9446' : '#FF7F23', backgroundColor: isDark ? '#2F2F3F' : '#FFFFFF', borderRadius: 25, paddingTop: 16 }}>
+                                <View style={{ paddingHorizontal: 21, paddingBottom: 16 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                        <Text style={{ color: isDark ? '#FFFFFF' : '#000000', fontFamily: 'Lexend-SemiBold', fontSize: 14 }}>Total Billing</Text>
+                                        <Text style={{ fontFamily: 'Lexend-Medium', fontSize: 24, color: isDark ? '#FFFFFF' : '#000000' }}>
+                                            ₹{subscriptionDetails?.price}
+                                        </Text>
+                                    </View>
+                                    <View style={{ marginBottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                        <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>Payment frequency</Text>
+                                        <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 12 }}>{subscriptionDetails?.frequency}</Text>
+                                    </View>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                        <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>The plan will auto renew on</Text>
+                                        <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>
+                                            {new Date(currentSubscription?.expireDate).toLocaleDateString('en-GB').split('/').map((v, i) => i === 2 ? v.slice(-2) : v).join('/')}
+                                        </Text>
+                                    </View>
                                 </View>
-                                <View style={{ marginBottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>Payment frequency</Text>
-                                    <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 12 }}>{subscriptionDetails?.frequency}</Text>
-                                </View>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>The plan will auto renew on</Text>
-                                    <Text style={{ color: isDark ? '#F2F2F2' : isDark ? '#f2f2f2' : '#292929', fontFamily: 'Lexend-Light', fontSize: 14 }}>
-                                        {new Date(currentSubscription?.expireDate).toLocaleDateString('en-GB').split('/').map((v, i) => i === 2 ? v.slice(-2) : v).join('/')}
-                                    </Text>
-                                </View>
-                            </View>
-                            <View style={{ height: 1, width: '100%', backgroundColor: isDark ? '#FF9446' : '#FF7F23' }} />
-                            <View style={{ paddingHorizontal: 21, paddingVertical: 13, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                                    <Text style={{ color: isDark ? '#FFFFFF' : '#292929', fontFamily: 'Lexend-Regular', fontSize: 14 }}>Stop AutoPay</Text>
-                                </View>
-                                <View>
-                                    <Image style={{ height: 14.89, width: 14.89, resizeMode: 'cover', transform: [{ rotate: '-90deg' }] }} source={isDark ? require('../../../assets/icons/colored_chevron_bottom_dark.png') : require('../../../assets/icons/colored_chevron_bottom.png')} />
+                                <View style={{ height: 1, width: '100%', backgroundColor: isDark ? '#FF9446' : '#FF7F23' }} />
+                                <View style={{ paddingHorizontal: 21, paddingVertical: 13, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                                        <Text style={{ color: isDark ? '#FFFFFF' : '#292929', fontFamily: 'Lexend-Regular', fontSize: 14 }}>Stop AutoPay</Text>
+                                    </View>
+                                    <View>
+                                        <Image style={{ height: 14.89, width: 14.89, resizeMode: 'cover', transform: [{ rotate: '-90deg' }] }} source={isDark ? require('../../../assets/icons/colored_chevron_bottom_dark.png') : require('../../../assets/icons/colored_chevron_bottom.png')} />
+                                    </View>
                                 </View>
                             </View>
                         </View>
-                    </View>
-                </>
+                    </ScrollView>
+                </View>
             ) : (
                 <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                     <Text style={{ color: isDark ? '#FFFFFF' : '#000000', fontFamily: 'Lexend-Medium', fontSize: 16 }}>

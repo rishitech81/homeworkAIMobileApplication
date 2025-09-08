@@ -19,7 +19,7 @@ import { Coin } from '../../components/coin/Coin';
 import Toast from 'react-native-toast-message';
 
 export const Chat = ({ navigation, route }) => {
-    const { initialMessage, initialImage, type, contentType, userType,subject } = route?.params;
+    const { initialMessage, initialImage, type, contentType, userType, subject } = route?.params;
     const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
     const [selectedImageUri, setSelectedImageUri] = useState(null);
     const [initialDisabled, setInitialDisabled] = useState(true);
@@ -32,7 +32,7 @@ export const Chat = ({ navigation, route }) => {
     const aiAskData = useSelector(aiAskSelector);
     const [isLoading, setIsLoading] = useState(false);
     const [currentChatId, setCurrentChatId] = useState();
-    const [chatLimitModal, setChatLimitModal] = useState();
+    const [chatLimitModal, setChatLimitModal] = useState({ 'status': false, 'message': '' });
     const [coinRefresh, setCoinRefresh] = useState(false);
     const flatListRef = useRef(null);
     const { message, setIsAnswerLoading } = useChat();
@@ -104,7 +104,7 @@ export const Chat = ({ navigation, route }) => {
             }
         }
     }, [initialMessage, messages]);
-    const onAsk = (msg, img, imageType, actionType, actionImage) => {
+    const onAsk = async (msg, img, imageType, actionType, actionImage) => {
         console.log(msg, img, imageType, actionType);
         if (!isLoading) {
             if (inputMsg?.length > 0 || msg?.length > 0 || img) {
@@ -164,12 +164,12 @@ export const Chat = ({ navigation, route }) => {
                 if (msg === 'Explain it') {
                     formData.append('question', actionType);
                     if (actionImage) {
-                        attachedFileObj = actionImage;
+                        attachedFileObj = await urlToFile(actionImage);
                     }
                 } else if (msg === 'Solve it') {
                     formData.append('question', actionType);
                     if (actionImage) {
-                        attachedFileObj = actionImage;
+                        attachedFileObj = await urlToFile(actionImage);
                     }
                 } else {
                     formData.append('question', inputMsg ? inputMsg?.trim() : msg?.trim());
@@ -227,7 +227,7 @@ export const Chat = ({ navigation, route }) => {
 
                 setIsLoading(false);
                 setIsAnswerLoading(false);
-                setChatLimitModal();
+                setChatLimitModal({ 'status': false });
                 setCoinRefresh(true);
             } else {
                 Toast.show({
@@ -237,7 +237,7 @@ export const Chat = ({ navigation, route }) => {
                     visibilityTime: 2000,
                 });
                 setIsLoading(false);
-                setChatLimitModal(true);
+                setChatLimitModal({ 'status': true, 'message': aiAskData?.data?.message });
                 setIsAnswerLoading(false);
             }
         }
@@ -448,6 +448,26 @@ export const Chat = ({ navigation, route }) => {
         }
         return '';
     };
+    const urlToFile = async (url) => {
+        try {
+            const response = await fetch(url);
+            const blob = await response.blob();
+
+            // extract extension from URL
+            const ext = url.split('.').pop().split('?')[0];
+            const fileName = `downloaded.${ext}`;
+
+            return {
+                uri: url, // React Native FormData accepts this remote URL
+                type: blob.type || `image/${ext}`,
+                name: fileName,
+            };
+        } catch (error) {
+            console.error('Error converting URL to file:', error);
+            return null;
+        }
+    };
+
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
             <View style={styles.headerContainer}>
@@ -460,8 +480,8 @@ export const Chat = ({ navigation, route }) => {
                     }}
                 />
                 <View style={[styles.langAndCoinContainer]}>
-                    <TouchableOpacity disabled={isLoading} onPress={() => {
-                        navigation?.navigate('saveChat', { 'messages': messages, 'chatId': currentChatId,'subject':subject??'' });
+                    <TouchableOpacity disabled={(isLoading || initialDisabled)} onPress={() => {
+                        navigation?.navigate('saveChat', { 'messages': messages, 'chatId': currentChatId, 'subject': subject ?? '' });
                     }} style={[styles?.saveButton]}>
                         <Text style={[isLoading ? styles.saveTextDisabled : styles.saveText, isLoading ? isDark ? styles?.saveTextDarkDisabled : styles.saveTextDark : styles.saveTextDark]}>Save</Text>
                     </TouchableOpacity>
@@ -481,31 +501,31 @@ export const Chat = ({ navigation, route }) => {
                 />
                 <View>
                     <View style={styles?.aiToolsContainer}>
-                        <TouchableOpacity disabled={isLoading} onPress={() => {
+                        <TouchableOpacity disabled={(isLoading || initialDisabled)} onPress={() => {
                             const data = getLastAIMessage();
                             if (data?.type === 'text') {
                                 onAsk('Explain it', null, null, `${data?.message}\n\nExplain it`);
                             } else if (data?.type === 'image') {
                                 onAsk('Explain it', null, null, 'Explain it', data?.answerImage);
                             }
-                        }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, isLoading ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                        }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, (isLoading || initialDisabled) ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
                             <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Explain it</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity disabled={isLoading} onPress={() => {
+                        <TouchableOpacity disabled={(isLoading || initialDisabled)} onPress={() => {
                             const data = getLastAIMessage();
                             if (data?.type === 'text') {
                                 onAsk('Solve it', null, null, `${data?.message}\n\nSolve it`);
                             } else if (data?.type === 'image') {
                                 onAsk('Solve it', null, null, 'Solve it', data?.answerImage);
                             }
-                        }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, isLoading ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                        }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, (isLoading || initialDisabled) ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
                             <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Solve it</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                            disabled={isLoading}
+                            disabled={(isLoading || initialDisabled)}
                             onPress={() => {
                                 navigation.navigate('scanTask');
-                            }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, isLoading ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
+                            }} style={[styles?.aiToolsBox, isDark && styles.aiToolsBoxDark, (isLoading || initialDisabled) ? isDark ? styles?.aiToolsBoxDisabledDark : styles?.aiToolsBoxDisabled : isDark ? styles.aiToolsBoxDark : styles?.aiToolsBox]}>
                             <Text style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>Re-Scan it</Text>
                         </TouchableOpacity>
                     </View>
@@ -576,7 +596,7 @@ export const Chat = ({ navigation, route }) => {
                 visible={isImageViewerVisible}
                 onRequestClose={() => setIsImageViewerVisible(false)}
             />
-            <Trial open={chatLimitModal} onClose={() => setChatLimitModal()} />
+            <Trial open={chatLimitModal?.status} line1={chatLimitModal?.message} onClose={() => setChatLimitModal({ 'status': false, 'message': '' })} />
         </MainWrapper>
     );
 };

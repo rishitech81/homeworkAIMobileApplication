@@ -358,7 +358,7 @@ const styles = responsiveStyleWrapper({
         fontFamily: 'Montserrat-Regular',
         fontSize: 14,
         color: '#252538',
-        textTransform: 'capitalize',
+        // textTransform: 'capitalize',
     },
     subjectChipTextDark: {
         color: '#F2F2F2',

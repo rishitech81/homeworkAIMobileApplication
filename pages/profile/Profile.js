@@ -160,7 +160,7 @@ export const Profile = ({ navigation, setIsLoggedIn }) => {
                             </View>
                             <View>
                                 <Text style={styles?.userName} numberOfLines={1} ellipsizeMode="tail">{authData?.data?.data?.name}</Text>
-                                <Text style={styles?.userPlan}>{authData?.data?.data?.useSubscription ? 'Pro Plan' : 'Free'}</Text>
+                                <Text style={styles?.userPlan}>{authData?.data?.data?.useSubscription ? 'Subscribed' : 'Free'}</Text>
                                 {parseInt(completionData?.data?.message?.match(/\d+/)[0], 10) < 75 ? <TouchableOpacity onPress={() => navigation?.navigate('personalDetails')} style={styles?.profileCompletionContainer}>
                                     <Text style={styles?.profileCompletionText}>Complete Profile</Text>
                                     <Image

@@ -1,6 +1,6 @@
 import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView, StyleSheet } from 'react-native';
 import { Fragment, useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
 import axiosClient from '../../api/axiosClient';
 import { authSelector } from '../../redux/selector/authSelector';
@@ -9,6 +9,9 @@ import RNFS from 'react-native-fs';
 import { themeSelector } from '../../redux/selector/theme/themeSelector';
 import { responsiveStyleWrapper } from '../../components/responsive/responsiveStyleWrapper';
 import { useChat } from '../../components/ChatContext';
+import { Trial } from '../subscription/trial/Trial';
+import { subscriptionSelector } from '../../redux/selector/subscription/subscriptionSelector';
+import { subscriptionActions } from '../../redux/slice/subscription/subscriptionSlice';
 
 const { width } = Dimensions.get('window');
 
@@ -18,13 +21,19 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     const isDark = themeMode === 'dark';
     const authData = useSelector(authSelector);
     const [isShowMore, setShowMore] = useState(false);
+    const [chatLimitModal, setChatLimitModal] = useState({ 'status': false, 'message': '','desc':'' });
+    const subscriptionData = useSelector(subscriptionSelector);
+    const dispatch = useDispatch();
     const { onAsk } = useChat();
     useEffect(() => {
         if (authData?.data?.data?.accessToken) {
             axiosClient.defaults.headers.common.Authorization = `Bearer ${authData?.data?.data?.accessToken}`;
         }
     }, [authData]);
-
+    useEffect(() => {
+        dispatch(subscriptionActions.activePlan());
+        return () => dispatch(subscriptionActions.reset());
+    }, [dispatch]);
     const handleNavigation = (screen) => {
         navigation?.navigate(screen);
     };
@@ -46,7 +55,6 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ],
     };
-
     const openGallery = async (docTypes = '', text = '', type = '') => {
         try {
             // Support both string and array inputs
@@ -91,7 +99,6 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
             }
         }
     };
-
     const navigationChatOnTextContent = (value, type) => {
         onAsk(null, null, null);
         navigation?.navigate('chats', {
@@ -100,6 +107,24 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
             type: type,
         });
     };
+    const checkSubscription = () => {
+        if (!subscriptionData?.data?.data?.type) {
+            setChatLimitModal({ 'status': true, 'message': 'You need to be a Subscribed user to use these features','desc':'' });
+            return false;
+        } else {
+            if (subscriptionData?.data?.data?.type === 'go') {
+                setChatLimitModal({ 'status': true, 'message': 'Please upgrade to PRO Plan to use this feature', 'desc': 'Please note that upgraded subscription plan will reflect in your next billing cycle' });
+                return false;
+            } else {
+                setChatLimitModal({ 'status': false, 'message': '','desc':'' });
+                return true;
+            }
+        }
+    };
+
+    useEffect(() => {
+        console.log(chatLimitModal);
+    }, [chatLimitModal]);
 
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
@@ -108,7 +133,6 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     <Text style={[styles.headerTitle, isDark && styles.headerTitleDark]}>Tools</Text>
                 </View>
             </View>
-
             <ScrollView
                 style={styles.scrollView}
                 contentContainerStyle={styles.scrollViewContent}
@@ -175,7 +199,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                 <View style={styles.gridRow}>
                     <TouchableOpacity
                         onPress={() => {
-                            navigationChatOnTextContent(COMMANDS.diagramgenerator, 'diagramgenerator');
+                            if (checkSubscription()) {
+                                navigationChatOnTextContent(COMMANDS.diagramgenerator, 'diagramgenerator');
+                            }
                         }}
                         style={[styles.gridItem, isDark && styles.gridItemDark]}>
                         <View style={styles.gridItemHeader}>
@@ -193,7 +219,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     </TouchableOpacity>
                     <TouchableOpacity
                         onPress={() => {
-                            navigationChatOnTextContent(COMMANDS.paraphraser, 'paraphraser');
+                            if (checkSubscription()) {
+                                navigationChatOnTextContent(COMMANDS.paraphraser, 'paraphraser');
+                            }
                         }}
                         style={[styles.gridItem, isDark && styles.gridItemDark]}>
                         <View style={styles.gridItemHeader}>
@@ -214,7 +242,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                 <View style={styles.gridRow}>
                     <TouchableOpacity
                         onPress={() => {
-                            navigationChatOnTextContent(COMMANDS.essaygrader, 'essaygrader');
+                            if (checkSubscription()) {
+                                navigationChatOnTextContent(COMMANDS.essaygrader, 'essaygrader');
+                            }
                         }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                         <View style={styles.gridItemHeader}>
                             <View style={[styles.gridIconContainer, styles.blueIcon]}>
@@ -230,7 +260,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                         <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Grader</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => {
-                        openGallery('', 'Scan this Document', 'import');
+                        if (checkSubscription()) {
+                            openGallery('', 'Scan this Document', 'import');
+                        }
                     }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                         <View style={styles.gridItemHeader}>
                             <View style={[styles.gridIconContainer, styles.yellowIcon]}>
@@ -250,7 +282,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                 <View style={styles.gridRow}>
                     <TouchableOpacity
                         onPress={() => {
-                            navigationChatOnTextContent(COMMANDS.essaychecker, 'essaychecker');
+                            if (checkSubscription()) {
+                                navigationChatOnTextContent(COMMANDS.essaychecker, 'essaychecker');
+                            }
                         }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                         <View style={styles.gridItemHeader}>
                             <View style={[styles.gridIconContainer, styles.blueIcon]}>
@@ -266,7 +300,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                         <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.gridItemText, isDark && styles.gridItemTextDark]}>Essay Checker</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => {
-                        openGallery('ppt', 'Scan this PPT');
+                        if (checkSubscription()) {
+                            openGallery('ppt', 'Scan this PPT');
+                        }
                     }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                         <View style={styles.gridItemHeader}>
                             <View style={[styles.gridIconContainer, styles.blueIcon]}>
@@ -287,7 +323,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                         <View style={styles.gridRow}>
                             <TouchableOpacity
                                 onPress={() => {
-                                    openGallery(['pdf', 'doc'], 'Scan this Document', 'researchpaperreviewer');
+                                    if (checkSubscription()) {
+                                        openGallery(['pdf', 'doc'], 'Scan this Document', 'researchpaperreviewer');
+                                    }
                                 }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                                 <View style={styles.gridItemHeader}>
                                     <View style={[styles.gridIconContainer, styles.blueIcon]}>
@@ -340,7 +378,9 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => {
-                                    openGallery(['pdf', 'doc', 'image'], 'Scan this Document', 'quizextract');
+                                    if (checkSubscription()) {
+                                        openGallery(['pdf', 'doc', 'image'], 'Scan this Document', 'quizextract');
+                                    }
                                 }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                                 <View style={styles.gridItemHeader}>
                                     <View style={[styles.gridIconContainer, styles.blueIcon]}>
@@ -391,7 +431,13 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                                     return (
                                                         <TouchableOpacity
                                                             onPress={() => {
-                                                                navigationChatOnTextContent(subItem?.command, subItem?.type);
+                                                                if (subItem?.subscription === 'PRO') {
+                                                                    if (checkSubscription()) {
+                                                                        navigationChatOnTextContent(subItem?.command, subItem?.type);
+                                                                    }
+                                                                } else{
+                                                                    navigationChatOnTextContent(subItem?.command, subItem?.type);
+                                                                }
                                                             }} key={subIndex} style={[styles.chipItem, isDark && styles.chipItemDark]}>
                                                             <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.chipText, isDark && styles.chipTextDark]}>{subItem?.label}</Text>
                                                             {subItem?.subscription && (
@@ -412,6 +458,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     }
                 </View>
             </ScrollView>
+            <Trial notRedirected={true} open={chatLimitModal?.status} line1={chatLimitModal?.message} line2={chatLimitModal?.desc} onClose={() => setChatLimitModal({ 'status': false, 'message': '' })} />
         </MainWrapper>
     );
 };
@@ -494,14 +541,6 @@ const chipList = [
             { label: 'Graph', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you create and explore graphs showing relationships or networks. Share your data or describe your graph, and I’ll help visualize it!', 'type': 'graph' },
         ],
     },
-];
-
-const DATA = [
-    { img: require('../../assets/icons/library.png'), text: 'Library', screen: undefined },
-    { img: require('../../assets/icons/tools.png'), text: 'Tools', screen: undefined },
-    { img: require('../../assets/icons/scan_icon_inactive.png'), text: 'Scan & Solve', screen: 'root' },
-    { img: require('../../assets/icons/tutor.png'), text: 'Tutors', screen: undefined },
-    { img: require('../../assets/icons/profile.png'), text: 'Profile', screen: 'profile' },
 ];
 
 const COMMANDS = {

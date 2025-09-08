@@ -5,7 +5,7 @@ import { themeSelector } from '../../../redux/selector/theme/themeSelector';
 import { Image, Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
-export const Trial = ({ open, onClose }) => {
+export const Trial = ({ open, onClose, line1 = '', line2 = '', notRedirected = false }) => {
     const themeMode = useSelector(themeSelector);
     const isDark = themeMode === 'dark';
     const bottomSheetRef = useRef(null);
@@ -41,7 +41,7 @@ export const Trial = ({ open, onClose }) => {
                     <View style={styles.textContainer}>
                         <View style={styles.textWrapper}>
                             <Text style={getStyle(styles.infoText, styles.infoTextDark)}>
-                                Sorry! Your trial tokens have exhausted
+                                {line1 ? line1 : 'Sorry! Your trial tokens have exhausted'}
                             </Text>
                         </View>
                     </View>
@@ -56,14 +56,16 @@ export const Trial = ({ open, onClose }) => {
                             Unlock all features
                         </Text>
                         <Text style={getStyle(styles.subtitle, styles.subtitleDark)}>
-                            Select a plan to continue
+                            {line2 ? line2 : 'Select a plan to continue'}
                         </Text>
                     </View>
                     <View style={styles.buttonContainer}>
                         <TouchableOpacity onPress={() => {
                             bottomSheetRef.current?.close();
                             onClose();
-                            navigation.navigate('root');
+                            if (!notRedirected) {
+                                navigation.navigate('root');
+                            }
                         }} style={getStyle(styles.cancelButton, styles?.cancelButtonDark)}>
                             <Text style={getStyle(styles.cancelButtonText, styles?.cancelButtonTextDark)}>Cancel</Text>
                         </TouchableOpacity>
@@ -153,6 +155,7 @@ const styles = StyleSheet.create({
     subtitle: {
         fontFamily: 'Lexend-Medium',
         fontSize: 14,
+        textAlign:'center',
         color: '#595963',
     },
     subtitleDark: {
