@@ -198,7 +198,7 @@ export const NewPassword = ({ navigation, route }) => {
 
           <View style={formStyles.submitWrap}>
             <Button
-              title={authData?.isFetching ? 'Processing...' : 'Recover'}
+              title={authData?.isFetching ? 'Processing...' : 'Submit'}
               onPress={handleSubmit(onSubmit)}
               loading={authData?.isFetching}
               disabled={authData?.isFetching}

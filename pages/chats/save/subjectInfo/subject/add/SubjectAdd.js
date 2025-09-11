@@ -168,7 +168,7 @@ export const SubjectAdd = () => {
                                         onPress={handleGenerate}
                                         disabled={generateDisabled}
                                     >
-                                        <Text style={styles.generateButtonText}>{isRegenerate ? 'ReGenerate' : 'Generate'} Image</Text>
+                                        <Text style={styles.generateButtonText}>{isRegenerate ? 'Regenerate' : 'Generate'} Image</Text>
                                     </TouchableOpacity>
                                 </View>
                             </View>
