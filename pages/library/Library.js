@@ -124,11 +124,15 @@ export const Library = () => {
         const theme = cardThemes[diagonalIndex];
 
         return (
-            <View style={[
-                styles.savedItem,
-                col === 0 && styles.savedItemMargin,
-                { backgroundColor: theme.backgroundColor },
-            ]}>
+            <TouchableOpacity
+                onPress={() => {
+                    navigation?.navigate('libraryChapter', { 'data': allSubjects?.find(e => e?.subject === item?.subject) });
+                }}
+                style={[
+                    styles.savedItem,
+                    col === 0 && styles.savedItemMargin,
+                    { backgroundColor: theme.backgroundColor },
+                ]}>
                 <View>
                     <View style={[
                         styles.tagContainer,
@@ -163,11 +167,8 @@ export const Library = () => {
                         </Text>
                     </View>
                 </View>
-                <TouchableOpacity
+                <View
                     style={styles.moreDetailsButton}
-                    onPress={() => {
-                        navigation?.navigate('libraryChapter', { 'data': allSubjects?.find(e => e?.subject === item?.subject) });
-                    }}
                 >
                     <Text style={[
                         styles.moreDetails,
@@ -182,8 +183,8 @@ export const Library = () => {
                             { tintColor: theme.tagColor },
                         ]}
                     />
-                </TouchableOpacity>
-            </View>
+                </View>
+            </TouchableOpacity>
         );
     };
 
@@ -346,7 +347,7 @@ const CarouselCard = ({ item, isActive }) => {
             </Text>
             <View style={styles.metaRow}>
                 <MetaItem icon={require('../../assets/icons/chapter.png')} label={`${item?.chapterCount ?? '0'} Chapters`} />
-                <MetaItem icon={require('../../assets/icons/quiz.png')} label={`${item?.quizCount ?? '0'} Quizzes`} />
+                {/* <MetaItem icon={require('../../assets/icons/quiz.png')} label={`${item?.quizCount ?? '0'} Quizzes`} /> */}
             </View>
         </Animated.View>
     );

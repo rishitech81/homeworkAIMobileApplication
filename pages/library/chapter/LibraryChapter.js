@@ -78,7 +78,12 @@ export const LibraryChapter = ({ navigation, route }) => {
     const renderSavedItem = ({ item, index }) => {
         const theme = getTheme(index);
         return (
-            <View style={[styles.savedItem, index % 2 === 0 && styles.savedItemMargin, { backgroundColor: theme.backgroundColor }]}>
+            <TouchableOpacity
+                onPress={() => {
+                    console.log(item);
+                    navigation?.navigate('libraryNotes', { 'data': item });
+                }}
+                style={[styles.savedItem, index % 2 === 0 && styles.savedItemMargin, { backgroundColor: theme.backgroundColor }]}>
                 <View style={styles.savedContent}>
                     <Text style={[styles.dateText, isDark && styles.dateTextDark]} numberOfLines={1}>
                         {item.date}
@@ -90,19 +95,19 @@ export const LibraryChapter = ({ navigation, route }) => {
                         {item.message}
                     </Text>
                 </View>
-                <TouchableOpacity style={styles.moreDetailsButton} onPress={() => navigation?.navigate('libraryNotes', { 'data': item })}>
+                <View style={styles.moreDetailsButton}>
                     <Text style={[styles.moreDetails, isDark && styles.moreDetailsDark]}>more details</Text>
                     <Image
                         source={require('../../../assets/icons/chevron_right_circle.png')}
                         style={[styles.chevronSmallIcon, { tintColor: theme.tagColor }]}
                     />
-                </TouchableOpacity>
-            </View>
+                </View>
+            </TouchableOpacity>
         );
     };
 
     const renderQuizItem = ({ item, index }) => (
-        <View style={[styles.savedItem, styles.quizItem]}>
+        <TouchableOpacity style={[styles.savedItem, styles.quizItem]}>
             <View style={styles.savedContent}>
                 <Text style={[styles.dateText, isDark && styles.dateTextDark]} numberOfLines={1}>
                     {item.date}
@@ -114,15 +119,15 @@ export const LibraryChapter = ({ navigation, route }) => {
                     Quiz title
                 </Text>
             </View>
-            <TouchableOpacity style={styles.moreDetailsButton}>
+            <View style={styles.moreDetailsButton}>
                 <Text style={[styles.moreDetails, isDark && styles.moreDetailsDark]}>20 Questions</Text>
                 <Image
                     source={require('../../../assets/icons/chevron_right_circle.png')}
                     // eslint-disable-next-line react-native/no-inline-styles
                     style={[styles.chevronSmallIcon, { tintColor: '#FF7F23' }]}
                 />
-            </TouchableOpacity>
-        </View>
+            </View>
+        </TouchableOpacity>
     );
 
     const renderQuizList = () => (
@@ -147,7 +152,7 @@ export const LibraryChapter = ({ navigation, route }) => {
                     <Text style={[styles?.subjectName, isDark && styles?.subjectNameDark]}>{data?.data?.subject}</Text>
                 </View>
                 <View style={styles.rightContainer}>
-                    <TouchableOpacity>
+                    <TouchableOpacity onPress={()=>{navigation?.navigate('root');}}>
                         <Image style={styles.scanImage} source={require('../../../assets/icons/scan_circle.png')} />
                     </TouchableOpacity>
                     <TouchableOpacity>
@@ -171,22 +176,27 @@ export const LibraryChapter = ({ navigation, route }) => {
                             icon: require('../../../assets/icons/chapter_circle.png'),
                             label: 'Chapters',
                         },
-                        {
-                            count: data?.data?.quizCount ?? '0',
-                            icon: require('../../../assets/icons/quiz_white.png'),
-                            label: 'Quizzes',
-                            customIconStyle: {
-                                backgroundColor: '#FCC939',
-                                width: 32,
-                                height: 32,
-                                borderRadius: 120,
-                                justifyContent: 'center',
-                                alignItems: 'center',
-                            },
-                            isWhiteIcon: true,
-                        },
+                        // {
+                        //     count: data?.data?.quizCount ?? '0',
+                        //     icon: require('../../../assets/icons/quiz_white.png'),
+                        //     label: 'Quizzes',
+                        //     customIconStyle: {
+                        //         backgroundColor: '#FCC939',
+                        //         width: 32,
+                        //         height: 32,
+                        //         borderRadius: 120,
+                        //         justifyContent: 'center',
+                        //         alignItems: 'center',
+                        //     },
+                        //     isWhiteIcon: true,
+                        // },
                     ].map((btn, i) => (
-                        <TouchableOpacity key={i} style={styles.chapterButton}>
+                        <TouchableOpacity onPress={() => {
+                            if (btn.count > 0) {
+                                console.log(btn);
+                                navigation?.navigate('libraryNotes', { 'data': btn });
+                            }
+                        }} key={i} style={styles.chapterButton}>
                             <View style={styles.chapterInnerView}>
                                 <View style={btn.customIconStyle || null}>
                                     <Image
@@ -214,7 +224,7 @@ export const LibraryChapter = ({ navigation, route }) => {
                     numColumns={2}
                     contentContainerStyle={styles.savedList}
                     showsVerticalScrollIndicator={false}
-                    ListFooterComponent={renderQuizList}
+                    // ListFooterComponent={renderQuizList}
                 />
             </View>
         </MainWrapper>
@@ -266,7 +276,7 @@ const styles = responsiveStyleWrapper({
         marginVertical: 16,
     },
     chapterImage: {
-        height: '100%',
+        height: 120,
         width: width / 2 - 12,
         resizeMode: 'cover',
         borderRadius: 10,

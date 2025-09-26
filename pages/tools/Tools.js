@@ -21,7 +21,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     const isDark = themeMode === 'dark';
     const authData = useSelector(authSelector);
     const [isShowMore, setShowMore] = useState(false);
-    const [chatLimitModal, setChatLimitModal] = useState({ 'status': false, 'message': '','desc':'' });
+    const [chatLimitModal, setChatLimitModal] = useState({ 'status': false, 'message': '', 'desc': '' });
     const subscriptionData = useSelector(subscriptionSelector);
     const dispatch = useDispatch();
     const { onAsk } = useChat();
@@ -99,7 +99,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
             }
         }
     };
-    const navigationChatOnTextContent = (value, type) => {
+    const navigationChatOnTextContent = (value = '', type = '') => {
         onAsk(null, null, null);
         navigation?.navigate('chats', {
             initialMessage: value,
@@ -109,14 +109,14 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
     };
     const checkSubscription = () => {
         if (!subscriptionData?.data?.data?.type) {
-            setChatLimitModal({ 'status': true, 'message': 'You need to be a Subscribed user to use these features','desc':'' });
+            setChatLimitModal({ 'status': true, 'message': 'You need to be a Subscribed user to use these features', 'desc': '' });
             return false;
         } else {
             if (subscriptionData?.data?.data?.type === 'go') {
                 setChatLimitModal({ 'status': true, 'message': 'Please upgrade to PRO Plan to use this feature', 'desc': 'Please note that upgraded subscription plan will reflect in your next billing cycle' });
                 return false;
             } else {
-                setChatLimitModal({ 'status': false, 'message': '','desc':'' });
+                setChatLimitModal({ 'status': false, 'message': '', 'desc': '' });
                 return true;
             }
         }
@@ -301,7 +301,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => {
                         if (checkSubscription()) {
-                            openGallery('ppt', 'Scan this PPT');
+                            openGallery('ppt', 'Scan this PPT', 'pptscanner');
                         }
                     }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                         <View style={styles.gridItemHeader}>
@@ -342,7 +342,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => {
-                                    navigationChatOnTextContent('Hi there! I’m your AI assistant creating tests and quizzes. Tell me the subject, topic, and type of questions you want (multiple choice, true/false, short answer, essay), and I’ll generate a ready-to-use test.', 'quizextract');
+                                    navigationChatOnTextContent('Hi there! I’m your AI assistant creating tests and quizzes. Tell me the subject, topic, and type of questions you want (multiple choice, true/false, short answer, essay), and I’ll generate a ready-to-use test.');
                                 }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                                 <View style={styles.gridItemHeader}>
                                     <View style={[styles.gridIconContainer, styles.blueIcon]}>
@@ -361,7 +361,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                         <View style={styles.gridRow}>
                             <TouchableOpacity
                                 onPress={() => {
-                                    openGallery(['pdf', 'doc', 'image'], 'Scan this Book', 'import');
+                                    openGallery(['pdf', 'doc', 'image'], 'Scan this Book');
                                 }} style={[styles.gridItem, isDark && styles.gridItemDark]}>
                                 <View style={styles.gridItemHeader}>
                                     <View style={[styles.gridIconContainer, styles.blueIcon]}>
@@ -435,7 +435,7 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
                                                                     if (checkSubscription()) {
                                                                         navigationChatOnTextContent(subItem?.command, subItem?.type);
                                                                     }
-                                                                } else{
+                                                                } else {
                                                                     navigationChatOnTextContent(subItem?.command, subItem?.type);
                                                                 }
                                                             }} key={subIndex} style={[styles.chipItem, isDark && styles.chipItemDark]}>
@@ -478,7 +478,7 @@ const chipList = [
         'label': 'Compose',
         'img': require('../../assets/images/category/compose.png'),
         'items': [
-            { label: 'Essay', subscription: undefined, 'command': 'Hi there! I’m your AI assistant— designed to help users draft, outline, and improve essays.', 'type': 'essay' },
+            { label: 'Essay', subscription: undefined, 'command': 'Hi there! I’m your AI assistant— designed to help users draft, outline, and improve essays.', 'type': '' },
             { label: 'Poem', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant— designed to help users craft poems with style, theme, and tone options', 'type': 'poem' },
             { label: 'Blog', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant— designed to help users draft, outline, and polish blog posts.', 'type': 'blog' },
             { label: 'Script', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant — designed to create engaging scripts. Tell me your topic, format (video, play, podcast), and key points, and I’ll help you draft scenes or dialogue.', 'type': 'script' },
@@ -490,7 +490,7 @@ const chipList = [
         'label': 'Enrich',
         'img': require('../../assets/images/category/study.png'),
         'items': [
-            { label: 'Simplify', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you either simplify difficult text for easier understanding or enrich simple sentences with more details and style. Just provide your text and choose what you want!', 'type': 'Simplify' },
+            { label: 'Simplify', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you either simplify difficult text for easier understanding or enrich simple sentences with more details and style. Just provide your text and choose what you want!', 'type': '' },
             { label: 'Refine', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help users enhance their writing by making it more vivid, polished, and impactful.', 'type': 'refine' },
         ],
     },
@@ -498,7 +498,7 @@ const chipList = [
         'label': 'Code',
         'img': require('../../assets/images/category/compose.png'),
         'items': [
-            { label: 'Analyze', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you analyze and improve your code. Paste your code snippet, and I’ll find bugs, explain logic, suggest optimizations, or help debug errors', 'type': 'Analyze' },
+            { label: 'Analyze', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you analyze and improve your code. Paste your code snippet, and I’ll find bugs, explain logic, suggest optimizations, or help debug errors', 'type': '' },
             { label: 'Debug', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you find and fix errors in your code. Paste your code snippet and describe the issue, and I’ll help debug and suggest fixes', 'type': 'debug' },
             { label: 'Optimize', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you improve your code. Share your code snippet, and I’ll suggest ways to make it faster, cleaner, and more efficient.', 'type': 'debug' },
         ],
@@ -507,8 +507,8 @@ const chipList = [
         'label': 'Language',
         'img': require('../../assets/images/category/study.png'),
         'items': [
-            { label: 'Grammar Check', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you correct grammar, punctuation, and improve clarity. Just paste your text, and I’ll find errors and suggest fixes!', 'type': 'grammerCheck' },
-            { label: 'Translate', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you translate text instantly. Just provide the text and tell me the target language!', 'type': 'translate' },
+            { label: 'Grammar Check', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you correct grammar, punctuation, and improve clarity. Just paste your text, and I’ll find errors and suggest fixes!', 'type': '' },
+            { label: 'Translate', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you translate text instantly. Just provide the text and tell me the target language!', 'type': '' },
             { label: 'Pronounce', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you pronounce words and phrases correctly. Just type the word or sentence, and I’ll guide you with phonetic spelling and audio examples!', 'type': 'pronounce' },
         ],
     },
@@ -516,8 +516,8 @@ const chipList = [
         'label': 'Summarize',
         'img': require('../../assets/images/category/compose.png'),
         'items': [
-            { label: 'Text', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you quickly summarize articles, essays, or any text. Paste your text, and I’ll give you a clear, brief summary!', 'type': 'text' },
-            { label: 'Book', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you understand and summarize books quickly. Share the book title or upload the text, and I’ll provide a clear summary or key takeaways', 'type': 'book' },
+            { label: 'Text', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you quickly summarize articles, essays, or any text. Paste your text, and I’ll give you a clear, brief summary!', 'type': '' },
+            { label: 'Book', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you understand and summarize books quickly. Share the book title or upload the text, and I’ll provide a clear summary or key takeaways', 'type': '' },
             { label: 'Keywords', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you pull out the most important keywords from your text. Paste your content, and I’ll identify key terms and phrases!', 'type': 'keywords' },
         ],
     },
@@ -525,8 +525,8 @@ const chipList = [
         'label': 'Research',
         'img': require('../../assets/images/category/study.png'),
         'items': [
-            { label: 'Plagiarism', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you check your research papers for plagiarism. Upload your text or paste it here, and I’ll scan for copied content and provide a detailed report.', 'type': 'plagiarism' },
-            { label: 'Explore', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you explore research topics, gather resources, and generate ideas. Tell me your area of interest or question, and I’ll help you dive deeper!', 'type': 'explore' },
+            { label: 'Plagiarism', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you check your research papers for plagiarism. Upload your text or paste it here, and I’ll scan for copied content and provide a detailed report.', 'type': '' },
+            { label: 'Explore', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you explore research topics, gather resources, and generate ideas. Tell me your area of interest or question, and I’ll help you dive deeper!', 'type': '' },
             { label: 'Survey', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you create, analyze, and interpret surveys for your research projects. Tell me your topic or upload your survey data! deeper!', 'type': 'survey' },
             { label: 'Review', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you review research papers effectively. Upload a paper or share the text, and I’ll provide a summary, highlight strengths and weaknesses, and suggest improvements.', 'type': 'review' },
         ],
@@ -535,7 +535,7 @@ const chipList = [
         'label': 'Visualize',
         'img': require('../../assets/images/category/compose.png'),
         'items': [
-            { label: 'Illustrate', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you create visual illustrations, diagrams, or concept sketches. Tell me what you want to visualize, and I’ll generate descriptions or guide you through the process!', 'type': 'illustrate' },
+            { label: 'Illustrate', subscription: undefined, 'command': 'Hi there! I’m your AI assistant here to help you create visual illustrations, diagrams, or concept sketches. Tell me what you want to visualize, and I’ll generate descriptions or guide you through the process!', 'type': '' },
             { label: 'Chart', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you create and understand charts from your data. Share your data or describe what you want to visualize, and I’ll generate the best chart for it!', 'type': 'chart' },
             { label: 'Map', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant help you create maps from your location data or describe geographic visualizations. Share your data or tell me what you want to map!', 'type': 'map' },
             { label: 'Graph', subscription: 'PRO', 'command': 'Hi there! I’m your AI assistant here to help you create and explore graphs showing relationships or networks. Share your data or describe your graph, and I’ll help visualize it!', 'type': 'graph' },
@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
     },
     toolText: {
         color: '#252538',
-        fontSize: 14,
+        fontSize: 12,
         fontFamily: 'Lexend-Regular',
         fontWeight: '400',
         flex: 1,
@@ -681,26 +681,26 @@ const styles = StyleSheet.create({
     blueIcon: {
         backgroundColor: '#4793FF',
     },
-    toolIcon: {
-        height: 24,
-        width: 24,
-        resizeMode: 'contain',
-    },
-    toolText: {
-        color: '#252538',
-        fontSize: 13,
-        fontFamily: 'Lexend-Regular',
-        fontWeight: '400',
-        flexShrink: 1,
-    },
-    toolTextDark: {
-        color: '#FFFFFF',
-    },
-    chevronIcon: {
-        height: 15,
-        width: 15,
-        resizeMode: 'contain',
-    },
+    // toolIcon: {
+    //     height: 24,
+    //     width: 24,
+    //     resizeMode: 'contain',
+    // },
+    // toolText: {
+    //     color: '#252538',
+    //     fontSize: 13,
+    //     fontFamily: 'Lexend-Regular',
+    //     fontWeight: '400',
+    //     flexShrink: 1,
+    // },
+    // toolTextDark: {
+    //     color: '#FFFFFF',
+    // },
+    // chevronIcon: {
+    //     height: 15,
+    //     width: 15,
+    //     resizeMode: 'contain',
+    // },
 
     // Grid Items
     gridRow: {
@@ -813,7 +813,6 @@ const styles = StyleSheet.create({
     categoryContainer: {
         flexDirection: 'row',
         gap: 16,
-        marginBottom: 16,
     },
     categoryImageContainer: {
         width: 80,
@@ -829,6 +828,7 @@ const styles = StyleSheet.create({
     categoryTextContainer: {
         flex: 1,
         gap: 8,
+        marginTop: -4,
     },
     categoryTitle: {
         fontFamily: 'Lexend-Medium',

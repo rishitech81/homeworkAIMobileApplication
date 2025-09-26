@@ -66,10 +66,10 @@ const Card = React.memo(({ data, onPress, selected = false, isDark }) => {
 
     // Determine offer text based on frequency
     const offerText = useMemo(() => {
-        if (data.frequency === 'yearly') {return 'Best value';}
-        if (data.frequency === 'quarterly') {return 'Save 15%';}
-        if (data.frequency === 'half_yearly') {return 'Save 25%';}
-        if (data.title === 'Pro') {return 'Popular';}
+        if (data.frequency === 'yearly') { return 'Best value'; }
+        if (data.frequency === 'quarterly') { return 'Save 15%'; }
+        if (data.frequency === 'half_yearly') { return 'Save 25%'; }
+        if (data.title === 'Pro') { return 'Popular'; }
         return '';
     }, [data.frequency, data.title]);
 
@@ -181,10 +181,13 @@ export const Plans = () => {
 
     // Filter plans based on active tab
     const filteredPlans = useMemo(() => {
-        if (!subscriptionData?.data?.rows) {return [];}
+        if (!subscriptionData?.data?.rows) { return []; }
 
         return subscriptionData?.data?.rows?.filter(plan => {
-            if (!plan.isActive) {return false;}
+            if (!plan.isActive) { return false; }
+            if (plan?.isActiveForThisUser) {
+                setSelectedPlan(plan?.id);
+            }
 
             switch (activeTab) {
                 case 'Monthly': return plan.frequency === 'monthly';
@@ -254,7 +257,7 @@ export const Plans = () => {
                             onPress={() => {
                                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                                 setActiveTab(tab);
-                                setSelectedPlan(null);
+                                setSelectedPlan(filteredPlans?.find(e => e?.isActiveForThisUser === true)?.id ?? null);
                             }}
                             activeOpacity={0.8}
                         >
@@ -315,7 +318,7 @@ export const Plans = () => {
                 </TouchableOpacity>
                 <View style={{ width: width / 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: 'Lexend-Light', fontSize: 12, color: isDark ? '#F2F2F2' : '#595963', lineHeight: 18 }}>Checkout </Text>
-                    <TouchableOpacity onPress={()=>navigation.navigate('termsAndCondition')}>
+                    <TouchableOpacity onPress={() => navigation.navigate('termsAndCondition')}>
                         <Text style={{ fontFamily: 'Lexend-Light', fontSize: 12, color: isDark ? '#F2F2F2' : '#595963', lineHeight: 18, textDecorationLine: 'underline' }}>Terms of Use</Text>
                     </TouchableOpacity>
                 </View>
@@ -390,7 +393,7 @@ const styles = StyleSheet.create({
     },
     activeTabText: {
         fontFamily: 'Lexend-Medium',
-        fontSize:12,
+        fontSize: 12,
         color: '#FF7F23',
     },
     scrollContainer: {

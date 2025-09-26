@@ -58,12 +58,6 @@ export const PersonalDetails = () => {
                         </View>
                     </View>
                     <View style={styles?.formContainer}>
-                        <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Password</Text>
-                        <View style={[styles?.formInputContainer, isDark && styles?.formInputContainerDark]}>
-                            <TextInput style={[styles?.formInputBox, isDark && styles?.formInputBoxDark]} editable={false} value={'N/A'} />
-                        </View>
-                    </View>
-                    <View style={styles?.formContainer}>
                         <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Phone No.</Text>
                         <View style={[styles?.formInputContainer, isDark && styles?.formInputContainerDark]}>
                             <TouchableOpacity style={[styles?.formDropdownContainer]}>

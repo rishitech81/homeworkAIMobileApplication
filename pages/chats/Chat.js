@@ -241,7 +241,6 @@ export const Chat = ({ navigation, route }) => {
                 setIsAnswerLoading(false);
             }
         }
-        setIsAnswerLoading(false);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [aiAskData, isLoading]);
     function checkInputType(input) {
@@ -483,7 +482,7 @@ export const Chat = ({ navigation, route }) => {
                     <TouchableOpacity disabled={(isLoading || initialDisabled)} onPress={() => {
                         navigation?.navigate('saveChat', { 'messages': messages, 'chatId': currentChatId, 'subject': subject ?? '' });
                     }} style={[styles?.saveButton]}>
-                        <Text style={[isLoading ? styles.saveTextDisabled : styles.saveText, isLoading ? isDark ? styles?.saveTextDarkDisabled : styles.saveTextDark : styles.saveTextDark]}>Save</Text>
+                        <Text style={[(isLoading || initialDisabled) ? styles.saveTextDisabled : styles.saveText, (isLoading || initialDisabled) ? isDark ? styles?.saveTextDarkDisabled : styles.saveTextDark : styles.saveTextDark]}>Save</Text>
                     </TouchableOpacity>
                     <Coin isRefresh={coinRefresh} onRequestFinished={() => setCoinRefresh(false)} />
                 </View>
@@ -504,7 +503,7 @@ export const Chat = ({ navigation, route }) => {
                         <TouchableOpacity disabled={(isLoading || initialDisabled)} onPress={() => {
                             const data = getLastAIMessage();
                             if (data?.type === 'text') {
-                                onAsk('Explain it', null, null, `${data?.message}\n\nExplain it`);
+                                onAsk('Explain it', null, null, `${data?.message}\n\nExplain your answer clearly and in detail`);
                             } else if (data?.type === 'image') {
                                 onAsk('Explain it', null, null, 'Explain it', data?.answerImage);
                             }
@@ -848,7 +847,7 @@ const styles = responsiveStyleWrapper({
         borderTopRightRadius: 17.48,
         borderBottomLeftRadius: 17.48,
         borderBottomRightRadius: 17.48,
-        maxWidth: '90%',
+        width: '90%',
         paddingHorizontal: 12,
         position: 'relative',
         marginBottom: 12,

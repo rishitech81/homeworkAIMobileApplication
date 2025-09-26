@@ -156,13 +156,6 @@ export const EditProfile = () => {
                         </TouchableOpacity> */}
                     </View>
                     <View style={styles?.formContainer}>
-                        <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Password</Text>
-                        <CustomInput
-                            placeholder="Password"
-                            eyeOff
-                            readOnly
-                            value={authData?.data?.data?.password ?? 'N/A'}
-                        />
                         <TouchableOpacity onPress={() => {
                             navigation?.navigate('changePassword');
                         }} style={[styles?.actionButton]}>

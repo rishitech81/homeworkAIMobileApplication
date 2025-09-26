@@ -6,6 +6,7 @@ const axiosClient = axios.create({
         'Content-Type': 'application/json',
         'Accept': 'application/json',
     },
+    timeout:300000,
 });
 
 axiosClient.interceptors.request.use(function (config) {

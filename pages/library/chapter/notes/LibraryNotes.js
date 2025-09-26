@@ -164,7 +164,7 @@ export const LibraryNotes = ({ navigation, route }) => {
                     </Text>
                 </View>
                 <View style={[styles.rightContainer]}>
-                    <TouchableOpacity>
+                    <TouchableOpacity onPress={()=>{navigation?.navigate('root');}}>
                         <Image style={styles.scanImage} source={require('../../../../assets/icons/scan_circle.png')} />
                     </TouchableOpacity>
                     <TopRightMenu onPress={() => {

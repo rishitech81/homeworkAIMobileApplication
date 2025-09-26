@@ -36,6 +36,9 @@ export const Trial = ({ open, onClose, line1 = '', line2 = '', notRedirected = f
                     container: getStyle(sheetStyles.container, sheetStyles.containerDark),
                     draggableIcon: sheetStyles.draggableIcon,
                 }}
+                onClose={()=>{
+                    onClose();
+                }}
             >
                 <View style={getStyle(styles.container, styles.containerDark)}>
                     <View style={styles.textContainer}>

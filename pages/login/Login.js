@@ -104,7 +104,7 @@ export const Login = ({ navigation }) => {
 
     const animate = (index) => {
         Animated.timing(moveAnimation, {
-            toValue: index * responsive.scale(108),
+            toValue: index * 120,
             duration: 500,
             useNativeDriver: true,
         }).start();
@@ -273,8 +273,12 @@ export const Login = ({ navigation }) => {
                         type: 'error',
                         text1: authData?.data?.message,
                         visibilityTime: 2000,
+                        onHide: () => {
+                            GoogleSignin.signOut().then(() => {
+                                dispatch(authActions?.reset());
+                            });
+                        },
                     });
-                    dispatch(authActions?.reset());
 
                 }
                 //dispatch(authActions?.reset());
@@ -379,7 +383,7 @@ export const Login = ({ navigation }) => {
                     {/* Toggle Buttons */}
                     <View style={styles.toggleMain}>
                         <View style={[styles.toggleWrapper, isDark ? styles.toggleWrapperDark : styles.toggleWrapperLight]}>
-                            <TouchableOpacity onPress={() => handleSectionToggle(0)} style={styles.toggleButton}>
+                            <TouchableOpacity onPress={() => handleSectionToggle(0)} style={[styles.toggleButton, { width: 120 }]}>
                                 <Text
                                     style={
                                         sectionToggle === 0
@@ -390,7 +394,7 @@ export const Login = ({ navigation }) => {
                                     Login
                                 </Text>
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={() => handleSectionToggle(1)} style={styles.toggleButton}>
+                            <TouchableOpacity onPress={() => handleSectionToggle(1)} style={[styles.toggleButton, { width: 120 }]}>
                                 <Text
                                     style={
                                         sectionToggle === 1
@@ -410,7 +414,7 @@ export const Login = ({ navigation }) => {
                                     style={[
                                         styles.toggleButtonAbsoluteBox,
                                         isDark ? styles.toggleButtonAbsoluteBoxDark : styles.toggleButtonAbsoluteBoxLight,
-                                    ]}
+                                    ,{width:114}]}
                                 />
                             </Animated.View>
                         </View>
@@ -540,8 +544,8 @@ export const Login = ({ navigation }) => {
                         >
                             By signing up you agree to{' '}
                             <Text style={formStyles.termAndCond400}>AI Homework</Text> Assistant{' '}
-                            <Text onPress={()=>navigation.navigate('termsAndCondition')} style={formStyles.termAndCondCapitalizeAndUnderline}>terms & conditions</Text> and Our{' '}
-                            <Text onPress={()=>navigation.navigate('privacyPolicy')} style={formStyles.termAndCondCapitalizeAndUnderline}>Privacy Policy</Text>
+                            <Text onPress={() => navigation.navigate('termsAndCondition')} style={formStyles.termAndCondCapitalizeAndUnderline}>terms & conditions</Text> and Our{' '}
+                            <Text onPress={() => navigation.navigate('privacyPolicy')} style={formStyles.termAndCondCapitalizeAndUnderline}>Privacy Policy</Text>
                         </Text>
                     )}
                 </View>
@@ -602,7 +606,7 @@ export const formStyles = responsiveStyleWrapper({
     },
     submitWrap: {
         marginVertical: 24,
-        marginBottom:36,
+        marginBottom: 36,
     },
     submitButton: {
         height: 56,
@@ -626,7 +630,7 @@ export const formStyles = responsiveStyleWrapper({
         textAlign: 'center',
         fontFamily: 'Montserrat-Regular',
         fontSize: 14,
-        verticalAlign:'bottom',
+        verticalAlign: 'bottom',
     },
     socialAuthTextLight: {
         color: '#595963',
@@ -778,7 +782,7 @@ const styles = responsiveStyleWrapper({
         backgroundColor: '#2F2F3F',
     },
     toggleButton: {
-        width: 120,
+        // width: 120,
         height: '100%',
         justifyContent: 'center',
         alignItems: 'center',
@@ -834,7 +838,7 @@ const styles = responsiveStyleWrapper({
         left: 3,
     },
     toggleButtonAbsoluteBox: {
-        width: 120,
+        // width: 120,
         height: 40,
         zIndex: 3,
         borderRadius: 21,
