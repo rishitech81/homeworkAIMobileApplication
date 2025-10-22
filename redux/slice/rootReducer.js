@@ -17,6 +17,7 @@ import { introReducers } from './intro/introSlice';
 import { subscriptionReducers } from './subscription/subscriptionSlice';
 import { coinReducers } from './coins/coinSlice';
 import { accountCompletionReducers } from './account/accountCompletionSlice';
+import { aiOldChatReducers } from './ai/ask/aiOldchatSlice';
 export const rootReducer = combineReducers({
     auth:authReducers,
     ai_ask:aiAskReducers,
@@ -36,4 +37,5 @@ export const rootReducer = combineReducers({
     subscription:subscriptionReducers,
     coins:coinReducers,
     account_completion:accountCompletionReducers,
+    ai_oldchat:aiOldChatReducers
 });

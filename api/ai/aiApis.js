@@ -23,4 +23,7 @@ export const aiApis = {
     continue(params) {
         return axiosClient.post(URLS?.ai?.AI_CONTINUE_ASK, params);
     },
+    oldChat(params) {
+        return axiosClient.get(URLS?.ai?.OLD_CHAT, {params});
+    },
 };

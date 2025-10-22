@@ -50,10 +50,10 @@ export const Home = ({ navigation }) => {
       >
         <View style={styles.headerContainer}>
           <View style={styles.langAndCoinContainer}>
-            <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
+            {/* <TouchableOpacity style={[styles.langButton, isDark && styles.logOutButtonDark]}>
               <Text style={[styles.langText, isDark && styles.langTextDark]}>EN</Text>
               <Image source={require('../../assets/icons/bottom_arrow.png')} />
-            </TouchableOpacity>
+            </TouchableOpacity> */}
             <Coin onRequestFinished={()=>{}} />
           </View>
         </View>

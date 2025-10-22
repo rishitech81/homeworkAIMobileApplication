@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     },
     gridItem: {
         width: '48%',
-        height: 100,
+        height: 97,
         justifyContent: 'space-between',
         borderRadius: 18,
         padding: 12,
@@ -727,6 +727,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'flex-start',
+        //backgroundColor:'red'
     },
     gridIconContainer: {
         width: 40,
@@ -735,6 +736,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         borderRadius: 100,
+        
     },
     gridIcon: {
         width: 24,

@@ -155,13 +155,13 @@ export const EditProfile = () => {
                             <Text style={[styles?.actionButtonText, isDark && styles?.actionButtonTextDark]}>Change email address</Text>
                         </TouchableOpacity> */}
                     </View>
-                    <View style={styles?.formContainer}>
+                    {/* <View style={styles?.formContainer}>
                         <TouchableOpacity onPress={() => {
                             navigation?.navigate('changePassword');
                         }} style={[styles?.actionButton]}>
                             <Text style={[styles?.actionButtonText, isDark && styles?.actionButtonTextDark]}>Change Password</Text>
                         </TouchableOpacity>
-                    </View>
+                    </View> */}
                     <View style={styles?.formContainer}>
                         <Text style={[styles?.formLabel, isDark && styles?.formLabelDark]}>Phone No.</Text>
                         <Controller

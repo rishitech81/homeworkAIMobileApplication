@@ -21,6 +21,7 @@ export const URLS = {
     ai: {
         AI_ASK: '/ai/ask',
         AI_CONTINUE_ASK: '/ai/continue',
+        OLD_CHAT:'/ai/get'
     },
     subject: {
         GET_ALL: '/subject/get-all-subjects',

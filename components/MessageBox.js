@@ -81,13 +81,14 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
           style={[styles.inputBox, isDark && styles.inputBoxDark]}
           placeholder="Ask me anything....."
           placeholderTextColor={isDark ? '#919198' : 'rgba(37, 37, 56, 0.5)'}
-          onFocus={() => setIsFocus(true)}
+          onFocus={() => {setIsFocus(true)}}
           onBlur={() => setIsFocus(false)}
           returnKeyType="send"
           value={value}
           multiline
           onChangeText={setValue}
           onSubmitEditing={handleSend}
+          scrollEnabled
         />
         <View style={styles.inputButtonContainer}>
           <TouchableOpacity onPress={openGallery}>
@@ -111,14 +112,15 @@ export const MessageBox = ({ navigation, onSend, isOnlyChat }) => {
               />
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity onPress={() => setShowCalculator(true)}>
+            <TouchableOpacity onPress={() => setShowCalculator(false)}>
               <Image
                 source={
                   isDark
-                    ? require('../assets/icons/calculator_dark.png')
-                    : require('../assets/icons/calculator.png')
+                    ? require('../assets/icons/send.png')
+                    : require('../assets/icons/send.png')
                 }
-                style={styles.inputButtonIcon}
+                //style={styles.inputButtonIcon}
+                style={[styles.inputButtonIcon, styles.inputButtonIconSend]}
                 resizeMode="contain"
               />
             </TouchableOpacity>
@@ -246,6 +248,7 @@ const styles = responsiveStyleWrapper({
     marginBottom: 78,
     padding: 20,
     backgroundColor: '#fff',
+    //paddingBottom:100
   },
   inputMainDark: {
     backgroundColor: '#2F2F3F',

@@ -19,10 +19,11 @@ export const PaymentSuccess = ({ route }) => {
     const isDark = themeMode === 'dark';
     const navigation = useNavigation();
     const handleNavigationReset = () => {
-        navigation.reset({
-            index: 0,
-            routes: [{ name: 'root' }],
-        });
+        // navigation.reset({
+        //     index: 0,
+        //     routes: [{ name: 'root' }],
+        // });
+        navigation.pop(3)
     };
 
     // Handle back button press
@@ -42,10 +43,13 @@ export const PaymentSuccess = ({ route }) => {
     return (
         <MainWrapper isDark={isDark} style={styles.main}>
             <View style={styles.rightContainer}>
-                <TouchableOpacity onPress={() => navigation.reset({
+                {/* <TouchableOpacity onPress={() => navigation.reset({
                     index: 0,
                     routes: [{ name: 'root' }],
                 })}>
+                    <Image source={isDark ? require('../../../assets/icons/close_dark.png') : require('../../../assets/icons/close.png')} style={{ height: 41, width: 41, resizeMode: 'cover' }} />
+                </TouchableOpacity> */}
+                <TouchableOpacity onPress={() => navigation.pop(3)}>
                     <Image source={isDark ? require('../../../assets/icons/close_dark.png') : require('../../../assets/icons/close.png')} style={{ height: 41, width: 41, resizeMode: 'cover' }} />
                 </TouchableOpacity>
             </View>
