@@ -1,4 +1,4 @@
-import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView, StyleSheet } from 'react-native';
+import { Dimensions, Image, Text, TouchableOpacity, View, ScrollView, StyleSheet, Platform } from 'react-native';
 import { Fragment, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { MainWrapper } from '../../components/mainWrapper/MainWrapper';
@@ -38,7 +38,8 @@ export const Tools = ({ navigation, setIsLoggedIn }) => {
         navigation?.navigate(screen);
     };
     const mimeTypeMap = {
-        image: ['image/*'],
+        //image: ['image/*'],
+        image: Platform.OS === 'ios' ? ['public.image'] : ['image/*'],
         audio: ['audio/*'],
         video: ['video/*'],
         pdf: ['application/pdf'],
@@ -736,7 +737,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         borderRadius: 100,
-        
+
     },
     gridIcon: {
         width: 24,
