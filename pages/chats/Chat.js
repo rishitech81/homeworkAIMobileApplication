@@ -596,14 +596,15 @@ export const Chat = ({navigation, route}) => {
         } onClose={()=> setCamVisible(false)}/>
         </Modal>
       <View style={styles.headerContainer}>
-        <BackButton
+      {isLoading ? <View style={styles.emptyBack}/>:<BackButton
           onPress={() => {
             const didHandle = handleCustomBackNavigation();
             if (!didHandle) {
               navigation.goBack(); // optional fallback
             }
           }}
-        />
+        />}
+        
         <View style={[styles.langAndCoinContainer]}>
           <TouchableOpacity
             disabled={isLoading || initialDisabled}
@@ -823,6 +824,9 @@ const styles = responsiveStyleWrapper({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
+  },
+  emptyBack:{
+    width:30
   },
   flexFullAndBetween: {
     flex: 1,
