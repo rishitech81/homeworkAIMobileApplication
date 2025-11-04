@@ -311,6 +311,7 @@ const styles = responsiveStyleWrapper({
         alignItems: 'center',
         borderRadius: 28,
         backgroundColor: '#FF7F23',
+        marginBottom:60
     },
     saveButtonText: {
         fontFamily: 'Lexend-Medium',

@@ -17,6 +17,7 @@ import { ErrorMessage } from '../../../../../../components/error/ErrorMessage';
 import Toast from 'react-native-toast-message';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { responsiveStyleWrapper } from '../../../../../../components/responsive/responsiveStyleWrapper';
+import LottieView from 'lottie-react-native';
 
 const schema = yup.object().shape({
     subject: yup.string().required('Please enter a subject name'),
@@ -34,6 +35,7 @@ export const SubjectAdd = () => {
     const navigation = useNavigation();
     const [isRegenerate, setIsRegenerate] = useState(false);
     const [generateDisabled, setGenerateDisabled] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
     const {
         control,
@@ -66,11 +68,13 @@ export const SubjectAdd = () => {
         //     'subject': data?.subject?.trim(),
         //     'chapterName': data?.chapterName?.trim(),
         // });
+        setIsLoading(true)
         dispatch(subjectActions.createSubject({
             ...data,
             'subject': data?.subject?.trim(),
             'chapterName': data?.chapterName?.trim(),
         }));
+        setIsLoading(false)
         console.log({
             ...data,
             'subject': data?.subject?.trim(),
@@ -223,6 +227,37 @@ export const SubjectAdd = () => {
                     </TouchableOpacity>
                 </View>
             </View>
+            {/* {isLoading ? <View
+                          style={[
+                            styles.aiContainer,
+                            {
+                              paddingTop: 8,
+                            },
+                          ]}>
+                          <View
+                            style={[
+                              styles.aiMessage,
+                              isDark && styles.aiMessageDark,
+                              {backgroundColor: 'transparent'},
+                            ]}>
+                            <LottieView
+                              source={
+                                isDark
+                                  ? require('../../../../../../assets/lottie/chat_loading.json')
+                                  : require('../../../../../../assets/lottie/chat_loading_light.json')
+                              }
+                              autoPlay
+                              loop
+                              duration={1000}
+                              style={{
+                                width: 10,
+                                height: 10,
+                                marginLeft: 16,
+                                transform: [{scale: 8}],
+                              }}
+                            />
+                          </View>
+                        </View>:null} */}
         </MainWrapper>
     );
 };
@@ -318,6 +353,7 @@ const styles = responsiveStyleWrapper({
         justifyContent: 'center',
         alignItems: 'center',
         marginHorizontal: -16,
+        marginBottom:45
     },
     saveButton: {
         height: 50,
@@ -332,4 +368,22 @@ const styles = responsiveStyleWrapper({
         fontSize: 15,
         color: '#fff',
     },
+    aiContainer: {
+    display: 'flex',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  aiMessage: {
+    backgroundColor: '#FFF6E7',
+    borderTopRightRadius: 17.48,
+    borderBottomLeftRadius: 17.48,
+    borderBottomRightRadius: 17.48,
+    width: '90%',
+    paddingHorizontal: 12,
+    position: 'relative',
+    marginBottom: 12,
+  },
+  aiMessageDark: {
+    backgroundColor: '#FFE1B8',
+  },
 });

@@ -331,6 +331,7 @@ const styles = responsiveStyleWrapper({
     gap: 16,
     justifyContent: 'center',
     alignItems: 'center',
+    marginBottom:40
   },
   actionSkipButton: {
     width: 145,

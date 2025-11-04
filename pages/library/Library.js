@@ -77,6 +77,7 @@ export const Library = () => {
                     date: formattedDate,
                 };
             }) || [];
+            console.log("recent chats",JSON.stringify(formattedSubjects))
 
             setRecentChatData(formattedSubjects);
         }
@@ -393,15 +394,15 @@ const styles = responsiveStyleWrapper({
     },
     selectedButton: {
         height: 42,
-        width: 163,
+        //width: 163,
         borderWidth: 1.25,
         borderColor: '#FF7F23',
         borderRadius: 27,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingRight: 12,
-        paddingLeft: 16,
+        paddingRight: 14,
+        paddingLeft: 18,
     },
     selectedText: {
         fontFamily: 'Lexend-Medium',
@@ -412,6 +413,7 @@ const styles = responsiveStyleWrapper({
         height: 21,
         width: 21,
         resizeMode: 'contain',
+        marginLeft:4
     },
     container: {},
     carousel: {
@@ -476,7 +478,7 @@ const styles = responsiveStyleWrapper({
         color: '#fff',
     },
     savedList: {
-        paddingBottom: 92,
+        paddingBottom: 120,
         gap: 16,
     },
     savedItem: {

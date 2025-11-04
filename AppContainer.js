@@ -386,7 +386,7 @@ const styles = responsiveStyleWrapper({
     justifyContent: 'space-around',
     backgroundColor: '#fff',
     position: 'absolute',
-    bottom: 0,
+    bottom: 40,
     left: 0,
     right: 0,
     alignItems: 'flex-end',

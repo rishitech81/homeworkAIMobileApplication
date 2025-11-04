@@ -13,7 +13,7 @@ import { responsiveStyleWrapper } from '../../components/responsive/responsiveSt
 import { adminSubjectSelector } from '../../redux/selector/subject/adminSubjectSelector';
 import { useSelector } from 'react-redux';
 
-export default function Rescan({ navigation, route ,onAsk,onClose}) {
+export default function Rescan({ navigation, route ,onAsk,onClose,sel_subject}) {
     const previousData = route?.params;
     const device = useCameraDevice('back');
     const format = useCameraFormat(device, [
@@ -76,6 +76,10 @@ export default function Rescan({ navigation, route ,onAsk,onClose}) {
             }, 50);
         }
     }, [previousData?.initialSelectedSubject, adminSubjectData]);
+
+    useEffect(()=> {
+        setSelectedSubject(sel_subject)
+    },[])
 
     const toggleFlash = useCallback(() => {
         setFlashMode(prev => (prev === 'off' ? 'on' : 'off'));

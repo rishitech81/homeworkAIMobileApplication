@@ -245,7 +245,7 @@ const styles = responsiveStyleWrapper({
     color: '#F2F2F2',
   },
   inputMain: {
-    marginBottom: 78,
+    marginBottom: 100,
     padding: 20,
     backgroundColor: '#fff',
     //paddingBottom:100

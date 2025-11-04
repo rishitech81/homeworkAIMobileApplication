@@ -592,7 +592,7 @@ export const Chat = ({navigation, route}) => {
           Alert.alert('Modal has been closed.');
           setCamVisible(!camVisible);
         }}>
-            <Rescan onAsk={(data)=>{onAsk(data?.initialMessage,data.initialImage.uri,data.contentType) ; setCamVisible(false)}
+            <Rescan sel_subject ={subject} onAsk={(data)=>{onAsk(data?.initialMessage,data.initialImage.uri,data.contentType) ; setCamVisible(false)}
         } onClose={()=> setCamVisible(false)}/>
         </Modal>
       <View style={styles.headerContainer}>
@@ -733,7 +733,7 @@ export const Chat = ({navigation, route}) => {
               ]}>
               <Text
                 style={[styles.aiToolsText, isDark && styles.aiToolsTextDark]}>
-                Re-Scan it
+                Scan
               </Text>
             </TouchableOpacity>
           </View>

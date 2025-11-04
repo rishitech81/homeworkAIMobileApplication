@@ -76,7 +76,7 @@ export const SubjectList = ({ open, onClose, defaultValue = '', selectedValue = 
                 },
             }}
         >
-            <View style={{ height: DEVICE_HEIGHT * 0.75 }}>
+            <View style={{ height: DEVICE_HEIGHT * 0.50 }}>
                 {/* Header */}
                 <View style={styles.header}>
                     <Text style={[styles.heading, isDark && styles.headingDark]}>Select Subject</Text>
